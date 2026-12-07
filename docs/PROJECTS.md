@@ -21,3 +21,7 @@ KBU Canvas and the Khelum Go tournament app share nothing. Work on one never cha
 The kbu-canvas Supabase project was found to contain the tournament app's tables, all empty (no tournaments, teams
 or matches). They were never connected to the live tournament app, which uses its own project. They are cleared once
 with `clear-leftover-tables.sql` before KBU's tables are built.
+
+Confirmed by the owner on 7 Dec 2026: the **sikkim grassroots tournament** project holds the real tournaments
+(e.g. "Grassroots Inter School Tournament 2026"); the kbu-canvas project's tournament tables are empty. The live
+tournament site reads from its own project, so clearing kbu-canvas cannot affect it.
