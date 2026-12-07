@@ -1,0 +1,173 @@
+-- Checks for the KBU Canvas database. Run with: PGHOST=/tmp PGUSER=postgres npm run test:db
+-- Every check prints PASS; the first failure stops the run.
+\set ON_ERROR_STOP 1
+\set QUIET 1
+set client_min_messages = warning;
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+create table tests.ids (k text primary key, v text);
+grant all on tests.ids to anon, authenticated;
+create function tests.ok(cond boolean, label text) returns void language plpgsql as $$
+begin
+  if cond is not true then raise exception 'FAIL: %', label; end if;
+  raise notice 'PASS: %', label;
+end $$;
+create function tests.expect_error(stmt text, fragment text, label text) returns void language plpgsql as $$
+declare n int;
+begin
+  begin
+    execute stmt;
+    get diagnostics n = row_count;
+  exception when others then
+    if position(lower(fragment) in lower(sqlerrm)) > 0 then raise notice 'PASS: % (blocked: "%")', label, sqlerrm; return; end if;
+    raise exception 'FAIL: % — wrong error: %', label, sqlerrm;
+  end;
+  if fragment = '0 rows' and n = 0 then raise notice 'PASS: % (no rows changed)', label; return; end if;
+  raise exception 'FAIL: % — expected it to be blocked but it succeeded (% rows)', label, n;
+end $$;
+create function tests.id(key text) returns uuid language sql stable as $$ select v::uuid from tests.ids where k = key $$;
+create function tests.login(key text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', coalesce((select v from tests.ids where k = key), ''), false)
+$$;
+grant execute on all functions in schema tests to anon, authenticated;
+set client_min_messages = notice;
+
+-- People (placeholders only)
+insert into auth.users (email) values ('office@example.org'), ('stranger@example.org');
+insert into auth.users (email, email_confirmed_at) values ('unconfirmed@example.org', null);
+insert into tests.ids select split_part(email, '@', 1), id::text from auth.users;
+insert into public.app_admins values ('office@example.org');
+
+-- ---------------- the office adds people ----------------
+select tests.login('stranger'); set role authenticated;
+select tests.expect_error($$select public.add_person('x@example.org', 'X', 'student', 'b2', null)$$, 'Only the programme office', 'someone who is not an Admin cannot add people');
+select tests.expect_error($$select public.people_list()$$, 'Only the programme office', 'and cannot list everyone');
+reset role;
+
+select tests.login('office'); set role authenticated;
+select tests.ok(public.is_admin(), 'the office email is an Admin');
+select tests.ok(public.add_person('TA@Example.org', 'Sample TA', 'ta', null, 'course-1') = 'invited', 'a TA who has not signed in yet waits as an invite');
+select tests.ok(public.add_person('faculty@example.org', 'Sample Faculty', 'faculty', null, 'b1-course-3') = 'invited', 'faculty invited');
+select tests.ok(public.add_person('student.b2@example.org', 'Student Two', 'student', 'b2', null) = 'invited', 'student invited to Batch 2');
+select tests.ok(public.add_person('other.b2@example.org', 'Other Two', 'student', 'b2', null) = 'invited', 'second Batch 2 student invited');
+select tests.ok(public.add_person('student.b1@example.org', 'Student One', 'student', 'b1', null) = 'invited', 'Batch 1 student invited');
+select tests.ok(public.add_person('unconfirmed@example.org', '', 'student', 'b2', null) = 'invited', 'unconfirmed email waits too');
+select public.add_person('student.b2@example.org', 'Student Two', 'student', 'b2', null);
+select tests.ok((select count(*) from public.people_list() where email = 'student.b2@example.org') = 1, 'adding the same person twice keeps one invite');
+select tests.expect_error($$select public.add_person('not-an-email', '', 'student', 'b2', null)$$, 'valid email', 'a wrong email is refused');
+select tests.expect_error($$select public.add_person('a@example.org', '', 'student', 'b9', null)$$, 'Choose a batch', 'an unknown batch is refused');
+select tests.expect_error($$select public.add_person('a@example.org', '', 'ta', null, 'nope')$$, 'Choose a course', 'an unknown course is refused');
+select tests.expect_error($$select public.remove_admin('office@example.org')$$, 'remove yourself', 'an Admin cannot remove themselves');
+reset role;
+
+-- They sign in for the first time (Supabase makes the account then).
+insert into auth.users (email) values ('ta@example.org'), ('faculty@example.org'), ('student.b2@example.org'), ('other.b2@example.org'), ('student.b1@example.org');
+insert into tests.ids select split_part(email, '@', 1), id::text from auth.users on conflict do nothing;
+
+-- ---------------- first sign-in claims the invite ----------------
+select tests.login('ta'); set role authenticated;
+select tests.ok(public.claim_invites() = 1, 'the TA''s first sign-in claims one invite');
+select tests.ok((public.my_access()->'teaches'->0->>'course_id') = 'course-1' and (public.my_access()->'teaches'->0->>'role') = 'ta', 'my_access: TA of course-1');
+select tests.ok((select full_name from public.profiles where id = auth.uid()) = 'Sample TA', 'the name typed by the office fills the profile');
+reset role;
+select tests.login('faculty'); set role authenticated; select public.claim_invites(); reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok(public.claim_invites() = 1, 'a student''s first sign-in claims the batch invite');
+select tests.ok(public.my_access()->'batches' = '["b2"]'::jsonb and not (public.my_access()->>'admin')::boolean, 'my_access: Batch 2 student, not an Admin');
+reset role;
+select tests.login('other.b2'); set role authenticated; select public.claim_invites(); reset role;
+select tests.login('student.b1'); set role authenticated; select public.claim_invites(); reset role;
+select tests.login('unconfirmed'); set role authenticated;
+select tests.ok(public.claim_invites() = 0, 'an unconfirmed email claims nothing');
+reset role;
+select tests.ok((select count(*) from public.invites) = 1, 'only the unconfirmed invite is still waiting');
+
+-- ---------------- class list ----------------
+select tests.login('ta'); set role authenticated;
+select tests.ok((select string_agg(coalesce(full_name, '') || ':' || waiting, ',') from public.course_roster('course-1')) = 'Other Two:false,Student Two:false,:true',
+  'the TA sees Batch 2''s class list, with the student still waiting');
+select tests.expect_error($$select * from public.course_roster('b1-course-3')$$, 'Only the teaching team', 'but not the class list of a course they don''t teach');
+select tests.ok((select count(*) from public.profiles) = 3, 'the TA can read their own profile and their two students''');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select count(*) from public.profiles) = 1, 'a student sees only their own profile');
+select tests.expect_error($$select * from public.course_roster('course-1')$$, 'Only the teaching team', 'a student cannot see the class list');
+reset role;
+
+-- ---------------- the teaching team's edits ----------------
+select tests.login('ta'); set role authenticated;
+insert into public.course_edits (course_id, edits, updated_by) values ('course-1', '{"note":"Welcome"}', auth.uid());
+select tests.ok((select edits->>'note' from public.course_edits where course_id = 'course-1') = 'Welcome', 'the TA saves edits for their course');
+select tests.expect_error($$insert into public.course_edits (course_id, edits, updated_by) values ('b1-course-3', '{}', auth.uid())$$, 'row-level security', 'but not for another course');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select edits->>'note' from public.course_edits where course_id = 'course-1') = 'Welcome', 'a Batch 2 student reads the edits');
+select tests.expect_error($$update public.course_edits set edits = '{}' where course_id = 'course-1'$$, '0 rows', 'but cannot change them');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok((select count(*) from public.course_edits where course_id = 'course-1') = 0, 'a Batch 1 student does not see Batch 2''s course');
+reset role;
+select tests.login('stranger'); set role authenticated;
+select tests.ok((select count(*) from public.course_edits) = 0, 'someone with no role sees no edits');
+reset role;
+
+-- ---------------- hand-ins ----------------
+select tests.login('student.b2'); set role authenticated;
+insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('course-1', 'context-map', auth.uid(), 'course-1/context-map/' || auth.uid() || '/map.pdf', 'map.pdf', 1000);
+select tests.ok((select count(*) from public.handins) = 1, 'a student hands in their own work');
+select tests.expect_error($$insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('course-1', 'context-paper', tests.id('other.b2'), 'course-1/context-paper/' || tests.id('other.b2') || '/x.pdf', 'x.pdf', 10)$$, 'row-level security', 'but not for someone else');
+select tests.expect_error($$insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('course-1', 'context-paper', auth.uid(), 'elsewhere/x.pdf', 'x.pdf', 10)$$, 'row-level security', 'and not into another folder');
+select tests.expect_error($$insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('b1-course-3', 'reflection', auth.uid(), 'b1-course-3/reflection/' || auth.uid() || '/x.pdf', 'x.pdf', 10)$$, 'row-level security', 'and not in another batch''s course');
+select tests.expect_error($$insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('course-1', 'big', auth.uid(), 'course-1/big/' || auth.uid() || '/x.pdf', 'x.pdf', 30000000)$$, 'check constraint', 'files over 20 MB are refused');
+update public.handins set file_name = 'map-v2.pdf', file_path = 'course-1/context-map/' || auth.uid() || '/map-v2.pdf' where assignment_id = 'context-map';
+select tests.ok((select file_name from public.handins) = 'map-v2.pdf', 'a student can replace the file before it is graded');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((select count(*) from public.handins) = 0, 'another student cannot see it');
+reset role;
+
+-- ---------------- grades ----------------
+select tests.login('ta'); set role authenticated;
+select tests.ok((select count(*) from public.handins where course_id = 'course-1') = 1, 'the TA sees the hand-in');
+insert into public.grades (course_id, assignment_id, student_id, score, feedback, graded_by)
+  values ('course-1', 'context-map', tests.id('student.b2'), 84, 'Clear map.', auth.uid());
+select tests.expect_error($$insert into public.grades (course_id, assignment_id, student_id, score, graded_by) values ('course-1', 'x', tests.id('student.b1'), 50, auth.uid())$$,
+  'row-level security', 'the TA cannot grade a student who is not in the batch');
+select tests.expect_error($$insert into public.grades (course_id, assignment_id, student_id, score, graded_by) values ('course-1', 'y', tests.id('other.b2'), 150, auth.uid())$$,
+  'check constraint', 'a grade over 100 is refused');
+select tests.expect_error($$insert into public.grades (course_id, assignment_id, student_id, graded_by) values ('course-1', 'y', tests.id('other.b2'), auth.uid())$$,
+  'check constraint', 'a grade needs a score or Complete');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select score from public.grades) = 84, 'the student reads their grade');
+select tests.expect_error($$update public.grades set score = 100$$, '0 rows', 'but cannot change it');
+select tests.expect_error($$delete from public.handins$$, '0 rows', 'and cannot remove a graded hand-in');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((select count(*) from public.grades) = 0, 'another student cannot see someone else''s grade');
+reset role;
+select tests.login('faculty'); set role authenticated;
+select tests.ok((select count(*) from public.grades) = 0 and (select count(*) from public.handins) = 0, 'faculty of another course see none of it');
+reset role;
+
+-- ---------------- the office sees and removes ----------------
+select tests.login('office'); set role authenticated;
+select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');
+select tests.ok(public.add_person('stranger@example.org', 'Guest Reader', 'ta', null, 'b1-course-3') = 'added', 'someone who has signed in is added at once');
+select public.remove_person('stranger@example.org', 'ta', null, 'b1-course-3');
+select public.remove_person('ta@example.org', 'ta', null, 'course-1');
+reset role;
+select tests.login('ta'); set role authenticated;
+select tests.ok(not public.is_course_staff('course-1') and (select count(*) from public.course_edits) = 0, 'a removed TA loses the course');
+reset role;
+select tests.login(''); set role anon;
+select tests.expect_error($$select public.my_access()$$, 'permission denied', 'visitors who are not signed in can call nothing');
+select tests.expect_error($$select * from public.courses$$, 'permission denied', 'and read nothing');
+reset role;
+\echo

@@ -16,7 +16,9 @@ import { dayMonth, daysUntil, greeting } from "@/lib/format";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
-  if ((await currentView()) === "ta") redirect("/ta");
+  const view = await currentView();
+  if (view === "ta") redirect("/ta");
+  if (view === "none") redirect("/welcome");
   const today = SAMPLE_TODAY;
   const { student, courses, tasks, events, highlight, onboardingId } = await current();
   const onboardingCourse = courses.find((c) => c.id === onboardingId);

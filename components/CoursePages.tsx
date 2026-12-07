@@ -27,8 +27,9 @@ import {
   Users,
 } from "lucide-react";
 import type { Course, StudentData } from "@/lib/types";
-import { DEFAULT_TEAM, assignmentsFor, flagFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type Result, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
+import { assignmentsFor, teamFor, flagFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type Result, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
 import { useRun } from "@/lib/edits";
+import { openStored } from "@/lib/submissions";
 import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
@@ -130,7 +131,7 @@ function Later({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
 }
 
 /** Open a reading: its link, or the file the teaching team uploaded. */
-function OpenReading({ r, small }: { r: { link?: string; file?: string }; small?: boolean }) {
+function OpenReading({ r, small }: { r: { link?: string; file?: string; filePath?: string }; small?: boolean }) {
   if (r.link)
     return (
       <a
@@ -141,6 +142,16 @@ function OpenReading({ r, small }: { r: { link?: string; file?: string }; small?
       >
         <ExternalLink className={small ? "h-3 w-3" : "h-4 w-4"} /> Open
       </a>
+    );
+  if (r.filePath)
+    return (
+      <button
+        type="button"
+        onClick={() => void openStored("course-files", r.filePath!).then((e) => e && window.alert(e))}
+        className={`inline-flex items-center gap-1 font-semibold text-heather-700 underline ${small ? "" : "rounded-lg border border-heather-200 bg-white px-3 py-1.5 text-sm no-underline hover:bg-heather-50"}`}
+      >
+        <FileText className={small ? "h-3 w-3" : "h-4 w-4"} /> {r.file ?? "Open"}
+      </button>
     );
   if (r.file)
     return (
@@ -174,7 +185,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   const { outline, announcements } = useRun(course);
   const sessions = outline ? sessionsFor(course, outline) : [];
   const assignments = outline ? assignmentsFor(course, outline) : [];
-  const team = outline?.team ?? DEFAULT_TEAM;
+  const team = teamFor(course, outline);
   const next = sessions.find((s) => s.state === "next");
   const last = sessions[sessions.length - 1];
   const doneCount = sessions.filter((s) => s.state === "done").length;
@@ -320,7 +331,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               )}
               <dt className="font-semibold text-heather-700">Teaching team</dt>
               <dd>
-                {team.filter((m) => m.role !== "Visiting Resource Person").map((m) => m.role).join(" · ")} <ToConfirmFlag id="teaching-team" />
+                {team.filter((m) => m.role !== "Visiting Resource Person").map((m) => (m.name ? `${m.role}: ${m.name}` : m.role)).join(" · ")} <ToConfirmFlag id="teaching-team" />
               </dd>
             </dl>
             {outline ? (
@@ -422,7 +433,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
                 <Avatar m={m} />
                 <div className="min-w-0">
                   <p className="font-semibold leading-snug">{m.role}</p>
-                  <p className="text-xs italic text-heather-600">Name to be confirmed</p>
+                  {m.name ? <p className="text-sm text-aub-900">{m.name}</p> : <p className="text-xs italic text-heather-600">Name to be confirmed</p>}
                   <p className="mt-1.5 text-sm text-heather-700">{m.about}</p>
                 </div>
               </Card>
@@ -751,7 +762,7 @@ const WHO_TO_ASK = [
 ];
 
 export function TeamView({ course, data }: { course: Course; data: StudentData }) {
-  const team = useRun(course).outline?.team ?? DEFAULT_TEAM;
+  const team = teamFor(course, useRun(course).outline);
   return (
     <CourseShell course={course} active="teaching-team" pageLabel="Teaching Team">
       <div className="space-y-6">
@@ -768,7 +779,7 @@ export function TeamView({ course, data }: { course: Course; data: StudentData }
                 <Avatar m={m} size="lg" />
                 <div>
                   <p className="text-lg font-semibold leading-snug">{m.role}</p>
-                  <p className="text-sm italic text-heather-600">Name to be confirmed</p>
+                  {m.name ? <p className="text-base text-aub-900">{m.name}</p> : <p className="text-sm italic text-heather-600">Name to be confirmed</p>}
                 </div>
               </div>
               <p className="mt-3 text-sm text-aub-900">{m.about}</p>

@@ -67,3 +67,16 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
   case-method leadership syllabus. Course codes MEL 701 and MEL 703 are real. Instructor names in these documents
   are **not** shown until the owner confirms.
 - **TA view first as a prototype** (saved on the device), before real logins and a database.
+
+## 7 Dec 2026 (Step 8)
+- **Real logins and a database** next (owner's choice over more screens): Supabase (Postgres, Auth, private
+  Storage, Mumbai region), a project of its own. Sign-in by email link and Google, like the tournament app.
+- **Show instructor names** as KBU's documents give them (Course Faculty only; TA names not given yet).
+- The case-method syllabus is School Leadership 1 for **both batches**. When it runs (Term 2 or the syllabus's own
+  dates) is still open. Batch 2's Terms 5 and 6: **not decided yet**.
+- What goes in the database first: people, batches, who teaches what, the teaching team's edits per run,
+  hand-ins (files in private storage) and grades. Course outlines, onboarding tasks and the calendar stay in the
+  code for now. The student's own ticks stay on their device.
+- Roles: **Admin** (programme office: every course, adds people), **Course Faculty** and **Teaching Assistant**
+  (per course: edit the run, see the class list and hand-ins, grade), **Student** (per batch: own hand-ins and grades).
+- Until the two Vercel variables are set, the live site stays the prototype (`isLive` in `lib/supabase/config.ts`).

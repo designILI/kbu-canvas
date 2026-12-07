@@ -39,6 +39,7 @@ export type Course = {
   opens?: string; // ISO date, for upcoming courses
   starts?: string; // ISO date (a Monday): first week of the course; session dates count from here
   content?: string; // id of its outline in lib/mock/courseContent.ts (shared by batches taking the same course)
+  faculty?: string[]; // Course Faculty names, as in KBU's 2027 plan or the syllabus (TA names come later)
   palette: number; // which KBU colour band the course card uses
   confirm?: string; // id in lib/toConfirm.ts when something about it is a placeholder
 };

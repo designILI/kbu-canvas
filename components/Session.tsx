@@ -1,0 +1,36 @@
+"use client";
+// Who is using the app, for client components. Prototype: live = false and everything stays on this device.
+// With the database: starts loading the teaching team's edits, grades and hand-ins this person may see.
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { startLiveEdits } from "@/lib/edits";
+import { startLiveHandIns } from "@/lib/submissions";
+
+export type SessionInfo = {
+  live: boolean;
+  userId: string | null;
+  /** In the Teaching view or previewing a batch the person doesn't belong to: student actions are off. */
+  preview: boolean;
+  /** Courses this person teaches, with their role (an Admin: every course, as faculty). */
+  teaches: Record<string, "faculty" | "ta">;
+  admin: boolean;
+};
+
+const PROTOTYPE: SessionInfo = { live: false, userId: null, preview: false, teaches: {}, admin: false };
+const Ctx = createContext<SessionInfo>(PROTOTYPE);
+
+export function SessionProvider({ value, children }: { value: SessionInfo; children: ReactNode }) {
+  useEffect(() => {
+    if (!value.live || !value.userId) return;
+    startLiveEdits(value.userId);
+    startLiveHandIns(value.userId);
+  }, [value.live, value.userId]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useSession = () => useContext(Ctx);
+
+/** The id grades and hand-ins are kept under for the person viewing (the prototype's sample student: "me"). */
+export function useMyId(): string {
+  const s = useSession();
+  return s.live && s.userId ? s.userId : "me";
+}

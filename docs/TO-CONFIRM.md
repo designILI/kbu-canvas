@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-26 items.
+27 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -67,12 +67,12 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
 ## 2027 courses for both batches (`year-plan-2027`)
 - **Now shows:** From "Batch 1 year 2 courses and Batch 2 year 1 courses 2027": Batch 1: Harvard Leadership for Learning + Introduction to the Leadership Project (T1), School Leadership 1 (T2), School Leadership 2 (T3), Data Wise (T4), Mentoring (T5, 4 weeks) + Leadership in Higher Education (T5, 2 weeks), Leadership Project and Portfolio (T6, double credit). Batch 2: MEL 701 (T1), then the same T2–T5 courses; Term 6 shown as "MEL 702 or MEL 703".
-- **Need from KBU:** Batch 2's Term 5 second course ("??" in the plan) and Term 6 course; whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.
+- **Need from KBU:** Batch 2's Term 5 second course ("??" in the plan) and Term 6 course (not decided yet, 7 Dec 2026); faculty marked with "?" in the plan (Mentoring); whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.
 - **Change in:** lib/mock/data.ts (courses for both batches)
 
 ## Case-method leadership syllabus: which course? (`case-course`)
-- **Now shows:** The draft case-method syllabus (v1.0, Oct 2026) is shown as School Leadership 1: Building a Leadership Team (Term 2 2027, both batches). Its own dates (5 Jul – 15 Aug) match Term 4. Cases 1–5, assessment and the note on AI are still "TBD" in the draft, and so shown as to be decided.
-- **Need from KBU:** Which course this syllabus belongs to and when it runs; the cases; assessment and weights; the AI note.
+- **Now shows:** The draft case-method syllabus (v1.0, Oct 2026) is School Leadership 1: Building a Leadership Team for both batches (confirmed 7 Dec 2026), shown in Term 2 2027 as in the year plan. Its own dates (5 Jul – 15 Aug) match Term 4. Cases 1–5, assessment and the note on AI are still "TBD" in the draft, and so shown as to be decided.
+- **Need from KBU:** When it runs (Term 2 as in the year plan, or the syllabus's own dates); the cases; assessment and weights; the AI note.
 - **Change in:** lib/mock/data.ts (course-2, b1-course-7), lib/mock/courseContent.ts (leading-through-cases)
 
 ## How Children Learn (MEL 703): missing details (`hcl-details`)
@@ -116,8 +116,8 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** lib/mock/courseContent.ts (assignments)
 
 ## Teaching team names and office hours (`teaching-team`)
-- **Now shows:** Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. KBU's planning documents name instructors, but no names are shown until the owner confirms.
-- **Need from KBU:** Names, short bios, photos (with consent), contact and office hours for each course's teaching team.
+- **Now shows:** Course Faculty names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.
+- **Need from KBU:** Full names and titles as they should appear; TA names; short bios, photos (with consent), contact and office hours for each course's teaching team.
 - **Change in:** lib/mock/courseContent.ts (team)
 
 ## Course policies (`course-policies`)
@@ -134,3 +134,8 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** An empty video frame on each course page.
 - **Need from KBU:** A short welcome video from the faculty for each course (with captions).
 - **Change in:** components/CourseHome.tsx
+
+## Student data: where it is kept and for how long (`student-data`)
+- **Now shows:** With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.
+- **Need from KBU:** KBU's rules for student records: who may see grades, how long hand-ins and grades are kept, and whether the university needs its own copy.
+- **Change in:** supabase/migrations/0001_canvas.sql

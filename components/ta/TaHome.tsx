@@ -5,7 +5,8 @@ import { ArrowRight, CalendarClock, ClipboardCheck, Eye, Pencil, UserCog } from 
 import type { Course } from "@/lib/types";
 import { ME, applyEdits, assignmentsFor, outlineFor, resultsFor, sessionsFor } from "@/lib/mock/courseContent";
 import { useAllEdits } from "@/lib/edits";
-import { useHandIns } from "@/lib/submissions";
+import { useAllHandIns, useHandIns } from "@/lib/submissions";
+import { useSession } from "../Session";
 import { weekdayDate, time } from "@/lib/format";
 import MountainBand from "../MountainBand";
 import { PreviewButton } from "./bits";
@@ -21,18 +22,20 @@ const GROUPS: { status: Course["status"]; title: string }[] = [
 export default function TaHome({ runs }: { runs: Run[] }) {
   const edits = useAllEdits();
   const hand = useHandIns();
+  const every = useAllHandIns();
+  const { live } = useSession();
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-6 py-6 lg:px-8">
       <section className="relative overflow-hidden rounded-2xl bg-heather-600 text-white">
         <MountainBand palette={3} sky="#6f5c7b" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
         <div className="relative p-6 sm:max-w-[62%] sm:p-7">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cream-100">
-            <UserCog className="h-4 w-4" /> Teaching Assistant · prototype
+            <UserCog className="h-4 w-4" /> {live ? "Teaching" : "Teaching Assistant · prototype"}
           </span>
           <h1 className="mt-2 text-3xl font-semibold">Your courses</h1>
           <p className="mt-2 text-sm text-cream-100">
-            Edit sessions, readings and assignments for each batch, post announcements, and grade hand-ins. In this prototype your changes are saved on
-            this device, and the student pages on this device show them straight away.
+            Edit sessions, readings and assignments for each batch, post announcements, and grade hand-ins.{" "}
+            {live ? "Students see your changes as soon as you save." : "In this prototype your changes are saved on this device, and the student pages on this device show them straight away."}
           </p>
         </div>
       </section>
@@ -50,9 +53,14 @@ export default function TaHome({ runs }: { runs: Run[] }) {
                 const sessions = sessionsFor(course, outline);
                 const next = sessions.find((s) => s.state === "next");
                 const results = resultsFor(course);
-                const toGrade = assignmentsFor(course, outline).filter(
-                  (a) => a.handIn !== false && (hand[`${course.id}/${a.id}`] || results[a.id]?.file) && !e?.grades?.[a.id]?.[ME] && results[a.id]?.score == null && !results[a.id]?.complete,
-                ).length;
+                const toGrade = live
+                  ? Object.keys(every).filter((k) => {
+                      const [c, aid, sid] = k.split("/");
+                      return c === course.id && !e?.grades?.[aid]?.[sid];
+                    }).length
+                  : assignmentsFor(course, outline).filter(
+                      (a) => a.handIn !== false && (hand[`${course.id}/${a.id}`] || results[a.id]?.file) && !e?.grades?.[a.id]?.[ME] && results[a.id]?.score == null && !results[a.id]?.complete,
+                    ).length;
                 const changes = Object.keys(e?.sessions ?? {}).length + Object.keys(e?.assignments ?? {}).length + (e?.announcements?.length ?? 0);
                 return (
                   <article key={course.id} className="flex flex-col rounded-xl bg-white ring-1 ring-heather-100">
@@ -79,11 +87,20 @@ export default function TaHome({ runs }: { runs: Run[] }) {
                       </li>
                       <li className="flex items-center gap-2">
                         <ClipboardCheck className="h-4 w-4 text-rose-500" />
-                        {toGrade ? <strong className="text-aub-950">Sample Student: {toGrade} hand-in{toGrade > 1 ? "s" : ""} to grade</strong> : "Nothing waiting from Sample Student"}
+                        {toGrade ? (
+                          <strong className="text-aub-950">
+                            {live ? "" : "Sample Student: "}
+                            {toGrade} hand-in{toGrade > 1 ? "s" : ""} to grade
+                          </strong>
+                        ) : live ? (
+                          "Nothing waiting to grade"
+                        ) : (
+                          "Nothing waiting from Sample Student"
+                        )}
                       </li>
                       <li className="flex items-center gap-2">
                         <Pencil className="h-4 w-4 text-rose-500" />
-                        {changes ? `${changes} change${changes > 1 ? "s" : ""} made on this device` : "No changes yet"}
+                        {changes ? `${changes} change${changes > 1 ? "s" : ""} made${live ? "" : " on this device"}` : "No changes yet"}
                       </li>
                     </ul>
                     <div className="mt-auto flex flex-wrap gap-2 p-5 pt-4">

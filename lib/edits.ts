@@ -1,9 +1,12 @@
 "use client";
-// The teaching team's edits, kept on this device for the prototype (a database comes later).
-// Student pages on the same device read them too, so a TA's change shows up straight away.
+// The teaching team's edits to each course run, and the grades they give.
+// Prototype: kept on this device (localStorage). With the database: loaded from Supabase
+// (course_edits + grades, as the access rules allow) and saved back there.
 import { useMemo, useSyncExternalStore } from "react";
 import type { Course } from "./types";
-import { applyEdits, applyGrades, outlineFor, resultsFor, type RunEdits } from "./mock/courseContent";
+import { ME, applyEdits, applyGrades, outlineFor, resultsFor, type Grade, type RunEdits } from "./mock/courseContent";
+import { useMyId } from "@/components/Session";
+import { db } from "./supabase/client";
 
 type Store = Record<string, RunEdits>; // key: course id (one batch's run)
 
@@ -12,8 +15,12 @@ const listeners = new Set<() => void>();
 let cacheRaw: string | null = null;
 let cache: Store = {};
 const EMPTY: Store = {};
+let live = false;
+let liveError: string | null = null;
+const notify = () => listeners.forEach((l) => l());
 
 function read(): Store {
+  if (live) return cache;
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
@@ -33,13 +40,98 @@ function read(): Store {
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
-  const onStorage = (e: StorageEvent) => e.key === KEY && fn();
+  const onStorage = (e: StorageEvent) => !live && e.key === KEY && fn();
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(fn);
     window.removeEventListener("storage", onStorage);
   };
 }
+
+/* ---------------- with the database ---------------- */
+
+const roleName = (r: string): Grade["by"] => (r === "faculty" ? "Course Faculty" : "Teaching Assistant (TA)");
+
+async function load() {
+  const supabase = db();
+  const [e, g] = await Promise.all([
+    supabase.from("course_edits").select("course_id, edits"),
+    supabase.from("grades").select("course_id, assignment_id, student_id, score, complete, feedback, grader_role, returned_at"),
+  ]);
+  if (e.error || g.error) {
+    liveError = "Couldn't load the course changes. Check your connection and reload the page.";
+    notify();
+    return;
+  }
+  const next: Store = {};
+  for (const r of e.data ?? []) next[r.course_id] = { ...(r.edits as RunEdits), grades: {} };
+  for (const r of g.data ?? []) {
+    const run = (next[r.course_id] ??= { grades: {} });
+    const per = ((run.grades ??= {})[r.assignment_id] ??= {});
+    per[r.student_id] = {
+      score: r.score ?? undefined,
+      complete: r.complete ?? undefined,
+      feedback: r.feedback ?? undefined,
+      by: roleName(r.grader_role),
+      returned: r.returned_at,
+    };
+  }
+  cache = next;
+  liveError = null;
+  notify();
+}
+
+let started = "";
+export function startLiveEdits(userId: string) {
+  if (started === userId) return;
+  started = userId;
+  live = true;
+  cache = {};
+  notify();
+  void load();
+}
+
+async function persist(courseId: string, before: RunEdits, after: RunEdits): Promise<string | null> {
+  const supabase = db();
+  const { data: u } = await supabase.auth.getUser();
+  const uid = u.user?.id;
+  if (!uid) return "You've been signed out. Please sign in again.";
+  const strip = (x: RunEdits) => {
+    const { grades: _g, ...rest } = x;
+    void _g;
+    return rest;
+  };
+  if (JSON.stringify(strip(before)) !== JSON.stringify(strip(after))) {
+    const { error } = await supabase.from("course_edits").upsert({ course_id: courseId, edits: strip(after), updated_by: uid, updated_at: new Date().toISOString() });
+    if (error) return "Couldn't save the change: " + friendly(error.message);
+  }
+  for (const [aid, per] of Object.entries(after.grades ?? {})) {
+    for (const [sid, gr] of Object.entries(per)) {
+      if (JSON.stringify(before.grades?.[aid]?.[sid]) === JSON.stringify(gr)) continue;
+      const { error } = await supabase.from("grades").upsert({
+        course_id: courseId,
+        assignment_id: aid,
+        student_id: sid,
+        score: gr.score ?? null,
+        complete: gr.score == null ? (gr.complete ?? false) : null,
+        feedback: gr.feedback ?? null,
+        graded_by: uid,
+        grader_role: gr.by === "Course Faculty" ? "faculty" : "ta",
+        returned_at: gr.returned,
+      });
+      if (error) return "Couldn't save the grade: " + friendly(error.message);
+    }
+  }
+  return null;
+}
+
+function friendly(m: string) {
+  if (m.includes("row-level security")) return "you don't have access to this course.";
+  if (m.toLowerCase().includes("fetch")) return "no connection. Please try again.";
+  return m;
+}
+
+/* ---------------- the hooks the pages use ---------------- */
 
 export function useAllEdits(): Store {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
@@ -49,35 +141,62 @@ export function useRunEdits(courseId: string): RunEdits | undefined {
   return useAllEdits()[courseId];
 }
 
-/** Change one run's edits. `fn` gets a copy and returns the new edits. */
-export function saveEdits(courseId: string, fn: (e: RunEdits) => RunEdits) {
-  const all = read();
-  const next = { ...all, [courseId]: fn(structuredClone(all[courseId] ?? {})) };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* storage full or blocked */
-  }
-  listeners.forEach((l) => l());
+/** A problem loading or saving (with the database), or null. */
+export function useEditsError(): string | null {
+  return useSyncExternalStore(subscribe, () => liveError, () => null);
 }
 
-export function resetEdits(courseId: string) {
-  const next = { ...read() };
-  delete next[courseId];
-  localStorage.setItem(KEY, JSON.stringify(next));
-  listeners.forEach((l) => l());
+/** Change one run's edits. `fn` gets a copy and returns the new edits. Resolves to an error message, or null. */
+export async function saveEdits(courseId: string, fn: (e: RunEdits) => RunEdits): Promise<string | null> {
+  const all = read();
+  const before = all[courseId] ?? {};
+  const after = fn(structuredClone(before));
+  if (!live) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...all, [courseId]: after }));
+    } catch {
+      /* storage full or blocked */
+    }
+    notify();
+    return null;
+  }
+  cache = { ...cache, [courseId]: after };
+  notify();
+  const err = await persist(courseId, before, after);
+  if (err) {
+    liveError = err;
+    await load(); // show what is really saved
+    liveError = err;
+    notify();
+  }
+  return err;
+}
+
+/** Undo every change to a run (grades stay). */
+export async function resetEdits(courseId: string): Promise<string | null> {
+  if (!live) {
+    const next = { ...read() };
+    delete next[courseId];
+    localStorage.setItem(KEY, JSON.stringify(next));
+    notify();
+    return null;
+  }
+  const { error } = await db().from("course_edits").delete().eq("course_id", courseId);
+  await load();
+  return error ? "Couldn't undo: " + friendly(error.message) : null;
 }
 
 /** A course run as students see it: outline + run changes + the teaching team's edits, and results with grades. */
 export function useRun(course: Course) {
   const edits = useRunEdits(course.id);
+  const me = useMyId();
   return useMemo(() => {
     const base = outlineFor(course);
     return {
       outline: base && applyEdits(base, edits),
-      results: applyGrades(resultsFor(course), edits),
+      results: applyGrades(me === ME ? resultsFor(course) : {}, edits, me),
       announcements: [...(edits?.announcements ?? [])].sort((a, b) => b.at.localeCompare(a.at)),
       edits,
     };
-  }, [course, edits]);
+  }, [course, edits, me]);
 }

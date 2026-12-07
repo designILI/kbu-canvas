@@ -100,14 +100,14 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     id: "year-plan-2027",
     topic: "2027 courses for both batches",
     placeholder: "From \"Batch 1 year 2 courses and Batch 2 year 1 courses 2027\": Batch 1: Harvard Leadership for Learning + Introduction to the Leadership Project (T1), School Leadership 1 (T2), School Leadership 2 (T3), Data Wise (T4), Mentoring (T5, 4 weeks) + Leadership in Higher Education (T5, 2 weeks), Leadership Project and Portfolio (T6, double credit). Batch 2: MEL 701 (T1), then the same T2–T5 courses; Term 6 shown as \"MEL 702 or MEL 703\".",
-    ask: "Batch 2's Term 5 second course (\"??\" in the plan) and Term 6 course; whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.",
+    ask: "Batch 2's Term 5 second course (\"??\" in the plan) and Term 6 course (not decided yet, 7 Dec 2026); faculty marked with \"?\" in the plan (Mentoring); whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.",
     where: "lib/mock/data.ts (courses for both batches)",
   },
   {
     id: "case-course",
     topic: "Case-method leadership syllabus: which course?",
-    placeholder: "The draft case-method syllabus (v1.0, Oct 2026) is shown as School Leadership 1: Building a Leadership Team (Term 2 2027, both batches). Its own dates (5 Jul – 15 Aug) match Term 4. Cases 1–5, assessment and the note on AI are still \"TBD\" in the draft, and so shown as to be decided.",
-    ask: "Which course this syllabus belongs to and when it runs; the cases; assessment and weights; the AI note.",
+    placeholder: "The draft case-method syllabus (v1.0, Oct 2026) is School Leadership 1: Building a Leadership Team for both batches (confirmed 7 Dec 2026), shown in Term 2 2027 as in the year plan. Its own dates (5 Jul – 15 Aug) match Term 4. Cases 1–5, assessment and the note on AI are still \"TBD\" in the draft, and so shown as to be decided.",
+    ask: "When it runs (Term 2 as in the year plan, or the syllabus's own dates); the cases; assessment and weights; the AI note.",
     where: "lib/mock/data.ts (course-2, b1-course-7), lib/mock/courseContent.ts (leading-through-cases)",
   },
   {
@@ -170,8 +170,8 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "teaching-team",
     topic: "Teaching team names and office hours",
-    placeholder: "Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. KBU's planning documents name instructors, but no names are shown until the owner confirms.",
-    ask: "Names, short bios, photos (with consent), contact and office hours for each course's teaching team.",
+    placeholder: "Course Faculty names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.",
+    ask: "Full names and titles as they should appear; TA names; short bios, photos (with consent), contact and office hours for each course's teaching team.",
     where: "lib/mock/courseContent.ts (team)",
   },
   {
@@ -194,6 +194,13 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     placeholder: "An empty video frame on each course page.",
     ask: "A short welcome video from the faculty for each course (with captions).",
     where: "components/CourseHome.tsx",
+  },
+  {
+    id: "student-data",
+    topic: "Student data: where it is kept and for how long",
+    placeholder: "With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.",
+    ask: "KBU's rules for student records: who may see grades, how long hand-ins and grades are kept, and whether the university needs its own copy.",
+    where: "supabase/migrations/0001_canvas.sql",
   },
 ];
 

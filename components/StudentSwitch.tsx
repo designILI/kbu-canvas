@@ -10,8 +10,8 @@ const OPTIONS: { id: View; label: string }[] = [
   { id: "ta", label: "Teaching Assistant" },
 ];
 
-/** Prototype only: choose which sample student the screens show. */
-export default function StudentSwitch({ current }: { current: View }) {
+/** Choose which view the screens show (prototype: the sample students and the TA; with the database: the views this person has). */
+export default function StudentSwitch({ current, options = OPTIONS }: { current: View; options?: { id: View; label: string }[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const choose = (id: View) => {
@@ -22,8 +22,8 @@ export default function StudentSwitch({ current }: { current: View }) {
     });
   };
   return (
-    <span className={`inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-white/70 p-0.5 ${pending ? "opacity-60" : ""}`} role="group" aria-label="Show the prototype as">
-      {OPTIONS.map((o) => (
+    <span className={`inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-white/70 p-0.5 ${pending ? "opacity-60" : ""}`} role="group" aria-label="Show the pages as">
+      {options.map((o) => (
         <button
           key={o.id}
           type="button"

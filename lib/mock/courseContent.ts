@@ -13,7 +13,8 @@ export type Reading = {
   kind: "Policy" | "Report" | "Book chapter" | "Essay" | "Data" | "Website" | "Article" | "Video" | "Case" | "Note" | "Poem";
   minutes?: number; // about how long it takes
   link?: string; // added by the teaching team
-  file?: string; // a file the teaching team uploaded (prototype: its name only)
+  file?: string; // a file the teaching team uploaded: its name
+  filePath?: string; // with the database: where it is stored (private bucket "course-files")
 };
 
 export type SessionPlan = {
@@ -49,6 +50,7 @@ export type Assignment = {
 };
 
 export type TeamMember = {
+  name?: string; // shown when known (Course Faculty names come from the course, see teamFor)
   role: "Course Faculty" | "Teaching Assistant (TA)" | "Visiting Resource Person";
   initials: string;
   about: string;
@@ -511,6 +513,23 @@ const RUNS: Record<string, Run> = {
 /** Teaching team placeholders for any course (also for courses with no outline yet). */
 export const DEFAULT_TEAM = TEAM;
 
+/** The run's teaching team: the outline's roles, with the course's faculty names filled in. */
+export function teamFor(course: Course, outline?: { team: TeamMember[] }): TeamMember[] {
+  const team = outline?.team ?? TEAM;
+  const names = course.faculty;
+  if (!names?.length) return team;
+  return team.map((m) =>
+    m.role === "Course Faculty"
+      ? { ...m, name: names.join(", "), initials: names.length > 1 ? "CF" : initialsOf(names[0]) }
+      : m,
+  );
+}
+
+function initialsOf(name: string): string {
+  const w = name.replace(/^(Ms|Mr|Mrs|Dr|Prof|Pr)\.?\s+/i, "").split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? "") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() || "CF";
+}
+
 export type RunOutline = Outline & { changes?: RunChanges; changedSessions: number[]; changedAssignments: string[] };
 
 /** The course's outline as this batch's run has it: the standard outline plus the run's changes. */
@@ -634,10 +653,10 @@ export function applyEdits(outline: RunOutline, e?: RunEdits): RunOutline {
 }
 
 /** The sample student's results, with any grades the teaching team gave in the TA view. */
-export function applyGrades(results: Record<string, Result>, e?: RunEdits): Record<string, Result> {
+export function applyGrades(results: Record<string, Result>, e?: RunEdits, studentId: string = ME): Record<string, Result> {
   const out = { ...results };
   for (const [aid, byStudent] of Object.entries(e?.grades ?? {})) {
-    const g = byStudent[ME];
+    const g = byStudent[studentId];
     if (g) out[aid] = { ...out[aid], score: g.score, complete: g.complete, feedback: g.feedback, by: g.by, returned: g.returned };
   }
   return out;

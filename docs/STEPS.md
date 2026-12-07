@@ -113,3 +113,20 @@
   `applyGrades` in `lib/mock/courseContent.ts`); the student pages became client components to show them.
   Only "Sample Student" is a real prototype student; the class list is numbered placeholders.
 - 26 TO CONFIRM items.
+
+## Step 8: Real logins and the database (built; waiting for the Supabase project)
+- **Names:** Course Faculty from the 2027 plan and syllabi (`faculty` on each course in `lib/mock/data.ts`,
+  `teamFor()`): Diane Anderson (MEL 703), Rohan Raj Pradhan (School Leadership 1), Lisa (MEL 701, Higher Education),
+  Lisa and Ms. Thapa (School Leadership 2), Ms. Yolmo, Ms. Thapa and Lisa (Mentoring), Sam (Harvard Leadership for
+  Learning), Harvard Data Wise course (Using Data). TA names still "to be confirmed".
+- **Database** (`supabase/migrations/0001_canvas.sql`, courses in `0002_courses.sql` made by `npm run courses-sql`,
+  joined into `supabase/setup.sql`; safe to run again): batches, courses, profiles, batch_students, course_staff,
+  invites, app_admins, course_edits, handins, grades; row-level security; private buckets `handins` and
+  `course-files`. Functions: `claim_invites()` (at sign-in), `my_access()`, `course_roster()`, `add_person()`,
+  `remove_person()`, `people_list()`, admin list/add/remove. 53 checks in `tests/tests.sql` (`npm run test:db`).
+- **App:** sign-in page (email link, Google, password for testers), `middleware.ts` sends anyone not signed in to
+  `/login`; `lib/access.ts` + `lib/currentStudent.ts` choose the view from the person's access (student → own batch;
+  teacher → Teaching, with previews of their batches; Admin → any view); `/welcome` for someone not added yet;
+  `/admin/people` for the programme office. `lib/edits.ts` and `lib/submissions.ts` save to the database when it is
+  on (files really uploaded; teachers open them with short-lived links), and to the device when it isn't.
+- Setup for the owner: `docs/SETUP.md`.

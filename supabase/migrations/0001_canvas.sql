@@ -1,0 +1,406 @@
+-- =====================================================================
+-- KBU Canvas: the database (Step 8). Who can see and change what is decided HERE,
+-- in row-level security and in a few functions, not in the screens.
+--
+-- What lives in the database:            What stays in the app's code (for now):
+--   batches, courses (ids only)             course outlines (sessions, readings, assignments)
+--   people and who is in which batch        onboarding tasks, term dates, the calendar
+--   who teaches which course (faculty/TA)
+--   the teaching team's edits to a run
+--   hand-ins (files in private storage) and grades
+-- =====================================================================
+
+create extension if not exists pgcrypto schema extensions;
+
+-- ---------------- batches and courses ----------------
+create table if not exists public.batches (
+  id   text primary key,               -- 'b1', 'b2' (the app's student ids)
+  name text not null                   -- 'Batch 1'
+);
+
+create table if not exists public.courses (
+  id       text primary key,           -- 'course-1', 'b1-course-7' (as in lib/mock/data.ts)
+  batch_id text not null references public.batches(id),
+  code     text not null default '',
+  title    text not null default ''
+);
+
+-- ---------------- people ----------------
+-- The programme office: an Admin can add people and see every course.
+create table if not exists public.app_admins (
+  email text primary key check (email = lower(email))
+);
+
+create table if not exists public.profiles (
+  id         uuid primary key references auth.users(id) on delete cascade,
+  email      text not null default '',
+  full_name  text not null default '' check (char_length(full_name) <= 120),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.batch_students (
+  batch_id text not null references public.batches(id) on delete cascade,
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  added_at timestamptz not null default now(),
+  primary key (batch_id, user_id)
+);
+
+create table if not exists public.course_staff (
+  course_id text not null references public.courses(id) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  role      text not null check (role in ('faculty', 'ta')),
+  primary key (course_id, user_id)
+);
+
+-- An email the office typed in before that person has signed in. Claimed at first sign-in.
+create table if not exists public.invites (
+  id         uuid primary key default gen_random_uuid(),
+  email      text not null check (email = lower(email) and email like '%_@_%._%'),
+  full_name  text not null default '',
+  kind       text not null check (kind in ('student', 'faculty', 'ta')),
+  batch_id   text references public.batches(id) on delete cascade,
+  course_id  text references public.courses(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check ((kind = 'student') = (batch_id is not null and course_id is null)),
+  check ((kind <> 'student') = (course_id is not null and batch_id is null))
+);
+create unique index if not exists invites_once on public.invites (email, kind, coalesce(batch_id, ''), coalesce(course_id, ''));
+
+-- ---------------- a course run: edits, hand-ins, grades ----------------
+-- The teaching team's changes to one batch's run, in the same shape the app uses (RunEdits, without grades).
+create table if not exists public.course_edits (
+  course_id  text primary key references public.courses(id) on delete cascade,
+  edits      jsonb not null default '{}'::jsonb check (jsonb_typeof(edits) = 'object' and octet_length(edits::text) < 500000),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id) on delete set null
+);
+
+create table if not exists public.handins (
+  course_id     text not null references public.courses(id) on delete cascade,
+  assignment_id text not null check (char_length(assignment_id) between 1 and 80),
+  student_id    uuid not null references auth.users(id) on delete cascade,
+  file_path     text not null,          -- in the private 'handins' bucket: <course>/<assignment>/<student>/<file>
+  file_name     text not null check (char_length(file_name) between 1 and 200),
+  size          bigint not null check (size > 0 and size <= 20 * 1024 * 1024),
+  handed_in_at  timestamptz not null default now(),
+  primary key (course_id, assignment_id, student_id)
+);
+
+create table if not exists public.grades (
+  course_id     text not null references public.courses(id) on delete cascade,
+  assignment_id text not null check (char_length(assignment_id) between 1 and 80),
+  student_id    uuid not null references auth.users(id) on delete cascade,
+  score         int check (score between 0 and 100),
+  complete      boolean,
+  feedback      text check (char_length(feedback) <= 4000),
+  graded_by     uuid references auth.users(id) on delete set null,
+  grader_role   text not null default 'ta' check (grader_role in ('faculty', 'ta')),
+  returned_at   timestamptz not null default now(),
+  primary key (course_id, assignment_id, student_id),
+  check (score is not null or complete is not null)
+);
+
+-- ---------------- who may ----------------
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from auth.users u join public.app_admins a on a.email = lower(u.email)
+    where u.id = auth.uid() and u.email_confirmed_at is not null)
+$$;
+
+create or replace function public.is_course_staff(c text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.course_staff where course_id = c and user_id = auth.uid())
+$$;
+
+create or replace function public.staff_role(c text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role from public.course_staff where course_id = c and user_id = auth.uid()),
+                  case when public.is_admin() then 'faculty' end)
+$$;
+
+create or replace function public.is_course_student(c text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.courses k join public.batch_students b on b.batch_id = k.batch_id
+                 where k.id = c and b.user_id = auth.uid())
+$$;
+
+create or replace function public.can_see_course(c text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_course_staff(c) or public.is_course_student(c)
+$$;
+
+-- A teacher sees the students of the batches they teach; a student sees their own profile.
+create or replace function public.can_see_person(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p = auth.uid() or public.is_admin() or exists (
+    select 1 from public.course_staff s join public.courses k on k.id = s.course_id
+    join public.batch_students b on b.batch_id = k.batch_id
+    where s.user_id = auth.uid() and b.user_id = p)
+$$;
+
+-- ---------------- row-level security ----------------
+alter table public.batches        enable row level security;
+alter table public.courses        enable row level security;
+alter table public.app_admins     enable row level security;  -- no policies: functions only
+alter table public.profiles       enable row level security;
+alter table public.batch_students enable row level security;
+alter table public.course_staff   enable row level security;
+alter table public.invites        enable row level security;  -- no policies: functions only
+alter table public.course_edits   enable row level security;
+alter table public.handins        enable row level security;
+alter table public.grades         enable row level security;
+
+drop policy if exists "batches: signed in" on public.batches;
+create policy "batches: signed in" on public.batches for select to authenticated using (true);
+drop policy if exists "courses: signed in" on public.courses;
+create policy "courses: signed in" on public.courses for select to authenticated using (true);
+
+drop policy if exists "profiles: read" on public.profiles;
+create policy "profiles: read" on public.profiles for select to authenticated using (public.can_see_person(id));
+drop policy if exists "profiles: own name" on public.profiles;
+create policy "profiles: own name" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "batch_students: read" on public.batch_students;
+create policy "batch_students: read" on public.batch_students for select to authenticated
+  using (user_id = auth.uid() or public.can_see_person(user_id));
+drop policy if exists "course_staff: read" on public.course_staff;
+create policy "course_staff: read" on public.course_staff for select to authenticated
+  using (user_id = auth.uid() or public.can_see_course(course_id));
+
+drop policy if exists "course_edits: read" on public.course_edits;
+create policy "course_edits: read" on public.course_edits for select to authenticated using (public.can_see_course(course_id));
+drop policy if exists "course_edits: add" on public.course_edits;
+create policy "course_edits: add" on public.course_edits for insert to authenticated
+  with check (public.is_course_staff(course_id) and updated_by = auth.uid());
+drop policy if exists "course_edits: change" on public.course_edits;
+create policy "course_edits: change" on public.course_edits for update to authenticated
+  using (public.is_course_staff(course_id)) with check (public.is_course_staff(course_id) and updated_by = auth.uid());
+drop policy if exists "course_edits: undo all" on public.course_edits;
+create policy "course_edits: undo all" on public.course_edits for delete to authenticated using (public.is_course_staff(course_id));
+
+-- Hand-ins: a student hands in their own work, and can replace or remove it until it is graded.
+create or replace function public.is_graded(c text, a text, s uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.grades where course_id = c and assignment_id = a and student_id = s)
+$$;
+
+drop policy if exists "handins: read" on public.handins;
+create policy "handins: read" on public.handins for select to authenticated
+  using (student_id = auth.uid() or public.is_course_staff(course_id));
+drop policy if exists "handins: hand in" on public.handins;
+create policy "handins: hand in" on public.handins for insert to authenticated
+  with check (student_id = auth.uid() and public.is_course_student(course_id)
+              and file_path like course_id || '/' || assignment_id || '/' || auth.uid()::text || '/%');
+drop policy if exists "handins: replace" on public.handins;
+create policy "handins: replace" on public.handins for update to authenticated
+  using (student_id = auth.uid() and not public.is_graded(course_id, assignment_id, student_id))
+  with check (student_id = auth.uid() and public.is_course_student(course_id)
+              and file_path like course_id || '/' || assignment_id || '/' || auth.uid()::text || '/%');
+drop policy if exists "handins: remove" on public.handins;
+create policy "handins: remove" on public.handins for delete to authenticated
+  using (student_id = auth.uid() and not public.is_graded(course_id, assignment_id, student_id));
+
+-- Grades: the teaching team gives them; a student reads only their own.
+drop policy if exists "grades: read" on public.grades;
+create policy "grades: read" on public.grades for select to authenticated
+  using (student_id = auth.uid() or public.is_course_staff(course_id));
+drop policy if exists "grades: give" on public.grades;
+create policy "grades: give" on public.grades for insert to authenticated
+  with check (public.is_course_staff(course_id) and graded_by = auth.uid()
+              and exists (select 1 from public.courses k join public.batch_students b on b.batch_id = k.batch_id
+                          where k.id = course_id and b.user_id = student_id));
+drop policy if exists "grades: change" on public.grades;
+create policy "grades: change" on public.grades for update to authenticated
+  using (public.is_course_staff(course_id)) with check (public.is_course_staff(course_id) and graded_by = auth.uid());
+drop policy if exists "grades: remove" on public.grades;
+create policy "grades: remove" on public.grades for delete to authenticated using (public.is_course_staff(course_id));
+
+-- Supabase gives every new table to anon/authenticated by default: take that back, then grant only what is used.
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.batches, public.courses, public.profiles, public.batch_students, public.course_staff to authenticated;
+grant update (full_name) on public.profiles to authenticated;
+grant select, insert, update, delete on public.course_edits, public.handins, public.grades to authenticated;
+
+-- ---------------- sign-in: claim invites, my access ----------------
+-- Called after every sign-in: makes the profile and turns invites for this (confirmed) email into access.
+create or replace function public.claim_invites() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  my_email text;
+  n int := 0;
+  i record;
+begin
+  if me is null then return 0; end if;
+  select lower(email) into my_email from auth.users where id = me and email_confirmed_at is not null;
+  if my_email is null then return 0; end if;
+  insert into public.profiles (id, email) values (me, my_email)
+    on conflict (id) do update set email = excluded.email;
+  for i in select * from public.invites where email = my_email loop
+    if i.kind = 'student' then
+      insert into public.batch_students (batch_id, user_id) values (i.batch_id, me) on conflict do nothing;
+    else
+      insert into public.course_staff (course_id, user_id, role) values (i.course_id, me, i.kind)
+        on conflict (course_id, user_id) do update set role = excluded.role;
+    end if;
+    update public.profiles set full_name = i.full_name where id = me and full_name = '' and i.full_name <> '';
+    delete from public.invites where id = i.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- What the signed-in person can open: the app decides their home page from this.
+create or replace function public.my_access() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'user_id', auth.uid(),
+    'email', (select email from auth.users where id = auth.uid()),
+    'name', (select full_name from public.profiles where id = auth.uid()),
+    'admin', public.is_admin(),
+    'batches', coalesce((select jsonb_agg(batch_id order by batch_id) from public.batch_students where user_id = auth.uid()), '[]'::jsonb),
+    'teaches', coalesce((select jsonb_agg(jsonb_build_object('course_id', course_id, 'role', role) order by course_id)
+                         from public.course_staff where user_id = auth.uid()), '[]'::jsonb))
+$$;
+
+-- A course's class list, for its teaching team: students who have signed in, then those still waiting.
+create or replace function public.course_roster(c text)
+returns table (user_id uuid, full_name text, email text, waiting boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_course_staff(c) then raise exception 'Only the teaching team of this course can see its class list.'; end if;
+  return query
+    select p.id, p.full_name, p.email, false
+      from public.courses k join public.batch_students b on b.batch_id = k.batch_id join public.profiles p on p.id = b.user_id
+     where k.id = c
+    union all
+    select null::uuid, i.full_name, i.email, true
+      from public.courses k join public.invites i on i.batch_id = k.batch_id and i.kind = 'student'
+     where k.id = c
+    order by 4, 2, 3;
+end $$;
+
+-- ---------------- the office: add and remove people ----------------
+create or replace function public.add_person(p_email text, p_name text, p_kind text, p_batch text, p_course text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  e text := lower(trim(p_email));
+  uid uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the programme office (an Admin) can add people.'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please enter a valid email address.'; end if;
+  if p_kind not in ('student', 'faculty', 'ta') then raise exception 'Choose student, faculty or TA.'; end if;
+  if p_kind = 'student' and not exists (select 1 from public.batches where id = p_batch) then raise exception 'Choose a batch.'; end if;
+  if p_kind <> 'student' and not exists (select 1 from public.courses where id = p_course) then raise exception 'Choose a course.'; end if;
+  select id into uid from auth.users where lower(email) = e and email_confirmed_at is not null;
+  if uid is null then
+    insert into public.invites (email, full_name, kind, batch_id, course_id)
+      values (e, coalesce(trim(p_name), ''), p_kind, case when p_kind = 'student' then p_batch end, case when p_kind <> 'student' then p_course end)
+      on conflict do nothing;
+    return 'invited';
+  end if;
+  insert into public.profiles (id, email, full_name) values (uid, e, coalesce(trim(p_name), ''))
+    on conflict (id) do update set full_name = case when profiles.full_name = '' then excluded.full_name else profiles.full_name end;
+  if p_kind = 'student' then
+    insert into public.batch_students (batch_id, user_id) values (p_batch, uid) on conflict do nothing;
+  else
+    insert into public.course_staff (course_id, user_id, role) values (p_course, uid, p_kind)
+      on conflict (course_id, user_id) do update set role = excluded.role;
+  end if;
+  return 'added';
+end $$;
+
+create or replace function public.remove_person(p_email text, p_kind text, p_batch text, p_course text) returns void
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(p_email)); uid uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the programme office (an Admin) can remove people.'; end if;
+  delete from public.invites where email = e and kind = p_kind
+    and coalesce(batch_id, '') = coalesce(p_batch, '') and coalesce(course_id, '') = coalesce(p_course, '');
+  select id into uid from auth.users where lower(email) = e;
+  if uid is null then return; end if;
+  if p_kind = 'student' then delete from public.batch_students where batch_id = p_batch and user_id = uid;
+  else delete from public.course_staff where course_id = p_course and user_id = uid; end if;
+end $$;
+
+-- Everyone, for the office's People page.
+create or replace function public.people_list()
+returns table (email text, full_name text, kind text, batch_id text, course_id text, waiting boolean, last_sign_in timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the programme office (an Admin) can see everyone.'; end if;
+  return query
+    select p.email, p.full_name, 'student'::text, b.batch_id, null::text, false, u.last_sign_in_at
+      from public.batch_students b join public.profiles p on p.id = b.user_id join auth.users u on u.id = b.user_id
+    union all
+    select p.email, p.full_name, s.role, null::text, s.course_id, false, u.last_sign_in_at
+      from public.course_staff s join public.profiles p on p.id = s.user_id join auth.users u on u.id = s.user_id
+    union all
+    select i.email, i.full_name, i.kind, i.batch_id, i.course_id, true, null::timestamptz from public.invites i
+    order by 3, 4, 5, 2, 1;
+end $$;
+
+create or replace function public.admin_list() returns setof text
+language sql stable security definer set search_path = public as $$
+  select email from public.app_admins where public.is_admin() order by email
+$$;
+
+create or replace function public.add_admin(p_email text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only an Admin can add another Admin.'; end if;
+  if lower(trim(p_email)) !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please enter a valid email address.'; end if;
+  insert into public.app_admins values (lower(trim(p_email))) on conflict do nothing;
+end $$;
+
+create or replace function public.remove_admin(p_email text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only an Admin can remove an Admin.'; end if;
+  if lower(trim(p_email)) = (select lower(email) from auth.users where id = auth.uid()) then
+    raise exception 'You can''t remove yourself, so there is always at least one Admin.';
+  end if;
+  delete from public.app_admins where email = lower(trim(p_email));
+end $$;
+
+-- ---------------- functions: only what the app needs ----------------
+revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function public.is_admin(), public.is_course_staff(text), public.staff_role(text), public.is_course_student(text),
+  public.can_see_course(text), public.can_see_person(uuid), public.is_graded(text, text, uuid),
+  public.claim_invites(), public.my_access(), public.course_roster(text),
+  public.add_person(text, text, text, text, text), public.remove_person(text, text, text, text),
+  public.people_list(), public.admin_list(), public.add_admin(text), public.remove_admin(text)
+  to authenticated;
+
+-- ---------------- storage (only on Supabase; the local test database has none) ----------------
+do $$ begin
+  if to_regclass('storage.buckets') is null then return; end if;
+  insert into storage.buckets (id, name, public, file_size_limit)
+    values ('handins', 'handins', false, 20971520), ('course-files', 'course-files', false, 52428800)
+    on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+
+  -- Hand-ins: <course>/<assignment>/<student>/<file>
+  drop policy if exists "handins: upload own" on storage.objects;
+  create policy "handins: upload own" on storage.objects for insert to authenticated with check (
+    bucket_id = 'handins' and (storage.foldername(name))[3] = auth.uid()::text
+    and public.is_course_student((storage.foldername(name))[1]));
+  drop policy if exists "handins: read" on storage.objects;
+  create policy "handins: read" on storage.objects for select to authenticated using (
+    bucket_id = 'handins' and ((storage.foldername(name))[3] = auth.uid()::text
+                               or public.is_course_staff((storage.foldername(name))[1])));
+  drop policy if exists "handins: remove own" on storage.objects;
+  create policy "handins: remove own" on storage.objects for delete to authenticated using (
+    bucket_id = 'handins' and (storage.foldername(name))[3] = auth.uid()::text);
+
+  -- Course files (readings the teaching team uploads): <course>/<file>
+  drop policy if exists "course files: upload" on storage.objects;
+  create policy "course files: upload" on storage.objects for insert to authenticated with check (
+    bucket_id = 'course-files' and public.is_course_staff((storage.foldername(name))[1]));
+  drop policy if exists "course files: read" on storage.objects;
+  create policy "course files: read" on storage.objects for select to authenticated using (
+    bucket_id = 'course-files' and public.can_see_course((storage.foldername(name))[1]));
+  drop policy if exists "course files: remove" on storage.objects;
+  create policy "course files: remove" on storage.objects for delete to authenticated using (
+    bucket_id = 'course-files' and public.is_course_staff((storage.foldername(name))[1]));
+end $$;

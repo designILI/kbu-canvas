@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import TaHome from "@/components/ta/TaHome";
 import { allCourses } from "@/lib/mock/data";
 import { outlineFor } from "@/lib/mock/courseContent";
+import { getAccess } from "@/lib/access";
+import { isLive } from "@/lib/supabase/config";
 
-export const metadata: Metadata = { title: "Teaching Assistant" };
+export const metadata: Metadata = { title: "Teaching" };
 
-/** Prototype: the TA's courses (every course with an outline, across batches). */
-export default function TaPage() {
-  const runs = allCourses().filter(({ course }) => outlineFor(course));
+/** The teaching team's courses. Prototype: every course with an outline. With the database: the courses this person teaches (an Admin: all). */
+export default async function TaPage() {
+  const a = await getAccess();
+  if (isLive && !a) redirect("/login");
+  const mine = new Set(a?.teaches.map((t) => t.course_id));
+  const runs = allCourses().filter(({ course }) => outlineFor(course) && (!a || a.admin || mine.has(course.id)));
+  if (a && !a.admin && !mine.size) redirect("/dashboard");
   return <TaHome runs={runs} />;
 }

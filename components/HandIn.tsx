@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { CircleCheck, FileText, Lock, RefreshCw, Trash2, Upload } from "lucide-react";
-import { ACCEPT, MAX_MB, checkFile, setHandIn, sizeLabel, useHandIns } from "@/lib/submissions";
+import { ACCEPT, MAX_MB, checkFile, handIn, openStored, sizeLabel, useHandIns } from "@/lib/submissions";
+import { useSession } from "./Session";
 
 const TZ = "Asia/Kolkata";
 const stamp = (iso: string) =>
@@ -29,13 +30,28 @@ export default function HandIn({
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const session = useSession();
+
+  async function send(f: File | null) {
+    setBusy(true);
+    setError(await handIn(storeKey, f));
+    setBusy(false);
+  }
 
   function take(f: File | undefined) {
-    if (!f) return;
+    if (!f || busy) return;
     const problem = checkFile(f);
     setError(problem);
-    if (!problem) setHandIn(storeKey, { name: f.name, size: f.size, at: new Date().toISOString() });
+    if (!problem) void send(f);
   }
+
+  if (session.preview)
+    return (
+      <div className="rounded-xl border border-dashed border-heather-200 bg-heather-50 p-5 text-sm text-heather-700">
+        <Lock className="mb-1 h-5 w-5" /> Preview: students hand in here.
+      </div>
+    );
 
   if (state === "notYet")
     return (
@@ -55,7 +71,13 @@ export default function HandIn({
             <p className="flex items-center gap-1.5 text-sm font-bold text-ok-700">
               <CircleCheck className="h-4 w-4" /> Handed in
             </p>
-            <p className="truncate text-sm font-semibold text-aub-950">{file.name}</p>
+            {mine?.path ? (
+              <button type="button" onClick={() => void openStored("handins", mine.path!).then(setError)} className="block max-w-full truncate text-left text-sm font-semibold text-aub-950 underline">
+                {file.name}
+              </button>
+            ) : (
+              <p className="truncate text-sm font-semibold text-aub-950">{file.name}</p>
+            )}
             <p className="text-xs text-heather-700">
               {stamp(file.at)}
               {file.size ? ` · ${sizeLabel(file.size)}` : ""}
@@ -64,7 +86,8 @@ export default function HandIn({
           {state === "open" && mine && (
             <button
               type="button"
-              onClick={() => setHandIn(storeKey, null)}
+              onClick={() => void send(null)}
+              disabled={busy}
               className="rounded-lg p-2 text-heather-600 hover:bg-white hover:text-due-600"
               aria-label="Remove this file"
               title="Remove this file"
@@ -87,16 +110,17 @@ export default function HandIn({
             setDrag(false);
             take(e.dataTransfer.files[0]);
           }}
-          className={`rounded-xl border-2 border-dashed p-5 text-center transition ${drag ? "border-rose-500 bg-rose-50" : "border-heather-200 bg-white"}`}
+          className={`rounded-xl border-2 border-dashed p-5 text-center transition ${drag ? "border-rose-500 bg-rose-50" : "border-heather-200 bg-white"} ${busy ? "opacity-60" : ""}`}
         >
           <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a file to hand in" onChange={(e) => take(e.target.files?.[0])} />
           <button
             type="button"
             onClick={() => input.current?.click()}
+            disabled={busy}
             className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
           >
             {file ? <RefreshCw className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
-            {file ? "Replace file" : "Upload your file"}
+            {busy ? "Uploading…" : file ? "Replace file" : "Upload your file"}
           </button>
           <p className="mt-2 text-xs text-heather-600">
             or drag it here · PDF, Word, PowerPoint or image, up to {MAX_MB} MB · you can replace it until {dueLabel}
@@ -114,7 +138,9 @@ export default function HandIn({
           </div>
         )
       )}
-      <p className="text-xs text-heather-500">Prototype: your file stays on your computer; only its name is kept on this device.</p>
+      <p className="text-xs text-heather-500">
+        {session.live ? "Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
+      </p>
     </div>
   );
 }

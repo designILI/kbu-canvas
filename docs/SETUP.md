@@ -1,0 +1,75 @@
+# Switching on logins and the database
+
+Until these steps are done, https://kbu-canvas.vercel.app runs as the **prototype**: anyone can open it,
+and changes are kept only on the computer where they are made. After them, everyone signs in, students see
+only their own work and grades, and the teaching team's changes reach every student.
+
+The database is a free **Supabase** project, separate from any other app (nothing else is touched).
+About 20 minutes. Copy-paste only, no code.
+
+## Part 1: Create the Supabase project
+1. Go to https://supabase.com and sign in (or **Start your project** → sign up with Google).
+2. **New project**.
+   - Organization: your own.
+   - Name: `kbu-canvas`.
+   - Database password: click **Generate a password**, then save it somewhere safe (you will rarely need it).
+   - Region: **South Asia (Mumbai)**.
+   - Plan: Free.
+3. Click **Create new project** and wait about 2 minutes until it says the project is ready.
+
+## Part 2: Build the database
+1. In the project, open **SQL Editor** (left menu) → **New query**.
+2. Open https://github.com/designILI/kbu-canvas/blob/main/supabase/setup.sql , click the **Copy raw file** button
+   (two overlapping squares, top right of the file), and paste everything into the SQL Editor.
+3. Click **Run**. It should end with "Success. No rows returned".
+4. Make yourself the first Admin (the programme office). New query, paste this with **your** email, Run:
+   ```sql
+   insert into public.app_admins values (lower('your.email@example.com'));
+   ```
+   Admins see every course and add people on the **People** page.
+
+Running `setup.sql` again later (after an update) is safe: it keeps everything already saved.
+
+## Part 3: Sign-in settings
+1. **Authentication → URL Configuration**:
+   - Site URL: `https://kbu-canvas.vercel.app`
+   - Redirect URLs → **Add URL**: `https://kbu-canvas.vercel.app/**` → Save.
+2. **Authentication → Sign In / Providers → Email**: leave it on (this sends the sign-in links).
+3. Google sign-in is optional and can come later (it needs a Google Cloud setup). Until then, the
+   **Continue with Google** button says it isn't switched on, and people use the email link.
+
+> Supabase's free email sending allows only a few sign-in emails per hour. That's fine for a small test.
+> Before all students join, connect KBU's own email sender (Authentication → Emails → SMTP Settings): ask Claude to walk you through it.
+
+## Part 4: Connect the website to the database
+1. In Supabase: **Project Settings → API Keys** (or the **Connect** button at the top).
+   Copy two things:
+   - **Project URL** (looks like `https://abcd1234.supabase.co`, under Project Settings → Data API)
+   - **Publishable key** (starts `sb_publishable_…`; on older screens: the `anon` `public` key)
+   Both are safe to share: the access rules in the database decide what each person sees.
+   **Never** copy the `secret` / `service_role` key anywhere.
+2. In Vercel: https://vercel.com → the **kbu-canvas** project → **Settings → Environment Variables**. Add two:
+
+   | Key (type exactly)               | Value                 |
+   |----------------------------------|-----------------------|
+   | `NEXT_PUBLIC_SUPABASE_URL`       | the Project URL       |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | the Publishable key   |
+
+   Type the name in the **Key** box and the value in the **Value** box (not "Name"/"Value" as the key).
+   Environments: tick all three. Save.
+3. **Deployments** → the newest one → **⋯ → Redeploy**. When it finishes, opening the site shows **Sign in**.
+
+## Part 5: Add people
+1. Open the site, sign in with your email (you get a link by email; open it in the same browser).
+2. In the peach bar at the top click **People**.
+3. Add each person with the email they will sign in with:
+   - **Student** → Batch 1 or Batch 2.
+   - **Teaching Assistant** or **Course Faculty** → the course they teach (one row per course).
+   Someone who hasn't signed in yet shows "Waiting"; they get access the first time they sign in.
+
+## Turning it off again
+Delete the two variables in Vercel and Redeploy: the site goes back to the prototype. Nothing in Supabase is lost.
+
+## For testing with a password (optional)
+Supabase → **Authentication → Users → Add user → Create new user**: email + password, tick **Auto Confirm User**.
+On the sign-in page, open **Testing with a password?**. Then add that email on the People page like anyone else.

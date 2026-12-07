@@ -1,9 +1,9 @@
 "use client";
-// Prototype: the TA's side of one course run (one batch). Five tabs: Overview, Sessions, Assignments,
-// Announcements, Grading. Every change is saved on this device (lib/edits.ts) and shows on the
-// student pages straight away. With a database (later) the same edits are saved for everyone.
+// The teaching team's side of one course run (one batch). Five tabs: Overview, Sessions, Assignments,
+// Announcements, Grading. Changes go through lib/edits.ts: on this device in the prototype, to the
+// database (for every student of the batch) once it is switched on.
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -38,9 +38,11 @@ import {
   type SessionPlan,
 } from "@/lib/mock/courseContent";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
-import { rosterFor, placeholderHandedIn } from "@/lib/mock/roster";
-import { resetEdits, saveEdits, useRunEdits } from "@/lib/edits";
-import { useHandIns } from "@/lib/submissions";
+import { rosterFor, placeholderHandedIn, type RosterEntry } from "@/lib/mock/roster";
+import { resetEdits, saveEdits, useEditsError, useRunEdits } from "@/lib/edits";
+import { openStored, uploadCourseFile, useAllHandIns, useHandIns } from "@/lib/submissions";
+import { db } from "@/lib/supabase/client";
+import { useSession } from "../Session";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
 
@@ -72,7 +74,9 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
   const base = outlineFor(course)!;
   const outline = applyEdits(base, edits);
   const [flash, setFlash] = useState<string | null>(null);
-  const saved = (msg = "Saved on this device") => {
+  const session = useSession();
+  const problem = useEditsError();
+  const saved = (msg = session.live ? "Saved: students see it now" : "Saved on this device") => {
     setFlash(msg);
     window.setTimeout(() => setFlash(null), 2500);
   };
@@ -108,7 +112,12 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
         ))}
       </nav>
 
-      {flash && (
+      {problem && (
+        <p role="alert" className="rounded-lg bg-due-50 p-3 text-sm font-semibold text-due-600">
+          {problem}
+        </p>
+      )}
+      {flash && !problem && (
         <p role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ok-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
           <CircleCheck className="mr-1.5 inline h-4 w-4" />
           {flash}
@@ -128,6 +137,7 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
 
 function Overview({ course, batch, outline, onSaved }: { course: Course; batch: string; outline: RunOutline; onSaved: (m?: string) => void }) {
   const edits = useRunEdits(course.id);
+  const { live } = useSession();
   const [note, setNote] = useState(edits?.note ?? outline.changes?.note ?? "");
   const sessions = sessionsFor(course, outline);
   const changed = Object.keys(edits?.sessions ?? {}).length + Object.keys(edits?.assignments ?? {}).length;
@@ -180,13 +190,17 @@ function Overview({ course, batch, outline, onSaved }: { course: Course; batch: 
         </section>
         <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
           <h2 className="font-semibold">Start again</h2>
-          <p className="mt-1 text-sm text-heather-700">Undo everything you changed in this course on this device: sessions, assignments, announcements and grades.</p>
+          <p className="mt-1 text-sm text-heather-700">
+            {live
+              ? "Undo every change to this course: sessions, assignments and announcements. Grades stay."
+              : "Undo everything you changed in this course on this device: sessions, assignments, announcements and grades."}
+          </p>
           <div className="mt-3">
             <Btn
               kind="danger"
               icon={<RotateCcw className="h-4 w-4" />}
               onClick={() => {
-                if (window.confirm("Undo all your changes to this course on this device?")) {
+                if (window.confirm(live ? "Undo every change to this course, for all students?" : "Undo all your changes to this course on this device?")) {
                   resetEdits(course.id);
                   setNote(outlineFor(course)?.changes?.note ?? "");
                   onSaved("All changes undone");
@@ -364,7 +378,7 @@ function Sessions({ course, base, outline, onSaved }: { course: Course; base: Ru
                   </div>
                 )}
               </div>
-              {editing === s.n && <SessionForm s={s} onCancel={() => setEditing(null)} onSave={(d) => save(s.n, d)} />}
+              {editing === s.n && <SessionForm course={course} s={s} onCancel={() => setEditing(null)} onSave={(d) => save(s.n, d)} />}
             </li>
           );
         })}
@@ -393,7 +407,8 @@ function Sessions({ course, base, outline, onSaved }: { course: Course; base: Ru
   );
 }
 
-function SessionForm({ s, onSave, onCancel }: { s: DatedSession; onSave: (d: SessionDraft) => void; onCancel: () => void }) {
+function SessionForm({ course, s, onSave, onCancel }: { course: Course; s: DatedSession; onSave: (d: SessionDraft) => void; onCancel: () => void }) {
+  const { live } = useSession();
   const [d, setD] = useState<SessionDraft>(() => draftOf(s));
   const set = <K extends keyof SessionDraft>(k: K, v: SessionDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   const setReading = (i: number, patch: Partial<Reading>) => setD((x) => ({ ...x, readings: x.readings.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
@@ -478,7 +493,20 @@ function SessionForm({ s, onSave, onCancel }: { s: DatedSession; onSave: (d: Ses
               <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-heather-300 bg-white px-2 py-2 text-xs font-semibold text-heather-700 hover:bg-heather-50 md:col-span-2">
                 <Upload className="h-3.5 w-3.5" />
                 <span className="truncate">{r.file ?? "Upload a file"}</span>
-                <input type="file" className="sr-only" aria-label="Upload a file for this reading" onChange={(e) => setReading(i, { file: e.target.files?.[0]?.name })} />
+                <input
+                  type="file"
+                  className="sr-only"
+                  aria-label="Upload a file for this reading"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    if (!live) return setReading(i, { file: f.name });
+                    setReading(i, { file: "Uploading…" });
+                    const r = await uploadCourseFile(course.id, f);
+                    setReading(i, r.path ? { file: f.name, filePath: r.path } : { file: undefined, filePath: undefined });
+                    if (r.error) window.alert(r.error);
+                  }}
+                />
               </label>
             </li>
           ))}
@@ -825,14 +853,45 @@ function Announcements({ course, onSaved }: { course: Course; onSaved: (m?: stri
 
 /* ---------------- Grading ---------------- */
 
+/** The class list: sample students in the prototype; with the database, the batch's real students. */
+function useRoster(course: Course, batch: string): { list: RosterEntry[]; error: string | null } {
+  const { live } = useSession();
+  const [state, setState] = useState<{ list: RosterEntry[]; error: string | null; for: string } | null>(null);
+  useEffect(() => {
+    if (!live) return;
+    let on = true;
+    void db()
+      .rpc("course_roster", { c: course.id })
+      .then(({ data, error }) => {
+        if (!on) return;
+        const rows = (data ?? []) as { user_id: string | null; full_name: string; email: string; waiting: boolean }[];
+        setState({
+          for: course.id,
+          error: error ? "Couldn't load the class list." : null,
+          list: rows.map((r, i) => ({ id: r.user_id ?? `waiting-${i}`, label: r.full_name || r.email, sample: false, waiting: r.waiting })),
+        });
+      });
+    return () => {
+      on = false;
+    };
+  }, [live, course.id]);
+  if (!live) return { list: rosterFor(batch), error: null };
+  return state?.for === course.id ? state : { list: [], error: null };
+}
+
 function Grading({ course, batch, outline, onSaved }: { course: Course; batch: string; outline: RunOutline; onSaved: (m?: string) => void }) {
   const edits = useRunEdits(course.id);
   const hand = useHandIns();
+  const every = useAllHandIns();
+  const session = useSession();
+  const live = session.live;
+  const by = session.teaches[course.id] === "faculty" || (session.admin && !session.teaches[course.id]) ? "Course Faculty" : "Teaching Assistant (TA)";
   const list = assignmentsFor(course, outline);
   const [pick, setPick] = useState(list[0]?.id);
   const a = list.find((x) => x.id === pick) ?? list[0];
-  const results = resultsFor(course);
-  const roster = rosterFor(batch);
+  const results = live ? {} : resultsFor(course);
+  const roster = useRoster(course, batch);
+  const [openErr, setOpenErr] = useState<string | null>(null);
   if (!a) return <p className="text-sm text-heather-600">No assignments yet.</p>;
   const ai = list.indexOf(a);
   const due = Date.parse(a.due) < Date.parse(SAMPLE_TODAY);
@@ -857,16 +916,27 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
       <p className="text-sm text-heather-700">
         {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}.`}{" "}
         {course.status === "upcoming" && "The course hasn't opened, so nothing is handed in yet. "}
-        Only <strong>Sample Student</strong> is a real prototype student: their grade and feedback show on their Grades page. The numbered students are
-        placeholders.
+        {live ? (
+          "Each student sees only their own grade and feedback, on their Grades page."
+        ) : (
+          <>
+            Only <strong>Sample Student</strong> is a real prototype student: their grade and feedback show on their Grades page. The numbered students are placeholders.
+          </>
+        )}
       </p>
+      {(roster.error || openErr) && (
+        <p role="alert" className="rounded-lg bg-due-50 p-3 text-sm font-semibold text-due-600">
+          {roster.error ?? openErr}
+        </p>
+      )}
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
+        {live && roster.list.length === 0 && !roster.error && <p className="p-4 text-sm text-heather-600">No students in {batch} yet. The programme office adds them under People.</p>}
         <ul className="divide-y divide-heather-100">
-          {roster.map((st, si) => {
-            const mine = st.sample ? hand[`${course.id}/${a.id}`] : undefined;
+          {roster.list.map((st, si) => {
+            const mine = live ? every[`${course.id}/${a.id}/${st.id}`] : st.sample ? hand[`${course.id}/${a.id}`] : undefined;
             const earlier = st.sample ? results[a.id]?.file : undefined;
             const file = mine ? { name: mine.name, at: mine.at } : earlier;
-            const placeholder = !st.sample && a.handIn !== false && course.status !== "upcoming" && (due || course.status === "past") && placeholderHandedIn(si, ai);
+            const placeholder = !live && !st.sample && a.handIn !== false && course.status !== "upcoming" && (due || course.status === "past") && placeholderHandedIn(si, ai);
             const saved = edits?.grades?.[a.id]?.[st.id];
             const prior = st.sample ? results[a.id] : undefined;
             return (
@@ -874,34 +944,38 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
                 key={`${a.id}-${st.id}`}
                 label={st.label}
                 sample={st.sample}
+                waiting={!!st.waiting}
                 percent={percent}
                 status={
-                  a.handIn === false
-                    ? "Nothing to upload"
-                    : file
-                      ? `Handed in: ${file.name} · ${dayMonth(file.at)}`
-                      : placeholder
-                        ? "Handed in (placeholder)"
-                        : course.status === "upcoming" || !due
-                          ? "Not handed in yet"
-                          : "Missing"
+                  st.waiting
+                    ? "Hasn't signed in yet"
+                    : a.handIn === false
+                      ? "Nothing to upload"
+                      : file
+                        ? `Handed in: ${file.name} · ${dayMonth(file.at)}`
+                        : placeholder
+                          ? "Handed in (placeholder)"
+                          : course.status === "upcoming" || !due
+                            ? "Not handed in yet"
+                            : "Missing"
                 }
+                onOpen={mine?.path ? () => void openStored("handins", mine.path!).then(setOpenErr) : undefined}
                 handed={!!file || !!placeholder}
                 initial={{ score: saved?.score ?? prior?.score, complete: saved?.complete ?? prior?.complete, feedback: saved?.feedback ?? prior?.feedback ?? "" }}
                 graded={!!saved || prior?.score != null || !!prior?.complete}
-                onSave={(g) => {
-                  saveEdits(course.id, (e) => ({
+                onSave={async (g) => {
+                  const err = await saveEdits(course.id, (e) => ({
                     ...e,
-                    grades: { ...e.grades, [a.id]: { ...(e.grades?.[a.id] ?? {}), [st.id]: { ...g, by: "Teaching Assistant (TA)", returned: nowIso() } } },
+                    grades: { ...e.grades, [a.id]: { ...(e.grades?.[a.id] ?? {}), [st.id]: { ...g, by, returned: nowIso() } } },
                   }));
-                  onSaved(st.sample ? "Grade saved: Sample Student can see it" : "Grade saved");
+                  if (!err) onSaved(live ? `Grade saved: ${st.label} can see it` : st.sample ? "Grade saved: Sample Student can see it" : "Grade saved");
                 }}
               />
             );
           })}
         </ul>
       </div>
-      <p className="text-xs text-heather-500">Real class lists come with logins (to confirm).</p>
+      {!live && <p className="text-xs text-heather-500">Real class lists come with logins (to confirm).</p>}
     </div>
   );
 }
@@ -909,6 +983,8 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
 function GradeRow({
   label,
   sample,
+  waiting,
+  onOpen,
   percent,
   status,
   handed,
@@ -918,6 +994,8 @@ function GradeRow({
 }: {
   label: string;
   sample: boolean;
+  waiting: boolean;
+  onOpen?: () => void;
   percent: boolean;
   status: string;
   handed: boolean;
@@ -937,12 +1015,21 @@ function GradeRow({
           <p className="font-semibold">
             {label} {sample && <span className="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs text-rose-700">prototype student</span>}
           </p>
-          <p className={`text-xs ${handed ? "text-ok-700" : status === "Missing" ? "text-due-600" : "text-heather-600"}`}>{status}</p>
+          <p className={`text-xs ${handed ? "text-ok-700" : status === "Missing" ? "text-due-600" : "text-heather-600"}`}>
+            {status}
+            {onOpen && (
+              <button type="button" onClick={onOpen} className="ml-2 font-semibold text-heather-700 underline">
+                Open file
+              </button>
+            )}
+          </p>
         </div>
         <span className="font-display text-lg font-semibold">{initial.score != null ? `${initial.score}%` : initial.complete ? "Complete" : graded ? "Graded" : "–"}</span>
-        <Btn kind={open ? "plain" : graded ? "plain" : "primary"} onClick={() => setOpen((o) => !o)}>
-          {open ? "Close" : graded ? "Change" : "Grade"}
-        </Btn>
+        {!waiting && (
+          <Btn kind={open ? "plain" : graded ? "plain" : "primary"} onClick={() => setOpen((o) => !o)}>
+            {open ? "Close" : graded ? "Change" : "Grade"}
+          </Btn>
+        )}
       </div>
       {open && (
         <form

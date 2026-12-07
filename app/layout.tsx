@@ -2,13 +2,31 @@ import type { Metadata } from "next";
 import "./globals.css";
 import GlobalRail from "@/components/GlobalRail";
 import PrototypeBar from "@/components/PrototypeBar";
+import { SessionProvider, type SessionInfo } from "@/components/Session";
+import { getAccess } from "@/lib/access";
+import { batchOfCourse, currentView } from "@/lib/currentStudent";
+import { isLive } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
   title: { default: "KBU Canvas", template: "%s · KBU Canvas" },
   description: "Coursework for graduate students at Khangchendzonga Buddhist University.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+async function sessionInfo(): Promise<SessionInfo> {
+  const a = await getAccess();
+  if (!isLive || !a) return { live: isLive, userId: null, preview: false, teaches: {}, admin: false };
+  const view = await currentView();
+  return {
+    live: true,
+    userId: a.userId,
+    preview: view === "ta" || !a.batches.includes(view),
+    teaches: Object.fromEntries(a.teaches.filter((t) => batchOfCourse(t.course_id)).map((t) => [t.course_id, t.role])),
+    admin: a.admin,
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await sessionInfo();
   return (
     <html lang="en-IN">
       <body className="min-h-screen font-sans antialiased md:flex">
@@ -18,9 +36,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         <div className="min-w-0 flex-1">
           <PrototypeBar />
-          <main>{children}</main>
+          <main>
+            <SessionProvider value={session}>{children}</SessionProvider>
+          </main>
           <footer className="border-t border-heather-100 px-6 py-5 text-xs text-heather-600 lg:px-8">
-            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Canvas prototype
+            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Canvas{isLive ? "" : " prototype"}
           </footer>
         </div>
       </body>
