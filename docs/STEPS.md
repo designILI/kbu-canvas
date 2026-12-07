@@ -1,6 +1,7 @@
 # Step log
 
 ## Step 1: Discovery, programme shape and architecture blueprint (done)
+- Decisions recorded in `docs/DECISIONS.md` (KBU, MEL first, any programme, laptop first, TF, brand colours).
 - Started fresh in its own private repository, separate from any other project.
 - Blueprint written: `docs/BLUEPRINT.md`.
 - Waiting on answers before Step 2 (see "Open questions" in the blueprint).
