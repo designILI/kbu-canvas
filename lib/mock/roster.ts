@@ -2,7 +2,7 @@
 // shows (their hand-ins and grades are real on this device); the others are numbered placeholders.
 import { ME } from "./courseContent";
 
-export type RosterEntry = { id: string; label: string; sample: boolean; waiting?: boolean };
+export type RosterEntry = { id: string; label: string; sample: boolean; waiting?: boolean; auditing?: boolean };
 
 export function rosterFor(batch: string): RosterEntry[] {
   const size = batch === "Batch 1" ? 9 : 12; // placeholder class sizes (to confirm: "students")

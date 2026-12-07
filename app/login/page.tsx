@@ -26,7 +26,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 
       <section>
         <h1 className="text-3xl font-semibold">Sign in</h1>
-        <p className="mt-1 text-sm text-heather-700">Use the email address you gave the KBU programme office.</p>
+        <p className="mt-1 text-sm text-heather-700">Use your KBU email address.</p>
         {error && (
           <p role="alert" className="mt-4 rounded-lg bg-due-50 p-3 text-sm font-semibold text-due-600">
             {error}

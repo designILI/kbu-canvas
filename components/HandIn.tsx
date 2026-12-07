@@ -46,6 +46,12 @@ export default function HandIn({
     if (!problem) void send(f);
   }
 
+  if (session.auditing.includes(storeKey.split("/")[0]))
+    return (
+      <div className="rounded-xl border border-dashed border-heather-200 bg-heather-50 p-5 text-sm text-heather-700">
+        <Lock className="mb-1 h-5 w-5" /> You&apos;re auditing this course, so there&apos;s nothing to hand in.
+      </div>
+    );
   if (session.preview)
     return (
       <div className="rounded-xl border border-dashed border-heather-200 bg-heather-50 p-5 text-sm text-heather-700">

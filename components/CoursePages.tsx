@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import {
   Accessibility,
   BookOpen,
+  Eye,
   CalendarClock,
   CircleCheck,
   ClipboardList,
@@ -30,6 +31,7 @@ import type { Course, StudentData } from "@/lib/types";
 import { assignmentsFor, teamFor, flagFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type Result, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
 import { useRun } from "@/lib/edits";
 import { openStored } from "@/lib/submissions";
+import { useSession } from "./Session";
 import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
@@ -161,6 +163,9 @@ function OpenReading({ r, small }: { r: { link?: string; file?: string; filePath
     );
   return small ? null : <Later icon={<Download className="h-4 w-4" />}>Open</Later>;
 }
+
+/** Who a run's changes are "for": the student's batch, or "this run" for an audit student. */
+const runLabel = (data: StudentData) => (data.student.batch === "Audit student" ? "this run" : data.student.batch);
 
 function Avatar({ m, size = "md" }: { m: TeamMember; size?: "md" | "lg" }) {
   const s = size === "lg" ? "h-16 w-16 text-xl" : "h-11 w-11 text-sm";
@@ -608,7 +613,7 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
                         {sessions
                           .filter((s) => s.week === w)
                           .map((s) => (
-                            <SessionCard key={s.n} s={s} past={past} changedFor={outline.changedSessions.includes(s.n) ? data.student.batch : undefined} />
+                            <SessionCard key={s.n} s={s} past={past} changedFor={outline.changedSessions.includes(s.n) ? runLabel(data) : undefined} />
                           ))}
                       </div>
                     </section>
@@ -755,7 +760,7 @@ export function SyllabusView({ course }: { course: Course }) {
 /* ---------------- Teaching team ---------------- */
 
 const WHO_TO_ASK = [
-  ["Ideas in the course, readings, your final paper", "Course Faculty"],
+  ["Ideas in the course, readings, your final paper", "Instructor"],
   ["Deadlines, assignments, your journal, more time", "Teaching Assistant (TA)"],
   ["Zoom, Google Drive or Canvas problems", "Teaching Assistant (TA), then the programme office"],
   ["Fees, documents, anything outside the course", "Programme office (Support & Contacts)"],
@@ -863,7 +868,7 @@ export function AssignmentsView({ course, data }: { course: Course; data: Studen
           <PageHead title="Assignments" flag={flagFor(outline, "assessment")}>
             Everything you hand in for this course. Open one to read what to do and upload your file.
           </PageHead>
-          <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} batch={data.student.batch} />
+          <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} batch={runLabel(data)} />
         </div>
       )}
     </CourseShell>
@@ -898,7 +903,7 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
               <span>· {!percent ? "Marked Complete / Not yet" : a.weightTbd ? "Weight to be decided" : `${a.weight}% of the course grade`}</span>
               {a.length && <span>· {a.length}</span>}
               <Flag id={flagFor(outline, "assessment")} />
-              {changed && <Pill tone="rose">Changed for {data.student.batch}</Pill>}
+              {changed && <Pill tone="rose">Changed for {runLabel(data)}</Pill>}
             </p>
           </div>
         </div>
@@ -983,7 +988,7 @@ export function ReadingsView({ course, data }: { course: Course; data: StudentDa
                     {s.title}
                   </Link>
                   <span className="flex items-center gap-2 text-xs text-heather-700">
-                    {outline.changedSessions.includes(s.n) && <Pill tone="rose">Changed for {data.student.batch}</Pill>}
+                    {outline.changedSessions.includes(s.n) && <Pill tone="rose">Changed for {runLabel(data)}</Pill>}
                     Read before {weekdayDate(s.when)}
                   </span>
                 </div>
@@ -1014,9 +1019,16 @@ export function ReadingsView({ course, data }: { course: Course; data: StudentDa
 
 export function GradesView({ course }: { course: Course }) {
   const { outline, results } = useRun(course);
+  const { auditing } = useSession();
   return (
     <CourseShell course={course} active="grades" pageLabel="Grades">
-      {!outline ? (
+      {auditing.includes(course.id) ? (
+        <Card className="p-8 text-center">
+          <Eye className="mx-auto h-8 w-8 text-rose-500" />
+          <h2 className="mt-3 text-xl font-semibold">You&apos;re auditing this course</h2>
+          <p className="mt-1 text-sm text-heather-700">Audit students read and take part, but don&apos;t hand in work and aren&apos;t graded.</p>
+        </Card>
+      ) : !outline ? (
         <NoOutline what="Grades" />
       ) : (
         <div className="space-y-5">

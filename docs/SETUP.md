@@ -22,11 +22,11 @@ About 20 minutes. Copy-paste only, no code.
 2. Open https://github.com/designILI/kbu-canvas/blob/main/supabase/setup.sql , click the **Copy raw file** button
    (two overlapping squares, top right of the file), and paste everything into the SQL Editor.
 3. Click **Run**. It should end with "Success. No rows returned".
-4. Make yourself the first Admin (the programme office). New query, paste this with **your** email, Run:
+4. Make yourself the Admin. New query, paste this with **your** email, Run:
    ```sql
    insert into public.app_admins values (lower('your.email@example.com'));
    ```
-   Admins see every course and add people on the **People** page.
+   The Admin manages the whole space: every course, and adds everyone on the **People** page.
 
 Running `setup.sql` again later (after an update) is safe: it keeps everything already saved.
 
@@ -62,9 +62,10 @@ Running `setup.sql` again later (after an update) is safe: it keeps everything a
 ## Part 5: Add people
 1. Open the site, sign in with your email (you get a link by email; open it in the same browser).
 2. In the peach bar at the top click **People**.
-3. Add each person with the email they will sign in with:
-   - **Student** → Batch 1 or Batch 2.
-   - **Teaching Assistant** or **Course Faculty** → the course they teach (one row per course).
+3. Add each person with their KBU email (for example `name@mel.kbu.edu`):
+   - **Student** → Batch 1 or Batch 2 (all of that batch's courses).
+   - **Audit student** → one course (reads it; no hand-ins, no grades). Add again for each course they audit.
+   - **Instructor** or **Teaching Assistant** → one course. A TA on several courses is added once per course.
    Someone who hasn't signed in yet shows "Waiting"; they get access the first time they sign in.
 
 ## Turning it off again

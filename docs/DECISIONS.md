@@ -80,3 +80,12 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - Roles: **Admin** (programme office: every course, adds people), **Course Faculty** and **Teaching Assistant**
   (per course: edit the run, see the class list and hand-ins, grade), **Student** (per batch: own hand-ins and grades).
 - Until the two Vercel variables are set, the live site stays the prototype (`isLive` in `lib/supabase/config.ts`).
+
+## 7 Dec 2026 (roles, final)
+- **Admin**: one person manages the whole digital space and sees everything (a second Admin only as a backup).
+- **Instructor** (was "Course Faculty") and **Teaching Assistant**: only the courses they are assigned to; a TA can be
+  on more than one course. Both upload content, edit the timeline, post announcements, grade. Still to build:
+  emailing students, uploading videos.
+- **Student**: their batch's courses; reads and engages, hands in work, is graded; cannot edit anything.
+- **Audit student**: enrolled in individual courses; sees the content, cannot hand in, is not graded (an observer).
+- Everyone signs in with their own **KBU email** (e.g. name@mel.kbu.edu). Domain and email system to confirm (`kbu-email`).

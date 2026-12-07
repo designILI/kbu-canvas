@@ -24,7 +24,10 @@ export default async function PrototypeBar() {
         {views.length > 1 && (
           <StudentSwitch
             current={id}
-            options={views.map((v) => ({ id: v, label: v === "ta" ? "Teaching" : `${v === "b1" ? "Batch 1" : "Batch 2"}${a.batches.includes(v) ? "" : " · preview"}` }))}
+            options={views.map((v) => ({
+              id: v,
+              label: v === "ta" ? "Teaching" : v === "audit" ? "Auditing" : `${v === "b1" ? "Batch 1" : "Batch 2"}${a.batches.includes(v) ? "" : " · preview"}`,
+            }))}
           />
         )}
         {a.admin && (

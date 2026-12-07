@@ -265,6 +265,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- A course's class list, for its teaching team: students who have signed in, then those still waiting.
+drop function if exists public.course_roster(text);
 create or replace function public.course_roster(c text)
 returns table (user_id uuid, full_name text, email text, waiting boolean)
 language plpgsql stable security definer set search_path = public as $$
@@ -288,7 +289,7 @@ declare
   e text := lower(trim(p_email));
   uid uuid;
 begin
-  if not public.is_admin() then raise exception 'Only the programme office (an Admin) can add people.'; end if;
+  if not public.is_admin() then raise exception 'Only the Admin can add people.'; end if;
   if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please enter a valid email address.'; end if;
   if p_kind not in ('student', 'faculty', 'ta') then raise exception 'Choose student, faculty or TA.'; end if;
   if p_kind = 'student' and not exists (select 1 from public.batches where id = p_batch) then raise exception 'Choose a batch.'; end if;
@@ -329,7 +330,7 @@ create or replace function public.people_list()
 returns table (email text, full_name text, kind text, batch_id text, course_id text, waiting boolean, last_sign_in timestamptz)
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'Only the programme office (an Admin) can see everyone.'; end if;
+  if not public.is_admin() then raise exception 'Only the Admin can see everyone.'; end if;
   return query
     select p.email, p.full_name, 'student'::text, b.batch_id, null::text, false, u.last_sign_in_at
       from public.batch_students b join public.profiles p on p.id = b.user_id join auth.users u on u.id = b.user_id

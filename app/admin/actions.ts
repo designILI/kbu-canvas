@@ -14,7 +14,7 @@ export async function addPerson(form: FormData) {
   const where = String(form.get("where") ?? "");
   const [w, id] = where.split(":");
   if (kind === "student" && w !== "b") done("A student is added to a batch: choose Batch 1 or Batch 2.", false);
-  if (kind !== "student" && w !== "c") done("Faculty and TAs are added to a course: choose the course.", false);
+  if (kind !== "student" && w !== "c") done("Instructors, TAs and audit students are added to a course: choose the course.", false);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("add_person", {
     p_email: email,

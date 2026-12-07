@@ -9,10 +9,10 @@ import { addAdmin, addPerson, removeAdmin, removePerson } from "../actions";
 
 export const metadata: Metadata = { title: "People" };
 
-type Row = { email: string; full_name: string; kind: "student" | "faculty" | "ta"; batch_id: string | null; course_id: string | null; waiting: boolean; last_sign_in: string | null };
+type Row = { email: string; full_name: string; kind: "student" | "audit" | "instructor" | "ta"; batch_id: string | null; course_id: string | null; waiting: boolean; last_sign_in: string | null };
 
 const input = "w-full rounded-lg border border-heather-200 bg-white px-3 py-2 text-sm focus:border-heather-500 focus:outline-none focus:ring-2 focus:ring-rose-200";
-const KIND = { student: "Student", faculty: "Course Faculty", ta: "Teaching Assistant" };
+const KIND = { student: "Student", audit: "Audit student", instructor: "Instructor", ta: "Teaching Assistant" };
 
 /** The programme office (Admins only): who is in which batch, and who teaches which course. */
 export default async function People({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -46,13 +46,13 @@ export default async function People({ searchParams }: { searchParams: Promise<{
   );
 
   const byBatch = (b: string) => rows.filter((r) => r.kind === "student" && r.batch_id === b);
-  const teaching = rows.filter((r) => r.kind !== "student");
+  const teaching = rows.filter((r) => r.kind !== "student");  // instructors, TAs and audit students, by course
   const teachCourses = [...new Set(teaching.map((r) => r.course_id))];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-6 lg:px-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-heather-600">Programme office</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-heather-600">Admin</p>
         <h1 className="text-3xl font-semibold">People</h1>
         <p className="mt-1 text-sm text-heather-700">Add each person with the email they will sign in with. Someone who hasn&apos;t signed in yet gets access the first time they do.</p>
       </div>
@@ -73,13 +73,14 @@ export default async function People({ searchParams }: { searchParams: Promise<{
           <label className="block text-xs font-bold uppercase tracking-wider text-heather-600">
             Add as
             <select name="kind" className={`${input} mt-1 normal-case tracking-normal`} defaultValue="student">
-              <option value="student">Student</option>
-              <option value="ta">Teaching Assistant</option>
-              <option value="faculty">Course Faculty</option>
+              <option value="student">Student (a whole batch)</option>
+              <option value="audit">Audit student (one course)</option>
+              <option value="instructor">Instructor (one course)</option>
+              <option value="ta">Teaching Assistant (one course)</option>
             </select>
           </label>
           <label className="block text-xs font-bold uppercase tracking-wider text-heather-600">
-            Batch (students) or course (teachers)
+            Batch (students) or course (everyone else)
             <select name="where" className={`${input} mt-1 normal-case tracking-normal`} defaultValue="b:b2">
               <optgroup label="Batches">
                 <option value="b:b2">Batch 2</option>
@@ -122,7 +123,7 @@ export default async function People({ searchParams }: { searchParams: Promise<{
       </div>
 
       <Card className="p-5">
-        <SectionTitle icon={<Users className="h-4 w-4 text-rose-500" />}>Teaching teams</SectionTitle>
+        <SectionTitle icon={<Users className="h-4 w-4 text-rose-500" />}>Courses: instructors, TAs and audit students</SectionTitle>
         {teachCourses.length ? (
           <div className="space-y-4">
             {teachCourses.map((c) => (
@@ -146,13 +147,13 @@ export default async function People({ searchParams }: { searchParams: Promise<{
             ))}
           </div>
         ) : (
-          <p className="text-sm text-heather-600">No teachers added yet. Add Course Faculty and TAs above, by course.</p>
+          <p className="text-sm text-heather-600">No one added to a course yet. Add Instructors, TAs and audit students above, by course. A TA who helps on several courses is added once per course.</p>
         )}
       </Card>
 
       <Card className="p-5">
-        <SectionTitle icon={<ShieldCheck className="h-4 w-4 text-rose-500" />}>Admins (programme office)</SectionTitle>
-        <p className="mb-2 text-sm text-heather-700">Admins see every course and can add people.</p>
+        <SectionTitle icon={<ShieldCheck className="h-4 w-4 text-rose-500" />}>Admin</SectionTitle>
+        <p className="mb-2 text-sm text-heather-700">The Admin manages the whole space: every course, and everyone in it. A second Admin is only a backup (for example, if you lose access to your email).</p>
         <ul className="divide-y divide-heather-100 text-sm">
           {((admins ?? []) as string[]).map((e) => (
             <li key={e} className="flex items-center justify-between py-2">

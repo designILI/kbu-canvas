@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight, CircleCheck, MessageSquareText, Pencil } from "lucide-react";
 import { useHandIns } from "@/lib/submissions";
+import { useSession } from "./Session";
 import { dueLabel, weekdayDate } from "@/lib/format";
 
 export type WorkItem = {
@@ -59,11 +60,12 @@ export function AssignmentList({
   batch: string;
 }) {
   const hand = useHandIns();
+  const auditing = useSession().auditing.includes(courseId);
   return (
     <ul className="divide-y divide-heather-100 overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
       {items.map((w) => {
         const handed = !!hand[`${courseId}/${w.id}`] || !!w.result.file;
-        const st = status(w, handed, course, today);
+        const st = auditing ? { label: "Auditing: no hand-in", tone: "cream" as Tone } : status(w, handed, course, today);
         return (
           <li key={w.id}>
             <Link href={`/courses/${courseId}/assignments/${w.id}`} className="flex items-center gap-4 p-4 hover:bg-cream-50">
@@ -162,7 +164,7 @@ export function GradesTable({ courseId, items, course, today }: { courseId: stri
           <MessageSquareText className="h-5 w-5 text-rose-500" /> Feedback
         </h2>
         {feedback.length === 0 ? (
-          <p className="rounded-xl bg-white p-5 text-sm text-heather-600 ring-1 ring-heather-100">Feedback from your Course Faculty and TA appears here when your work is graded.</p>
+          <p className="rounded-xl bg-white p-5 text-sm text-heather-600 ring-1 ring-heather-100">Feedback from your Instructor and TA appears here when your work is graded.</p>
         ) : (
           <ul className="space-y-3">
             {feedback.map((w) => (

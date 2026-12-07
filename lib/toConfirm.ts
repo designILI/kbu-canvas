@@ -170,7 +170,7 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "teaching-team",
     topic: "Teaching team names and office hours",
-    placeholder: "Course Faculty names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.",
+    placeholder: "Instructor names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.",
     ask: "Full names and titles as they should appear; TA names; short bios, photos (with consent), contact and office hours for each course's teaching team.",
     where: "lib/mock/courseContent.ts (team)",
   },
@@ -194,6 +194,13 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     placeholder: "An empty video frame on each course page.",
     ask: "A short welcome video from the faculty for each course (with captions).",
     where: "components/CourseHome.tsx",
+  },
+  {
+    id: "kbu-email",
+    topic: "KBU email addresses for signing in",
+    placeholder: "Everyone signs in with their KBU email (example given: rohanpradhan@mel.kbu.edu), by an emailed link. Any address the Admin adds can sign in; the app doesn't yet refuse other addresses.",
+    ask: "The exact KBU email domain(s); whether KBU email runs on Google Workspace or Microsoft 365 (for a \"Sign in with KBU\" button); whether only KBU addresses should be allowed.",
+    where: "app/login, supabase/migrations/0003_roles.sql (add_person)",
   },
   {
     id: "student-data",

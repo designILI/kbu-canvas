@@ -6,11 +6,16 @@ import { isLive } from "./supabase/config";
 
 /**
  * Which view the pages show. Prototype: chosen in the bar at the top (a sample student, or the TA).
- * With the database: a student always sees their own batch; a teacher sees the Teaching view and can
- * preview the batches they teach; an Admin can switch to any view. "none" = signed in but not added yet.
+ * With the database: a student sees their own batch; an audit student sees the courses they audit ("audit");
+ * an Instructor or TA sees the Teaching view and can preview the batches they teach; the Admin can switch to
+ * any view. "none" = signed in but not added to anything yet.
  */
 export const VIEW_COOKIE = "kbu_view";
-export type View = StudentId | "ta" | "none";
+/** The "batch" shown for an audit student (who may audit courses from either batch). */
+export const AUDIT = "Audit student";
+/** Prototype: the courses the sample audit student audits. */
+export const SAMPLE_AUDITS = ["course-1", "b1-course-3"];
+export type View = StudentId | "ta" | "audit" | "none";
 
 export const batchOfCourse = (courseId: string): string | undefined => {
   const r = allCourses().find((x) => x.course.id === courseId);
@@ -19,12 +24,17 @@ export const batchOfCourse = (courseId: string): string | undefined => {
 
 export function viewsFor(a: Access): View[] {
   const teaching = a.admin || a.teaches.length > 0;
-  return [...(teaching ? (["ta"] as View[]) : []), ...a.batches.map((b) => b as View), ...(teaching ? previewBatches(a, batchOfCourse).filter((b) => !a.batches.includes(b)).map((b) => b as View) : [])];
+  return [
+    ...(teaching ? (["ta"] as View[]) : []),
+    ...a.batches.map((b) => b as View),
+    ...(a.audits.length ? (["audit"] as View[]) : []),
+    ...(teaching ? previewBatches(a, batchOfCourse).filter((b) => !a.batches.includes(b)).map((b) => b as View) : []),
+  ];
 }
 
 export async function currentView(): Promise<View> {
   const v = (await cookies()).get(VIEW_COOKIE)?.value;
-  if (!isLive) return v === "b1" || v === "ta" ? v : "b2";
+  if (!isLive) return v === "b1" || v === "ta" || v === "audit" ? v : "b2";
   const a = await getAccess();
   if (!a) return "none";
   const allowed = viewsFor(a);
@@ -39,8 +49,24 @@ export async function currentStudentId(): Promise<StudentId> {
 }
 
 export async function current(): Promise<StudentData> {
-  const data = dataFor(await currentStudentId());
+  const view = await currentView();
   const a = await getAccess();
+  if (view === "audit") {
+    // Only the audited courses (from either batch); no onboarding, tasks or batch calendar.
+    const audits = a ? a.audits : SAMPLE_AUDITS;
+    const runs = allCourses().filter((r) => audits.includes(r.course.id));
+    const base = dataFor(runs.some((r) => r.batch === "Batch 1") && !runs.some((r) => r.batch === "Batch 2") ? "b1" : "b2");
+    return {
+      ...base,
+      student: { ...base.student, name: a ? a.name || a.email.split("@")[0] : "Sample Audit Student", batch: AUDIT },
+      courses: runs.map((r) => r.course),
+      tasks: [],
+      events: [],
+      highlight: { value: String(runs.length), label: runs.length === 1 ? "course you audit" : "courses you audit", sub: "" },
+      onboardingId: "",
+    };
+  }
+  const data = dataFor(await currentStudentId());
   // With the database: the signed-in person's own name instead of "Sample Student".
   return a ? { ...data, student: { ...data.student, name: a.name || a.email.split("@")[0] } } : data;
 }

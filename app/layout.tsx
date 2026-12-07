@@ -4,7 +4,7 @@ import GlobalRail from "@/components/GlobalRail";
 import PrototypeBar from "@/components/PrototypeBar";
 import { SessionProvider, type SessionInfo } from "@/components/Session";
 import { getAccess } from "@/lib/access";
-import { batchOfCourse, currentView } from "@/lib/currentStudent";
+import { SAMPLE_AUDITS, batchOfCourse, currentView } from "@/lib/currentStudent";
 import { isLive } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -14,12 +14,13 @@ export const metadata: Metadata = {
 
 async function sessionInfo(): Promise<SessionInfo> {
   const a = await getAccess();
-  if (!isLive || !a) return { live: isLive, userId: null, preview: false, teaches: {}, admin: false };
   const view = await currentView();
+  if (!isLive || !a) return { live: isLive, userId: null, preview: false, teaches: {}, admin: false, auditing: view === "audit" ? SAMPLE_AUDITS : [] };
   return {
     live: true,
     userId: a.userId,
-    preview: view === "ta" || !a.batches.includes(view),
+    preview: view === "ta" || (view !== "audit" && !a.batches.includes(view)),
+    auditing: view === "audit" ? a.audits : [],
     teaches: Object.fromEntries(a.teaches.filter((t) => batchOfCourse(t.course_id)).map((t) => [t.course_id, t.role])),
     admin: a.admin,
   };

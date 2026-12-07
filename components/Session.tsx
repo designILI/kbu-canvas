@@ -10,12 +10,14 @@ export type SessionInfo = {
   userId: string | null;
   /** In the Teaching view or previewing a batch the person doesn't belong to: student actions are off. */
   preview: boolean;
-  /** Courses this person teaches, with their role (an Admin: every course, as faculty). */
-  teaches: Record<string, "faculty" | "ta">;
+  /** Courses this person teaches, with their role (an Admin: every course, as instructor). */
+  teaches: Record<string, "instructor" | "ta">;
   admin: boolean;
+  /** Courses this person audits: they read them, but can't hand in and aren't graded. */
+  auditing: string[];
 };
 
-const PROTOTYPE: SessionInfo = { live: false, userId: null, preview: false, teaches: {}, admin: false };
+const PROTOTYPE: SessionInfo = { live: false, userId: null, preview: false, teaches: {}, admin: false, auditing: [] };
 const Ctx = createContext<SessionInfo>(PROTOTYPE);
 
 export function SessionProvider({ value, children }: { value: SessionInfo; children: ReactNode }) {

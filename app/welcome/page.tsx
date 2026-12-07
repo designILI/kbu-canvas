@@ -17,7 +17,7 @@ export default async function Welcome() {
         <Hourglass className="mx-auto h-8 w-8 text-rose-500" />
         <h1 className="mt-3 text-2xl font-semibold">You&apos;re signed in</h1>
         <p className="mt-2 text-sm text-heather-700">
-          The KBU programme office hasn&apos;t added <strong>{a.email}</strong> to a batch or a course yet. Please send them this email address, then sign in again.
+          The Admin hasn&apos;t added <strong>{a.email}</strong> to a batch or a course yet. Please check you used your KBU email, or ask the Admin to add this one.
         </p>
         <p className="mt-4 text-sm text-heather-700">
           Used a different email with the office? <a className="font-semibold underline" href="/login">Sign in with that one</a> after signing out.

@@ -37,6 +37,7 @@ export default async function Dashboard() {
     .sort((x, y) => (y.r.returned ?? "").localeCompare(x.r.returned ?? ""))
     .slice(0, 2);
   const gradesCourse = feedback[0]?.course;
+  const auditing = student.batch === "Audit student";
   const tasksOf = (courseId: string) => tasks.filter((t) => t.courseId === courseId);
   const upcomingEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 4);
 
@@ -52,7 +53,7 @@ export default async function Dashboard() {
             <p className="mt-2 text-sm text-heather-200">
               {programme.code} · {programme.name}
               <br />
-              {student.batch} · {student.cohort} intake · Year {student.year}
+              {student.batch === "Audit student" ? "Audit student: you read and take part, without hand-ins or grades" : `${student.batch} · ${student.cohort} intake · Year ${student.year}`}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <span className="rounded-lg bg-white/10 px-3 py-2 text-sm">
@@ -66,7 +67,7 @@ export default async function Dashboard() {
 
         {onboardingCourse?.status === "current" && <OnboardingProgress tasks={onboardingTasks} today={today} href={`/courses/${onboardingId}`} />}
 
-        <section>
+        <section className={auditing && !currentCourses.length ? "hidden" : ""}>
           <h2 className="mb-3 text-xl font-semibold">Open now</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {currentCourses.map((c) => (
@@ -117,7 +118,7 @@ export default async function Dashboard() {
           </SectionTitle>
           <ComingUp events={upcomingEvents} />
         </Card>
-        <Card className="p-4">
+        <Card className={`p-4 ${auditing ? "hidden" : ""}`}>
           <SectionTitle icon={<MessageSquareText className="h-4 w-4 text-rose-500" />}>Recent Feedback</SectionTitle>
           {feedback.length ? (
             <ul className="space-y-3">
@@ -144,7 +145,7 @@ export default async function Dashboard() {
         </Card>
         <Link
           href={gradesCourse ? `/courses/${gradesCourse.id}/grades` : "/soon/grades"}
-          className="flex items-center justify-center gap-2 rounded-lg border border-heather-200 bg-white px-4 py-2.5 text-sm font-semibold text-aub-950 hover:bg-heather-50"
+          className={`${auditing ? "hidden" : "flex"} items-center justify-center gap-2 rounded-lg border border-heather-200 bg-white px-4 py-2.5 text-sm font-semibold text-aub-950 hover:bg-heather-50`}
         >
           <GraduationCap className="h-4 w-4" /> View grades
         </Link>

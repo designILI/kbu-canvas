@@ -50,8 +50,8 @@ export type Assignment = {
 };
 
 export type TeamMember = {
-  name?: string; // shown when known (Course Faculty names come from the course, see teamFor)
-  role: "Course Faculty" | "Teaching Assistant (TA)" | "Visiting Resource Person";
+  name?: string; // shown when known (Instructor names come from the course, see teamFor)
+  role: "Instructor" | "Teaching Assistant (TA)" | "Visiting Resource Person";
   initials: string;
   about: string;
   officeHours: string;
@@ -78,7 +78,7 @@ export type Outline = {
 
 const TEAM: TeamMember[] = [
   {
-    role: "Course Faculty",
+    role: "Instructor",
     initials: "CF",
     about: "Leads the course: designs the sessions, teaches the classes and grades the final paper.",
     officeHours: "Saturdays, 11:00 am – 12:00 noon, online (book a 15-minute slot)",
@@ -502,9 +502,9 @@ const RUNS: Record<string, Run> = {
   "b1-course-1": {
     results: {
       journal: { score: 88, by: "Teaching Assistant (TA)", returned: "2026-07-03", feedback: "Your entries grew deeper over the six weeks; the one on language at home was especially honest. Keep ending each entry with what you will try next." },
-      participation: { score: 90, by: "Course Faculty", returned: "2026-07-03", feedback: "You listened well and often built on others' ideas. In the studio day your questions moved the group forward." },
+      participation: { score: 90, by: "Instructor", returned: "2026-07-03", feedback: "You listened well and often built on others' ideas. In the studio day your questions moved the group forward." },
       "context-map": { file: { name: "school-context-map.pdf", at: "2026-06-07T20:41:00+05:30" }, score: 82, by: "Teaching Assistant (TA)", returned: "2026-06-12", feedback: "A clear, rich map of your school's world. The note could say more about what the map leaves out: who is missing from it?" },
-      "context-paper": { file: { name: "context-paper-final.docx", at: "2026-06-28T22:15:00+05:30" }, score: 78, by: "Course Faculty", returned: "2026-07-10", feedback: "A thoughtful trace of NEP 2020's language recommendations into your own classroom, and your stance is clear. Next time, test your position against one strong counter-argument." },
+      "context-paper": { file: { name: "context-paper-final.docx", at: "2026-06-28T22:15:00+05:30" }, score: 78, by: "Instructor", returned: "2026-07-10", feedback: "A thoughtful trace of NEP 2020's language recommendations into your own classroom, and your stance is clear. Next time, test your position against one strong counter-argument." },
     },
   },
   "b1-endterm": { results: {} },
@@ -519,7 +519,7 @@ export function teamFor(course: Course, outline?: { team: TeamMember[] }): TeamM
   const names = course.faculty;
   if (!names?.length) return team;
   return team.map((m) =>
-    m.role === "Course Faculty"
+    m.role === "Instructor"
       ? { ...m, name: names.join(", "), initials: names.length > 1 ? "CF" : initialsOf(names[0]) }
       : m,
   );

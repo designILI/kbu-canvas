@@ -130,3 +130,13 @@
   `/admin/people` for the programme office. `lib/edits.ts` and `lib/submissions.ts` save to the database when it is
   on (files really uploaded; teachers open them with short-lived links), and to the device when it isn't.
 - Setup for the owner: `docs/SETUP.md`.
+
+## Step 9: Final roles (done; database still waiting for the Supabase project)
+- `supabase/migrations/0003_roles.sql`: 'faculty' renamed 'instructor'; **audit students** (`course_auditors`,
+  invite kind 'audit'): read the course's content only (`can_see_course`), no hand-ins (need `is_course_student`),
+  never graded (grades only for batch students); `my_access().audits`; `course_roster()` lists them as auditing.
+  65 checks (`npm run test:db`), including a TA on two courses and everything an auditor can't do.
+- Screens: "Course Faculty" → "Instructor" everywhere. New view "audit" (also in the prototype switch, sample audit
+  student with MEL 701 and MEL 703): dashboard with only the audited courses, no To Do / grades; assignments say
+  "Auditing: no hand-in"; hand-in box and Grades page explain auditing. TA grading lists auditors separately, not graded.
+  People page: Student (batch), Audit student / Instructor / TA (one course each).

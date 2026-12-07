@@ -41,28 +41,30 @@ insert into public.app_admins values ('office@example.org');
 
 -- ---------------- the office adds people ----------------
 select tests.login('stranger'); set role authenticated;
-select tests.expect_error($$select public.add_person('x@example.org', 'X', 'student', 'b2', null)$$, 'Only the programme office', 'someone who is not an Admin cannot add people');
-select tests.expect_error($$select public.people_list()$$, 'Only the programme office', 'and cannot list everyone');
+select tests.expect_error($$select public.add_person('x@example.org', 'X', 'student', 'b2', null)$$, 'Only the Admin', 'someone who is not an Admin cannot add people');
+select tests.expect_error($$select public.people_list()$$, 'Only the Admin', 'and cannot list everyone');
 reset role;
 
 select tests.login('office'); set role authenticated;
 select tests.ok(public.is_admin(), 'the office email is an Admin');
 select tests.ok(public.add_person('TA@Example.org', 'Sample TA', 'ta', null, 'course-1') = 'invited', 'a TA who has not signed in yet waits as an invite');
-select tests.ok(public.add_person('faculty@example.org', 'Sample Faculty', 'faculty', null, 'b1-course-3') = 'invited', 'faculty invited');
+select tests.ok(public.add_person('faculty@example.org', 'Sample Instructor', 'instructor', null, 'b1-course-3') = 'invited', 'instructor invited');
 select tests.ok(public.add_person('student.b2@example.org', 'Student Two', 'student', 'b2', null) = 'invited', 'student invited to Batch 2');
 select tests.ok(public.add_person('other.b2@example.org', 'Other Two', 'student', 'b2', null) = 'invited', 'second Batch 2 student invited');
 select tests.ok(public.add_person('student.b1@example.org', 'Student One', 'student', 'b1', null) = 'invited', 'Batch 1 student invited');
+select tests.ok(public.add_person('auditor@example.org', 'Observer', 'audit', null, 'course-1') = 'invited', 'an audit student is invited to one course');
+select tests.expect_error($$select public.add_person('x@example.org', '', 'audit', 'b2', null)$$, 'Choose the course', 'an audit student needs a course, not a batch');
 select tests.ok(public.add_person('unconfirmed@example.org', '', 'student', 'b2', null) = 'invited', 'unconfirmed email waits too');
 select public.add_person('student.b2@example.org', 'Student Two', 'student', 'b2', null);
 select tests.ok((select count(*) from public.people_list() where email = 'student.b2@example.org') = 1, 'adding the same person twice keeps one invite');
 select tests.expect_error($$select public.add_person('not-an-email', '', 'student', 'b2', null)$$, 'valid email', 'a wrong email is refused');
-select tests.expect_error($$select public.add_person('a@example.org', '', 'student', 'b9', null)$$, 'Choose a batch', 'an unknown batch is refused');
-select tests.expect_error($$select public.add_person('a@example.org', '', 'ta', null, 'nope')$$, 'Choose a course', 'an unknown course is refused');
+select tests.expect_error($$select public.add_person('a@example.org', '', 'student', 'b9', null)$$, 'choose the batch', 'an unknown batch is refused');
+select tests.expect_error($$select public.add_person('a@example.org', '', 'ta', null, 'nope')$$, 'Choose the course', 'an unknown course is refused');
 select tests.expect_error($$select public.remove_admin('office@example.org')$$, 'remove yourself', 'an Admin cannot remove themselves');
 reset role;
 
 -- They sign in for the first time (Supabase makes the account then).
-insert into auth.users (email) values ('ta@example.org'), ('faculty@example.org'), ('student.b2@example.org'), ('other.b2@example.org'), ('student.b1@example.org');
+insert into auth.users (email) values ('ta@example.org'), ('faculty@example.org'), ('auditor@example.org'), ('student.b2@example.org'), ('other.b2@example.org'), ('student.b1@example.org');
 insert into tests.ids select split_part(email, '@', 1), id::text from auth.users on conflict do nothing;
 
 -- ---------------- first sign-in claims the invite ----------------
@@ -77,6 +79,11 @@ select tests.ok(public.claim_invites() = 1, 'a student''s first sign-in claims t
 select tests.ok(public.my_access()->'batches' = '["b2"]'::jsonb and not (public.my_access()->>'admin')::boolean, 'my_access: Batch 2 student, not an Admin');
 reset role;
 select tests.login('other.b2'); set role authenticated; select public.claim_invites(); reset role;
+select tests.login('auditor'); set role authenticated;
+select tests.ok(public.claim_invites() = 1, 'the audit student''s first sign-in claims the invite');
+select tests.ok(public.my_access()->'audits' = '["course-1"]'::jsonb and public.my_access()->'batches' = '[]'::jsonb,
+  'it gives them that one course, and no batch');
+reset role;
 select tests.login('student.b1'); set role authenticated; select public.claim_invites(); reset role;
 select tests.login('unconfirmed'); set role authenticated;
 select tests.ok(public.claim_invites() = 0, 'an unconfirmed email claims nothing');
@@ -85,10 +92,11 @@ select tests.ok((select count(*) from public.invites) = 1, 'only the unconfirmed
 
 -- ---------------- class list ----------------
 select tests.login('ta'); set role authenticated;
-select tests.ok((select string_agg(coalesce(full_name, '') || ':' || waiting, ',') from public.course_roster('course-1')) = 'Other Two:false,Student Two:false,:true',
-  'the TA sees Batch 2''s class list, with the student still waiting');
+select tests.ok((select string_agg(coalesce(full_name, '') || ':' || waiting || ':' || auditing, ',') from public.course_roster('course-1'))
+  = 'Other Two:false:false,Student Two:false:false,:true:false,Observer:false:true',
+  'the TA sees Batch 2''s class list (one student still waiting) and the audit student, marked as auditing');
 select tests.expect_error($$select * from public.course_roster('b1-course-3')$$, 'Only the teaching team', 'but not the class list of a course they don''t teach');
-select tests.ok((select count(*) from public.profiles) = 3, 'the TA can read their own profile and their two students''');
+select tests.ok((select count(*) from public.profiles) = 4, 'the TA can read their own profile, their two students'' and the auditor''s');
 reset role;
 select tests.login('student.b2'); set role authenticated;
 select tests.ok((select count(*) from public.profiles) = 1, 'a student sees only their own profile');
@@ -110,6 +118,19 @@ select tests.ok((select count(*) from public.course_edits where course_id = 'cou
 reset role;
 select tests.login('stranger'); set role authenticated;
 select tests.ok((select count(*) from public.course_edits) = 0, 'someone with no role sees no edits');
+reset role;
+
+select tests.login('auditor'); set role authenticated;
+select tests.ok((select edits->>'note' from public.course_edits where course_id = 'course-1') = 'Welcome', 'an audit student reads the course content');
+select tests.ok((select count(*) from public.course_edits where course_id <> 'course-1') = 0, 'but only of the course they audit');
+select tests.expect_error($$insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size)
+  values ('course-1', 'context-map', auth.uid(), 'course-1/context-map/' || auth.uid() || '/a.pdf', 'a.pdf', 10)$$, 'row-level security', 'an audit student cannot hand in');
+select tests.expect_error($$update public.course_edits set edits = '{}' where course_id = 'course-1'$$, '0 rows', 'and cannot edit anything');
+select tests.expect_error($$select * from public.course_roster('course-1')$$, 'Only the teaching team', 'and cannot see the class list');
+reset role;
+select tests.login('ta'); set role authenticated;
+select tests.expect_error($$insert into public.grades (course_id, assignment_id, student_id, score, graded_by) values ('course-1', 'context-map', tests.id('auditor'), 70, auth.uid())$$,
+  'row-level security', 'an audit student cannot be graded');
 reset role;
 
 -- ---------------- hand-ins ----------------
@@ -160,6 +181,9 @@ reset role;
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');
 select tests.ok(public.add_person('stranger@example.org', 'Guest Reader', 'ta', null, 'b1-course-3') = 'added', 'someone who has signed in is added at once');
+select tests.ok(public.add_person('stranger@example.org', 'Guest Reader', 'ta', null, 'course-3') = 'added', 'a TA can be assigned to more than one course');
+select tests.ok((select count(*) from public.people_list() where email = 'stranger@example.org') = 2, 'and is listed once per course');
+select public.remove_person('stranger@example.org', 'ta', null, 'course-3');
 select public.remove_person('stranger@example.org', 'ta', null, 'b1-course-3');
 select public.remove_person('ta@example.org', 'ta', null, 'course-1');
 reset role;

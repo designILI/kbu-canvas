@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-27 items.
+28 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -116,7 +116,7 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** lib/mock/courseContent.ts (assignments)
 
 ## Teaching team names and office hours (`teaching-team`)
-- **Now shows:** Course Faculty names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.
+- **Now shows:** Instructor names are shown as KBU's 2027 plan and the syllabi give them (owner agreed 7 Dec 2026), some with first name or title only (Lisa, Sam, Ms. Thapa, Ms. Yolmo). TA and Visiting Resource Person names, bios and office hours are placeholders.
 - **Need from KBU:** Full names and titles as they should appear; TA names; short bios, photos (with consent), contact and office hours for each course's teaching team.
 - **Change in:** lib/mock/courseContent.ts (team)
 
@@ -134,6 +134,11 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** An empty video frame on each course page.
 - **Need from KBU:** A short welcome video from the faculty for each course (with captions).
 - **Change in:** components/CourseHome.tsx
+
+## KBU email addresses for signing in (`kbu-email`)
+- **Now shows:** Everyone signs in with their KBU email (example given: rohanpradhan@mel.kbu.edu), by an emailed link. Any address the Admin adds can sign in; the app doesn't yet refuse other addresses.
+- **Need from KBU:** The exact KBU email domain(s); whether KBU email runs on Google Workspace or Microsoft 365 (for a "Sign in with KBU" button); whether only KBU addresses should be allowed.
+- **Change in:** app/login, supabase/migrations/0003_roles.sql (add_person)
 
 ## Student data: where it is kept and for how long (`student-data`)
 - **Now shows:** With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.

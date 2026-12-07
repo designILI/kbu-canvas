@@ -7,6 +7,7 @@ import type { View } from "@/lib/currentStudent";
 const OPTIONS: { id: View; label: string }[] = [
   { id: "b2", label: "Batch 2 · joining 2027" },
   { id: "b1", label: "Batch 1 · in End Term" },
+  { id: "audit", label: "Audit student" },
   { id: "ta", label: "Teaching Assistant" },
 ];
 

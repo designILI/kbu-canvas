@@ -50,7 +50,7 @@ function subscribe(fn: () => void) {
 
 /* ---------------- with the database ---------------- */
 
-const roleName = (r: string): Grade["by"] => (r === "faculty" ? "Course Faculty" : "Teaching Assistant (TA)");
+const roleName = (r: string): Grade["by"] => (r === "instructor" ? "Instructor" : "Teaching Assistant (TA)");
 
 async function load() {
   const supabase = db();
@@ -116,7 +116,7 @@ async function persist(courseId: string, before: RunEdits, after: RunEdits): Pro
         complete: gr.score == null ? (gr.complete ?? false) : null,
         feedback: gr.feedback ?? null,
         graded_by: uid,
-        grader_role: gr.by === "Course Faculty" ? "faculty" : "ta",
+        grader_role: gr.by === "Instructor" ? "instructor" : "ta",
         returned_at: gr.returned,
       });
       if (error) return "Couldn't save the grade: " + friendly(error.message);

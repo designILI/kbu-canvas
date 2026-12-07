@@ -864,11 +864,11 @@ function useRoster(course: Course, batch: string): { list: RosterEntry[]; error:
       .rpc("course_roster", { c: course.id })
       .then(({ data, error }) => {
         if (!on) return;
-        const rows = (data ?? []) as { user_id: string | null; full_name: string; email: string; waiting: boolean }[];
+        const rows = (data ?? []) as { user_id: string | null; full_name: string; email: string; waiting: boolean; auditing?: boolean }[];
         setState({
           for: course.id,
           error: error ? "Couldn't load the class list." : null,
-          list: rows.map((r, i) => ({ id: r.user_id ?? `waiting-${i}`, label: r.full_name || r.email, sample: false, waiting: r.waiting })),
+          list: rows.map((r, i) => ({ id: r.user_id ?? `waiting-${i}`, label: r.full_name || r.email, sample: false, waiting: r.waiting, auditing: !!r.auditing })),
         });
       });
     return () => {
@@ -885,12 +885,14 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
   const every = useAllHandIns();
   const session = useSession();
   const live = session.live;
-  const by = session.teaches[course.id] === "faculty" || (session.admin && !session.teaches[course.id]) ? "Course Faculty" : "Teaching Assistant (TA)";
+  const by = session.teaches[course.id] === "instructor" || (session.admin && !session.teaches[course.id]) ? "Instructor" : "Teaching Assistant (TA)";
   const list = assignmentsFor(course, outline);
   const [pick, setPick] = useState(list[0]?.id);
   const a = list.find((x) => x.id === pick) ?? list[0];
   const results = live ? {} : resultsFor(course);
-  const roster = useRoster(course, batch);
+  const fullRoster = useRoster(course, batch);
+  const roster = { ...fullRoster, list: fullRoster.list.filter((r) => !r.auditing) };
+  const auditors = fullRoster.list.filter((r) => r.auditing);
   const [openErr, setOpenErr] = useState<string | null>(null);
   if (!a) return <p className="text-sm text-heather-600">No assignments yet.</p>;
   const ai = list.indexOf(a);
@@ -930,7 +932,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
         </p>
       )}
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
-        {live && roster.list.length === 0 && !roster.error && <p className="p-4 text-sm text-heather-600">No students in {batch} yet. The programme office adds them under People.</p>}
+        {live && roster.list.length === 0 && !roster.error && <p className="p-4 text-sm text-heather-600">No students in {batch} yet. The Admin adds them under People.</p>}
         <ul className="divide-y divide-heather-100">
           {roster.list.map((st, si) => {
             const mine = live ? every[`${course.id}/${a.id}/${st.id}`] : st.sample ? hand[`${course.id}/${a.id}`] : undefined;
@@ -975,6 +977,11 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
           })}
         </ul>
       </div>
+      {auditors.length > 0 && (
+        <p className="text-sm text-heather-700">
+          <strong>Auditing (not graded):</strong> {auditors.map((r) => r.label + (r.waiting ? " (hasn't signed in yet)" : "")).join(", ")}
+        </p>
+      )}
       {!live && <p className="text-xs text-heather-500">Real class lists come with logins (to confirm).</p>}
     </div>
   );
