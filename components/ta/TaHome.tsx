@@ -66,7 +66,7 @@ export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[
                 return (
                   <article key={course.id} className="flex flex-col rounded-xl bg-white ring-1 ring-heather-100">
                     <div className="flex items-start gap-3 p-5">
-                      <CourseImage course={course} kind="card" className="h-12 w-16 shrink-0 rounded-md" />
+                      <CourseImage course={course} kind="card" className="h-8 w-20 shrink-0 rounded-md" />
                       <div className="min-w-0">
                         <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
                           {course.code} · {batch} · {course.termLabel}
@@ -131,7 +131,7 @@ export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[
           <ul className="divide-y divide-heather-100 rounded-xl bg-white ring-1 ring-heather-100">
             {plain.map(({ course, batch }) => (
               <li key={course.id} className="flex flex-wrap items-center gap-3 p-4">
-                <CourseImage course={course} kind="card" className="h-10 w-14 shrink-0 rounded-md" />
+                <CourseImage course={course} kind="card" className="h-8 w-20 shrink-0 rounded-md" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
                     {course.code} · {batch} · {course.termLabel}

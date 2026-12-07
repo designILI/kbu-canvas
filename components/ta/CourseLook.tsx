@@ -6,7 +6,9 @@ import { useRef, useState } from "react";
 import { ArrowLeft, CircleCheck, ImagePlus, Trash2, UserRound, Save } from "lucide-react";
 import type { Course } from "@/lib/types";
 import { saveEdits, useRunEdits } from "@/lib/edits";
-import { IMAGE_TYPES, dropImage, imageUrl, shrinkImage, storeImage } from "@/lib/media";
+import { IMAGE_TYPES, dropImage, imageUrl, storeImage } from "@/lib/media";
+import { BANNER, CARD, PHOTO } from "@/lib/pictureShapes";
+import ImageCropper from "../ImageCropper";
 import { initialsOf, loadTeam, roleLabel, useCourseTeam, type Member } from "@/lib/team";
 import { db } from "@/lib/supabase/client";
 import { useSession } from "../Session";
@@ -43,12 +45,13 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
   const current = images?.[kind];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [picked, setPicked] = useState<File | null>(null);
 
-  async function take(f: File) {
+  async function take(blob: Blob) {
+    setPicked(null);
     setBusy(true);
     setErr(null);
     try {
-      const blob = kind === "card" ? await shrinkImage(f, 1200, 600) : await shrinkImage(f, 2000, 1500);
       const { ref, error } = await storeImage(`course/${course.id}`, blob);
       if (error || !ref) throw new Error(error ?? "Couldn't upload the picture.");
       const e = await saveEdits(course.id, (x) => ({ ...x, images: { ...x.images, [kind]: ref } }));
@@ -77,13 +80,13 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
         <h3 className="font-semibold">{kind === "card" ? "Course card picture" : "Landing page banner"}</h3>
         <p className="text-sm text-heather-700">
           {kind === "card"
-            ? "Shown on the course's card on students' dashboards. A wide (landscape) picture works best."
-            : "Shown across the full width of the course's Home page, under the title. A wide (landscape) picture works best; the middle is kept."}
+            ? "Shown at the top of the course's card on students' dashboards. Any picture works: you choose how it fits."
+            : "Shown across the full width of the course's Home page, under the title. Any picture works: you choose how it fits."}
         </p>
       </div>
       {kind === "card" ? (
         <div className="w-64 overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
-          <div className="relative h-36">
+          <div className="relative aspect-[5/2]">
             <CourseImage course={course} kind="card" className="h-full w-full" />
             <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-xs font-bold text-aub-950">{course.code}</span>
           </div>
@@ -98,14 +101,23 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <PickButton label={current ? "Change picture" : "Choose a picture"} busy={busy} onFile={(f) => void take(f)} />
+        <PickButton label={current ? "Change picture" : "Choose a picture"} busy={busy} onFile={setPicked} />
         {current && !busy && (
           <Btn kind="plain" icon={<Trash2 className="h-4 w-4" />} onClick={() => void remove()}>
             Use the mountains again
           </Btn>
         )}
-        <span className="text-xs text-heather-500">JPG, PNG or WebP. Made smaller automatically.</span>
+        <span className="text-xs text-heather-500">JPG, PNG or WebP, any shape. You choose how it fits next.</span>
       </div>
+      {picked && (
+        <ImageCropper
+          file={picked}
+          shape={kind === "card" ? CARD : BANNER}
+          title={kind === "card" ? "Fit the course card picture" : "Fit the banner"}
+          onDone={(b) => void take(b)}
+          onCancel={() => setPicked(null)}
+        />
+      )}
       {err && (
         <p role="alert" className="text-sm font-semibold text-due-600">
           {err}
@@ -121,6 +133,7 @@ function Person({ course, m, onSaved }: { course: Course; m: Member; onSaved: (m
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const photo = imageUrl(m.photo);
+  const [picked, setPicked] = useState<File | null>(null);
 
   async function save(next: { photo?: string | null } = {}) {
     setBusy(true);
@@ -137,11 +150,11 @@ function Person({ course, m, onSaved }: { course: Course; m: Member; onSaved: (m
     onSaved(next.photo === undefined ? "Saved: students see it now" : "Photo saved");
     return true;
   }
-  async function takePhoto(f: File) {
+  async function takePhoto(blob: Blob) {
+    setPicked(null);
     setBusy(true);
     setErr(null);
     try {
-      const blob = await shrinkImage(f, 480, 480, true);
       const { ref, error } = await storeImage(`person/${m.userId}`, blob);
       if (error || !ref) throw new Error(error ?? "Couldn't upload the photo.");
       if (!(await save({ photo: ref }))) void dropImage(ref);
@@ -153,6 +166,7 @@ function Person({ course, m, onSaved }: { course: Course; m: Member; onSaved: (m
 
   return (
     <li className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+      {picked && <ImageCropper file={picked} shape={PHOTO} title={`Fit ${m.name ? m.name + "'s" : "the"} photo`} onDone={(b) => void takePhoto(b)} onCancel={() => setPicked(null)} />}
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex flex-col items-center gap-2">
           {photo ? (
@@ -163,7 +177,7 @@ function Person({ course, m, onSaved }: { course: Course; m: Member; onSaved: (m
           )}
           {m.canEdit && (
             <div className="flex flex-col items-center gap-1">
-              <PickButton label={photo ? "Change photo" : "Add a photo"} busy={busy} onFile={(f) => void takePhoto(f)} />
+              <PickButton label={photo ? "Change photo" : "Add a photo"} busy={busy} onFile={setPicked} />
               {photo && !busy && (
                 <button type="button" className="text-xs font-semibold text-heather-600 underline" onClick={() => void save({ photo: null })}>
                   Remove photo

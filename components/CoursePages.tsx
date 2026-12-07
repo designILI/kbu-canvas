@@ -66,7 +66,7 @@ function Banner({ course, data, outline }: { course: Course; data: StudentData; 
         </div>
       </div>
       <div className="overflow-hidden rounded-2xl bg-heather-100">
-        <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[5/2] h-auto w-full sm:aspect-[3/1]" />
+        <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[3/1] h-auto w-full" />
       </div>
     </section>
   );

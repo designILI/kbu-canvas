@@ -204,3 +204,8 @@
 - **First-time tour** (`components/Tour.tsx`): 7 picture screens for students (opens by itself on the Dashboard the
   first time) and 6 for the teaching team (on Teaching). Back / Next / Skip, arrow keys, Esc. Remembered per device.
 - **Help** page (`app/help`, the Help button in the dark bar): take the tour again, six quick answers, programme office.
+- **Crop when adding a picture** (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`): after choosing a
+  picture, a window shows it in a frame of exactly the shape it will have on the page: card 5:2, banner 3:1, photo
+  square (shown round). *Fill the space*: drag to move, slider to zoom. *Show the whole picture*: nothing cut off, the
+  sides filled with a soft blurred copy; portrait pictures start this way. Made into a JPEG on the device (card
+  1250×500, banner 2100×700, photo 600×600). Every place showing a picture now uses these same shapes.
