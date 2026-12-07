@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import type { Course } from "@/lib/types";
 import {
-  ME,
   applyEdits,
   assignmentsFor,
   outlineFor,
