@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CalendarDays, ClipboardList, MessageSquareText, GraduationCap } from "lucide-react";
-import CourseCard from "@/components/CourseCard";
+import { ArrangeCourses, CourseGrid } from "@/components/CourseGrid";
 import ComingUp from "@/components/ComingUp";
 import MountainBand from "@/components/MountainBand";
 import TaskList from "@/components/TaskList";
@@ -39,7 +39,8 @@ export default async function Dashboard() {
     .slice(0, 2);
   const gradesCourse = feedback[0]?.course;
   const auditing = student.batch === "Audit student";
-  const tasksOf = (courseId: string) => tasks.filter((t) => t.courseId === courseId);
+  const tasksBy = Object.fromEntries(courses.map((c) => [c.id, tasks.filter((t) => t.courseId === c.id)]));
+  const shownCourses = [...currentCourses, ...upcoming, ...past];
   const upcomingEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 4);
 
   return (
@@ -70,33 +71,24 @@ export default async function Dashboard() {
         {onboardingCourse?.status === "current" && <OnboardingProgress tasks={onboardingTasks} today={today} href={`/courses/${onboardingId}`} />}
 
         <section className={auditing && !currentCourses.length ? "hidden" : ""}>
-          <h2 className="mb-3 text-xl font-semibold">Open now</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {currentCourses.map((c) => (
-              <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
-            ))}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">Open now</h2>
+            <ArrangeCourses />
           </div>
+          <CourseGrid courses={currentCourses} all={shownCourses} tasks={tasksBy} today={today} />
         </section>
 
         <section>
           <h2 className="mb-1 text-xl font-semibold">Coming next</h2>
           <p className="mb-3 text-sm text-heather-700">Term by term. You can preview a course before it opens.</p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {upcoming.map((c) => (
-              <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
-            ))}
-          </div>
+          <CourseGrid courses={upcoming} all={shownCourses} tasks={tasksBy} today={today} />
         </section>
 
         {past.length > 0 && (
           <section>
             <h2 className="mb-1 text-xl font-semibold">Finished</h2>
             <p className="mb-3 text-sm text-heather-700">Your past courses stay open to read, but can no longer be changed.</p>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {past.map((c) => (
-                <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
-              ))}
-            </div>
+            <CourseGrid courses={past} all={shownCourses} tasks={tasksBy} today={today} />
           </section>
         )}
       </div>

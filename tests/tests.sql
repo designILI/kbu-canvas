@@ -281,6 +281,14 @@ select tests.login('ta'); set role authenticated;
 delete from public.course_materials;
 reset role;
 
+-- ---------------- dashboard course order (0007) ----------------
+select tests.login('student.b2'); set role authenticated;
+update public.profiles set course_order = array['course-3', 'course-1'] where id = auth.uid();
+select tests.ok((select course_order from public.profiles where id = auth.uid()) = array['course-3', 'course-1'], 'a student saves their own course order');
+select tests.expect_error($$update public.profiles set course_order = array['x'] where id = tests.id('other.b2')$$, '0 rows', 'but cannot change someone else''s');
+select tests.expect_error($$update public.profiles set course_order = array_fill('course-1'::text, array[300]) where id = auth.uid()$$, 'check', 'and the list has a sensible size');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

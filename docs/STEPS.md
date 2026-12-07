@@ -224,3 +224,10 @@
   50 MB, or a link; note) with **Hidden / Show now / Show from a date and time**; Show now / Hide in one tap. Students:
   course menu **Materials**. Table `course_materials`; students only receive shown ones; files under
   `<course>/materials/` in `course-files` open for students only while shown. 103 database checks.
+
+## Step 16: Students arrange their dashboard (7 Dec 2026)
+- Dashboard → **Arrange courses**: arrows under each card (up/down on phones, left/right on computers) or drag a card
+  on a computer; cards move within their section (Open now, Coming next, Finished). Saved as they go; **Usual order**
+  puts it back; **Done** ends arranging. `components/CourseGrid.tsx`, `lib/courseOrder.ts`.
+- Saved with the person's profile (`0007_course_order.sql`: `profiles.course_order`, only their own), so the order is
+  the same on every device. Prototype: on this device. 106 database checks.
