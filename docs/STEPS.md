@@ -254,3 +254,9 @@
 - Tested with a stand-in database and phone: one encrypted notification sent, a gone phone forgotten, wrong secret refused.
 - **Live (7 Dec 2026):** setup.sql run (0006–0009), Vercel keys added, pg_cron timer running (answers 200), and a
   sample notification arrived on an iPhone (home-screen app, test student account). Email waits for Part 6 (Resend).
+
+## Step 19: The tour shows once per account (7 Dec 2026)
+- The first-time tour opens by itself once per **account**, not per device: seeing it on a laptop means it won't open
+  again on the phone. Help → the tour buttons still open it any time. `0010_tours_seen.sql`: `profiles.tours_seen`,
+  `mark_tour_seen()` (own account only). Someone who already saw it on a device before this keeps it closed.
+  Prototype: once per device. 125 database checks.

@@ -23,6 +23,8 @@ import {
   X,
 } from "lucide-react";
 import MountainBand from "./MountainBand";
+import { useSession } from "./Session";
+import { db } from "@/lib/supabase/client";
 
 export type TourKind = "student" | "teaching";
 type Step = { title: string; text: string; picture: ReactNode };
@@ -413,29 +415,53 @@ function TourWindow({ kind, onClose }: { kind: TourKind; onClose: () => void }) 
 }
 
 /**
- * The tour. With `auto`, it opens by itself the first time (once per device).
+ * The tour. With `auto`, it opens by itself the first time: once per account (profiles.tours_seen, 0010), so a
+ * new phone doesn't show it again. Prototype, or before 0010: once per device.
  * With `button`, it shows a button that opens it again.
  */
 export default function Tour({ kind, auto = false, button }: { kind: TourKind; auto?: boolean; button?: string }) {
   const [open, setOpen] = useState(false);
+  const { live, userId } = useSession();
 
   useEffect(() => {
     if (!auto) return;
-    let seen = true;
+    let here = true;
     try {
-      seen = !!localStorage.getItem(seenKey(kind));
+      here = !!localStorage.getItem(seenKey(kind));
     } catch {}
-    if (seen) return;
-    const t = setTimeout(() => setOpen(true), 400);
-    return () => clearTimeout(t);
-  }, [auto, kind]);
+    let stop = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      if (!stop) t = setTimeout(() => setOpen(true), 400);
+    };
+    if (!live || !userId) {
+      if (!here) show();
+    } else {
+      void db()
+        .from("profiles")
+        .select("tours_seen")
+        .eq("id", userId)
+        .maybeSingle()
+        .then(({ data, error }) => {
+          if (error) return void (!here && show()); // before 0010: this device only
+          if (((data?.tours_seen as string[] | undefined) ?? []).includes(kind)) return;
+          if (here) return void db().rpc("mark_tour_seen", { p_tour: kind }); // seen on this device before: remember it with the account
+          show();
+        });
+    }
+    return () => {
+      stop = true;
+      if (t) clearTimeout(t);
+    };
+  }, [auto, kind, live, userId]);
 
   const close = useCallback(() => {
     try {
       localStorage.setItem(seenKey(kind), new Date().toISOString());
     } catch {}
+    if (live && userId) void db().rpc("mark_tour_seen", { p_tour: kind });
     setOpen(false);
-  }, [kind]);
+  }, [kind, live, userId]);
 
   return (
     <>

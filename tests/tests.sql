@@ -331,6 +331,20 @@ select public.forget_push_device('https://push.example.org/device-1');
 reset role;
 select tests.ok((select count(*) from public.push_subscriptions) = 0, 'a phone that is gone is forgotten');
 
+-- ---------------- the tour, once per account (0010) ----------------
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select tours_seen from public.profiles where id = auth.uid()) = '{}', 'nobody has seen the tour at first');
+select public.mark_tour_seen('student'); select public.mark_tour_seen('student');
+select tests.ok((select tours_seen from public.profiles where id = auth.uid()) = array['student'], 'seeing the tour is remembered once, with the account');
+select tests.expect_error($$select public.mark_tour_seen('Not a tour!')$$, 'Unknown tour', 'odd names are refused');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((select tours_seen from public.profiles where id = auth.uid()) = '{}', 'another student still sees it');
+reset role;
+select tests.login(''); set role anon;
+select tests.expect_error($$select public.mark_tour_seen('student')$$, 'permission denied', 'visitors cannot mark it');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');
