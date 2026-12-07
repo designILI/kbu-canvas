@@ -1,0 +1,61 @@
+# CLAUDE.md — KBU Canvas
+
+Read this first, then `docs/STEPS.md` (every step so far) and `docs/DECISIONS.md` before changing anything.
+
+## What this is
+**KBU Canvas**: the online learning platform for the MEL (Master of Arts in Educational Leadership) graduate students
+at Khangchendzonga Buddhist University, Sikkim, in the spirit of Harvard's Canvas. Live at https://kbu-canvas.vercel.app
+(Vercel, deploys on every push to `main`). Database: its own Supabase project **kbu-canvas**
+(`xcpvyfpcnjrpfunnnmpa.supabase.co`, Mumbai).
+
+## A separate project: never touch the tournament app
+KBU Canvas has nothing to do with the Khelum Go tournament app (`designILI/sikkimgrassrootstournament`). Work here must
+never change that project, its Supabase or its Vercel. If that repository is also in the session, don't edit it and
+check after each commit that it has no changes. Never give the owner a bare file name like `docs/SETUP.md` or
+`supabase/setup.sql`: both projects have files with those names. Give the full GitHub link
+(`https://github.com/designILI/kbu-canvas/blob/main/...`) or attach the file. See `docs/PROJECTS.md`.
+
+## Working with the owner
+- Not a developer: plain language, no jargon without a one-line explanation, click-by-click steps.
+- **Go step by step.** After each step: summarise, ask specific questions, wait for the answer.
+- Database changes: the owner runs the code in Supabase. Give the GitHub link to `supabase/setup.sql`
+  (https://github.com/designILI/kbu-canvas/blob/main/supabase/setup.sql) → **Copy raw file** → Supabase (check it says
+  **kbu-canvas** at the top) → SQL Editor → + → paste → Run → "Success. No rows returned". `setup.sql` is safe to run
+  again and refuses to run in the tournament database.
+- Never commit passwords or keys. Secrets (Vercel keys, the timer's secret) go to the owner privately, never into GitHub.
+- Commit and push straight to `main` (that's how this project works); the site redeploys by itself.
+
+## Code
+- Next.js 15 (App Router), React 19, TypeScript, Tailwind v4, lucide-react, Supabase (`@supabase/ssr`).
+- **Prototype vs live:** `isLive` (`lib/supabase/config.ts`) is true when the Supabase URL + publishable key are set.
+  Prototype: stores keep data in localStorage; the bar at the top switches view (cookie `kbu_view`: b2, b1, audit, ta).
+  Live: the same stores read/write the database; they're started in `components/Session.tsx` (`startLive*`).
+- Course outlines, sessions, assignments and dates are in code (`lib/mock/`); the teaching team's changes are in the
+  `course_edits` table and applied with `applyEdits()`. Times are India time (`lib/format.ts`).
+- Database: numbered files in `supabase/migrations/` (0001–0010 so far). After adding one: `node scripts/setup-sql.mjs`
+  rebuilds `supabase/setup.sql`; add checks to `tests/tests.sql`; `PGHOST=/tmp PGUSER=postgres npm run test:db`
+  (125 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
+- Before committing: `npx tsc --noEmit && npx eslint . && npm run build && npm run test:video`; trust the build's exit
+  code. Try changes in the prototype with Playwright (`next start` without the Supabase variables) on phone and computer
+  sizes. Never pass a component (e.g. a lucide icon) from a server page to a `"use client"` component.
+- Colours and look: `app/globals.css` (aub = deep purple, rose, heather, cream, due = red). Calm, lots of white space,
+  information split into pages, the same look everywhere.
+
+## Where things stand (7 Dec 2026)
+All of this is live and the database is up to date (owner ran setup.sql up to 0010):
+- Canvas-like course pages, first-time **tour** (once per account, `components/Tour.tsx`), Help page.
+- Picture **cropping** for course pictures and photos (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`).
+- **Hand-in time** stamped by the database; late shown; uploads close at the deadline.
+- **Course materials** the teaching team can hide, show, or show from a date and time.
+- Students **arrange their courses** on the dashboard (saved with the account).
+- **Deadline reminders, opt-in per course**: red bar on the site, calendar alarms, **phone notifications** (working:
+  tested on an iPhone) and **email** (built, waits for Resend: `docs/SETUP.md` Part 6). Sent by
+  `app/api/cron/reminders`, called every 5 minutes by pg_cron in Supabase. Set-up: `docs/SETUP.md` Part 7 (done).
+- **Calmer dashboard**: light welcome card, To Do shows 3 with "Show all".
+
+## Open questions for the owner
+1. Email reminders: who manages KBU's email domain (DNS records for Resend)? Is email **on by default** for the courses
+   a student turns on all right?
+2. On phones, To Do and Coming Up are below all the courses: move To Do up under the welcome card?
+3. Earlier, still open: email sender address; Google sign-in; change the test passwords; delete the test message with
+   SQL; remove the test account (claudetest) from Batch 2 after testing. 31 placeholders "to confirm" (`docs/TO-CONFIRM.md`).
