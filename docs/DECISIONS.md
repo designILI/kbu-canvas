@@ -31,3 +31,8 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - Some tasks are ticked only by the **KBU office** (after checking); students tick the rest.
 - Terms are called **Term 1–6** (can be renamed later; the word lives in the programme settings).
 - A live link on Vercel is wanted.
+
+## 7 Dec 2026 (KBU calendar and orientation plan received)
+- Use KBU's real term structure: optional J Term (Jan), Terms 1–6 (Feb–Nov), optional End Term (Dec).
+- Cohorts are called **Batches** (Batch 1 = 2026 pilot, Batch 2 = 2027 intake).
+- No people's names in the app until confirmed.

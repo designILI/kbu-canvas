@@ -7,7 +7,7 @@ import ComingUp from "@/components/ComingUp";
 import MountainBand from "@/components/MountainBand";
 import TaskList from "@/components/TaskList";
 import { Card, SampleTag, SectionTitle } from "@/components/ui";
-import { SAMPLE_TODAY, courses, events, myTasks, programme, student, terms } from "@/lib/mock/data";
+import { SAMPLE_TODAY, courses, events, myTasks, orientation, programme, student, terms } from "@/lib/mock/data";
 import { daysUntil, greeting, shortDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -16,8 +16,8 @@ export default function Dashboard() {
   const today = SAMPLE_TODAY;
   const all = myTasks();
   const onboarding = all; // every onboarding-season task, as on Your Checklist
-  const firstTerm = terms[0];
-  const daysToTerm = daysUntil(firstTerm.starts, today);
+  const firstTerm = terms.find((t) => !t.optional)!;
+  const daysToOrientation = daysUntil(orientation.starts, today);
   const current = courses.filter((c) => c.status === "current");
   const upcoming = courses.filter((c) => c.status === "upcoming");
   const tasksOf = (courseId: string) => all.filter((t) => t.courseId === courseId);
@@ -35,12 +35,15 @@ export default function Dashboard() {
             <p className="mt-2 text-sm text-heather-200">
               {programme.code} · {programme.name}
               <br />
-              Cohort {student.cohort} · Year {student.year}
+              {student.batch} · {student.cohort} intake · Year {student.year}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <span className="rounded-lg bg-white/10 px-3 py-2 text-sm">
-                <span className="font-display text-2xl font-semibold text-rose-200">{daysToTerm}</span> days until{" "}
-                {firstTerm.label.split(" · ")[1]} · {shortDate(firstTerm.starts)}
+                <span className="font-display text-2xl font-semibold text-rose-200">{daysToOrientation}</span> days until Orientation ·{" "}
+                {shortDate(orientation.starts)}
+              </span>
+              <span className="text-sm text-heather-200">
+                {firstTerm.label.split(" · ")[1]} begins {shortDate(firstTerm.starts)}
               </span>
             </div>
           </div>
@@ -64,10 +67,9 @@ export default function Dashboard() {
 
         <section>
           <div className="mb-1 flex items-center gap-3">
-            <h2 className="text-xl font-semibold">Starting {shortDate(firstTerm.starts)}</h2>
-            <SampleTag />
+            <h2 className="text-xl font-semibold">Coming next</h2>
           </div>
-          <p className="mb-3 text-sm text-heather-700">{firstTerm.label}: you can preview these courses before they open.</p>
+          <p className="mb-3 text-sm text-heather-700">Your first courses, term by term. Your reflection journal starts at Orientation and runs through the programme.</p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {upcoming.map((c) => (
               <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />

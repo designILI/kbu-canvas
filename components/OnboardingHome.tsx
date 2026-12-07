@@ -7,7 +7,7 @@ import MountainBand from "./MountainBand";
 import { DoneCount, RingCard, UpcomingDeadlines } from "./Progress";
 import TaskList from "./TaskList";
 import { Card, SampleTag, SectionTitle } from "./ui";
-import { SAMPLE_TODAY, events, myTasks, terms } from "@/lib/mock/data";
+import { SAMPLE_TODAY, events, myTasks, orientation, student, terms } from "@/lib/mock/data";
 import { daysUntil, shortDate } from "@/lib/format";
 
 const SITE_MAP = [
@@ -34,7 +34,7 @@ const SITE_MAP = [
 export default function OnboardingHome({ course }: { course: Course }) {
   const today = SAMPLE_TODAY;
   const tasks = myTasks(); // every onboarding-season task, as on Your Checklist
-  const term = terms[0];
+  const term = terms.find((t) => !t.optional)!;
   const courseEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 3);
 
   const side = (
@@ -61,12 +61,13 @@ export default function OnboardingHome({ course }: { course: Course }) {
           <MountainBand palette={2} sky="#1e0e2a" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
           <div className="relative p-6 sm:max-w-[62%] sm:p-7">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-200">MEL · Cohort 2027</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-200">MEL · {student.batch} · {student.cohort}</span>
               <span className="rounded border border-dashed border-rose-200/60 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-rose-200">Sample</span>
             </div>
             <h1 className="mt-2 text-3xl font-semibold">{course.title}</h1>
             <p className="mt-2 text-sm text-heather-200">
-              Everything to do before {term.label.split(" · ")[1]} begins on {shortDate(term.starts)}.
+              Everything to do before Orientation begins on {shortDate(orientation.starts)}, and {term.label.split(" · ")[1]} on{" "}
+              {shortDate(term.starts)}.
             </p>
           </div>
         </section>

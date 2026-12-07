@@ -22,6 +22,7 @@ export type Term = {
   label: string; // "2027 · Term 1"
   starts: string; // ISO date
   ends: string;
+  optional?: boolean; // J Term and End Term are optional
 };
 
 export type CourseKind = "onboarding" | "credit" | "wil" | "resource";
@@ -67,7 +68,8 @@ export type CalendarEvent = {
 export type Student = {
   name: string;
   programmeId: string;
-  cohort: string; // "2027"
+  cohort: string; // "2027" (intake year)
+  batch: string; // "Batch 2": KBU's word for a cohort
   year: number;
   groups: StudentGroup[];
 };

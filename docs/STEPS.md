@@ -31,3 +31,13 @@
   (offer, documents, ABC ID, scholarship agreement, fees) show "KBU office ticks this" and have no checkbox.
 - Prototype only: a student's ticks are kept on their own device (`lib/ticks.ts`, localStorage).
   Dashboard, Onboarding Home and the Checklist all count the same 10 sample tasks and update together.
+
+## Step 3b: Real calendar and orientation (done)
+- From KBU's MEL calendar and the 2026 orientation plan (`docs/KBU-CONTEXT.md`):
+  2027 term dates (J Term, Terms 1–6, End Term), the sample student is **Batch 2 (2027 intake)**,
+  courses are the real Batch 2 sequence (Course 1 Context of Education, Course 2 School Leadership,
+  Course 3 Progressive Pedagogies) plus the **Reflection Journal & Portfolio** for the whole programme.
+- Dashboard counts down to **Orientation** (27 Jan 2027, sample day) and shows Term 1 (8 Feb 2027).
+- Coming Up lists the six orientation days (online evenings / in-person mornings, sample 2027 days).
+- Onboarding tasks follow the plan: KBU Google account, online-class readiness (Zoom, backup data),
+  KBU Drive folder for the journal, telling family your class times. 12 tasks in all.
