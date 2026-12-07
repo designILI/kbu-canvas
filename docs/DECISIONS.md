@@ -45,3 +45,6 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - **Missing KBU information:** use a placeholder, mark it **TO CONFIRM** on screen, and list it in one place
   (`lib/toConfirm.ts` → page `/to-confirm` and `docs/TO-CONFIRM.md`, rebuilt with `npm run to-confirm`).
   Each item says what is assumed and who at KBU can confirm it. Replace and remove the flag once confirmed.
+
+## 7 Dec 2026 (Step 5)
+- Next screen: the course page. **Placeholder teaching-team names** (roles only) until the owner confirms real names.

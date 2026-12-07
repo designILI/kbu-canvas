@@ -124,6 +124,55 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     ask: "Will there be a welcome video? Who records it?",
     where: "components/OnboardingHome.tsx",
   },
+  {
+    id: "course-outline",
+    topic: "Course 1 outline and readings",
+    placeholder: "Context of Education: 12 sessions over 6 weeks (Local → National → Global), with topics, readings from public documents (NEP 2020, RTE Act, UDISE+, ASER, SDG 4, UNESCO 2021, Tagore) and journal prompts written for the prototype.",
+    ask: "The faculty's real outline: session topics, readings, in-class activities and journal prompts.",
+    where: "lib/mock/courseContent.ts (context-of-education)",
+  },
+  {
+    id: "course-schedule",
+    topic: "When courses meet",
+    placeholder: "Online on Mondays and Thursdays, 6:00–7:30 pm, plus one in-person studio day at KBU (Saturday of week 3, 10:30 am). 6 KBU credits per 6-week course (about 6.8 UGC credits).",
+    ask: "The weekly meeting days and times, how many in-person days a course has, and the credits per course.",
+    where: "lib/mock/courseContent.ts (meets, sessions, credits)",
+  },
+  {
+    id: "batch1-dates-2026",
+    topic: "Batch 1's 2026 course dates",
+    placeholder: "Batch 1's Course 1 ran 18 May – 28 Jun 2026 (2026 Term 3, guessed from the 2027 pattern).",
+    ask: "The real 2026 term dates for Batch 1's courses.",
+    where: "lib/mock/data.ts (batch1 courses, starts)",
+  },
+  {
+    id: "assessment",
+    topic: "Assignments, weights and grading",
+    placeholder: "Reflection journal 20%, participation 15%, school context map 25%, final context paper 40%. Grades shown as percentages.",
+    ask: "Each course's assessed work, weights and due dates, and KBU's grading scale (letters, percentages or grade points).",
+    where: "lib/mock/courseContent.ts (assignments)",
+  },
+  {
+    id: "teaching-team",
+    topic: "Teaching team names and office hours",
+    placeholder: "Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. No names, photos or emails.",
+    ask: "Names, short bios, photos (with consent), contact and office hours for each course's teaching team.",
+    where: "lib/mock/courseContent.ts (team)",
+  },
+  {
+    id: "course-policies",
+    topic: "Course policies",
+    placeholder: "Attendance, late work, use of AI, and academic integrity, written in general terms.",
+    ask: "KBU's actual policies (and where the official versions live, e.g. the student handbook).",
+    where: "lib/mock/courseContent.ts (policies)",
+  },
+  {
+    id: "course-video",
+    topic: "Course preview video",
+    placeholder: "An empty video frame on each course page.",
+    ask: "A short welcome video from the faculty for each course (with captions).",
+    where: "components/CourseHome.tsx",
+  },
 ];
 
 export function toConfirm(id: string): ToConfirmItem | undefined {

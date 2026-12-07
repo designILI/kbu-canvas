@@ -57,3 +57,20 @@
 - **TA** (Teaching Assistant) replaces Teaching Fellow everywhere.
 - **TO CONFIRM flags:** every placeholder for missing KBU information carries a flag linking to `/to-confirm`
   (16 items, also in `docs/TO-CONFIRM.md`); the top bar shows how many are left.
+
+## Step 5: Course page (done)
+- A regular course now has four working pages (`components/CoursePages.tsx`), in the HGSE order:
+  - **Home**: banner with status (Preview / In progress / Finished · read-only), course information
+    (programme, term dates, credits, meeting times, teaching team), preview video frame, the course's arc
+    (Local → National → Global), syllabus card, teaching team, Need help?, Accessibility; side column with
+    the next (or first/last) session, sessions done, and assessed work with weights and due dates.
+  - **Sessions**: grouped by week; each session opens to Before class (readings with type and time, tasks),
+    In class, and After class (journal prompt). The next session is open; Open all / Close all.
+  - **Syllabus**: description, outcomes, schedule table, how you are assessed (weights add up to 100%), policies.
+  - **Teaching Team**: Course Faculty, TA and Visiting Resource Person (roles only, "Name to be confirmed"),
+    office hours, what each helps with, and a "Who to ask" table.
+- One outline per course, shared by every batch that takes it (`lib/mock/courseContent.ts`); dates come
+  from the course's `starts`. Only Course 1 (Context of Education) has a sample outline; other courses
+  show "not added yet". Batch 2 sees it as a preview (opens 8 Feb 2027); Batch 1 sees it finished (May–Jun 2026).
+- 7 new TO CONFIRM items (outline, schedule, Batch 1 2026 dates, assessment, teaching team, policies, video): 23 in all.
+- Readings, Assignments and Grades still show "comes in a later step"; Book office hours / Message / PDF are greyed out.

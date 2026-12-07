@@ -1,0 +1,717 @@
+// The pages of a regular (credit) course: Home, Sessions, Syllabus, Teaching Team.
+// Order follows the HGSE pattern (docs/REFERENCE-HGSE.md §6) in KBU's words.
+import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+  Accessibility,
+  BookOpen,
+  CalendarClock,
+  CircleCheck,
+  ClipboardList,
+  Clock,
+  Download,
+  FileText,
+  Laptop,
+  LifeBuoy,
+  Lock,
+  MapPin,
+  MessageSquare,
+  NotebookPen,
+  PlayCircle,
+  Presentation,
+  Users,
+} from "lucide-react";
+import type { Course, StudentData } from "@/lib/types";
+import { DEFAULT_TEAM, assignmentsFor, outlineFor, sessionsFor, weekRange, type DatedSession, type Outline, type TeamMember } from "@/lib/mock/courseContent";
+import { SAMPLE_TODAY } from "@/lib/mock/data";
+import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
+import CourseShell from "./CourseShell";
+import MountainBand from "./MountainBand";
+import ExpandAll from "./ExpandAll";
+import { Card, Pill, SectionTitle, ToConfirmFlag } from "./ui";
+
+/* ---------------- small pieces ---------------- */
+
+function Banner({ course, data, outline }: { course: Course; data: StudentData; outline?: Outline }) {
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-aub-950 text-white">
+      <MountainBand palette={course.palette} sky="#1e0e2a" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
+      <div className="relative p-6 sm:max-w-[62%] sm:p-7">
+        <span className="text-xs font-bold uppercase tracking-wider text-rose-200">
+          {course.code} · {course.termLabel} · {data.student.batch}
+        </span>
+        <h1 className="mt-2 text-3xl font-semibold leading-tight">{course.title}</h1>
+        {outline && <p className="mt-2 text-sm text-heather-200">{outline.requirement}</p>}
+        <div className="mt-4">
+          <StatusPill course={course} outline={outline} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatusPill({ course, outline }: { course: Course; outline?: Outline }) {
+  const base = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold";
+  if (course.status === "past")
+    return (
+      <span className={`${base} bg-white/10 text-cream-100`}>
+        <Lock className="h-4 w-4" /> Finished · read-only
+      </span>
+    );
+  if (course.status === "upcoming")
+    return (
+      <span className={`${base} bg-rose-500 text-white`}>
+        <CalendarClock className="h-4 w-4" /> Preview · opens {course.opens ? weekdayDate(course.opens) : "soon"}
+      </span>
+    );
+  const done = outline ? sessionsFor(course, outline).filter((s) => s.state === "done").length : 0;
+  return (
+    <span className={`${base} bg-ok-600 text-white`}>
+      <CircleCheck className="h-4 w-4" /> In progress · {done} sessions done
+    </span>
+  );
+}
+
+function ModePill({ s }: { s: DatedSession }) {
+  return s.mode === "in-person" ? (
+    <span className="inline-flex items-center gap-1 text-rose-700">
+      <MapPin className="h-3.5 w-3.5" /> In person at KBU
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1">
+      <Laptop className="h-3.5 w-3.5" /> Online (Zoom)
+    </span>
+  );
+}
+
+function When({ s }: { s: DatedSession }) {
+  return (
+    <>
+      {weekdayDate(s.when)} · {time(s.when)} – {time(s.ends)}
+    </>
+  );
+}
+
+/** A button that isn't working yet in the prototype. */
+function Later({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+  return (
+    <span
+      aria-disabled="true"
+      title="Comes in a later step"
+      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-heather-200 bg-white px-3 py-1.5 text-sm font-semibold text-heather-500"
+    >
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+function Avatar({ m, size = "md" }: { m: TeamMember; size?: "md" | "lg" }) {
+  const s = size === "lg" ? "h-16 w-16 text-xl" : "h-11 w-11 text-sm";
+  return <span className={`grid shrink-0 place-items-center rounded-full bg-heather-100 font-display font-semibold text-heather-700 ring-2 ring-white ${s}`}>{m.initials}</span>;
+}
+
+function NoOutline({ what }: { what: string }) {
+  return (
+    <Card className="p-8 text-center">
+      <ClipboardList className="mx-auto h-8 w-8 text-rose-500" />
+      <h2 className="mt-3 text-xl font-semibold">{what} not added yet</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-heather-700">
+        The faculty adds the outline before the course opens. In the prototype, only <strong>Course 1: Context of Education</strong> has a sample outline.
+      </p>
+    </Card>
+  );
+}
+
+/* ---------------- Home ---------------- */
+
+export function CourseHome({ course, data }: { course: Course; data: StudentData }) {
+  const outline = outlineFor(course);
+  const sessions = outline ? sessionsFor(course, outline) : [];
+  const assignments = outline ? assignmentsFor(course, outline) : [];
+  const team = outline?.team ?? DEFAULT_TEAM;
+  const next = sessions.find((s) => s.state === "next");
+  const last = sessions[sessions.length - 1];
+  const doneCount = sessions.filter((s) => s.state === "done").length;
+  const base = `/courses/${course.id}`;
+  const past = course.status === "past";
+
+  const side = (
+    <>
+      {sessions.length > 0 && (
+        <Card className="p-4">
+          <SectionTitle icon={<CalendarClock className="h-4 w-4 text-rose-500" />} action={<ToConfirmFlag id="course-schedule" />}>
+            {next ? (course.status === "upcoming" ? "First session" : "Next session") : "Last session"}
+          </SectionTitle>
+          {(() => {
+            const s = next ?? last;
+            return (
+              <Link href={`${base}/sessions#session-${s.n}`} className="block rounded-lg bg-cream-100 p-3 hover:bg-cream-200">
+                <span className="text-xs font-bold uppercase tracking-wider text-heather-600">Session {s.n}</span>
+                <span className="mt-0.5 block font-semibold leading-snug">{s.title}</span>
+                <span className="mt-1 block text-xs text-heather-700">
+                  <When s={s} />
+                </span>
+                <span className="mt-0.5 block text-xs text-heather-700">
+                  <ModePill s={s} />
+                </span>
+              </Link>
+            );
+          })()}
+          <div className="mt-3">
+            <div className="flex justify-between text-xs font-semibold text-heather-700">
+              <span>Sessions</span>
+              <span>
+                {doneCount} of {sessions.length} done
+              </span>
+            </div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-heather-100">
+              <div className="h-full rounded-full bg-rose-500" style={{ width: `${(doneCount / sessions.length) * 100}%` }} />
+            </div>
+          </div>
+        </Card>
+      )}
+      {assignments.length > 0 && (
+        <Card className="p-4">
+          <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={<ToConfirmFlag id="assessment" />}>
+            Assessed work
+          </SectionTitle>
+          <ul className="space-y-2.5">
+            {assignments.map((a) => (
+              <li key={a.id} className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0">
+                  <span className="block font-semibold leading-snug">{a.title}</span>
+                  <span className="block text-xs text-heather-700">
+                    {a.id === "journal" || a.id === "participation" ? "Throughout the course" : `${past ? "Was due" : "Due"} ${weekdayDate(a.due)}`}
+                  </span>
+                </span>
+                <Pill tone={a.state === "done" ? "ok" : "cream"}>{a.weight}%</Pill>
+              </li>
+            ))}
+          </ul>
+          <Link href={`${base}/syllabus#assessment`} className="mt-3 inline-block text-sm font-semibold text-heather-700 hover:underline">
+            How you are assessed
+          </Link>
+        </Card>
+      )}
+    </>
+  );
+
+  return (
+    <CourseShell course={course} active="" pageLabel="Home" side={side}>
+      <div className="space-y-6">
+        <Banner course={course} data={data} outline={outline} />
+
+        {course.status === "upcoming" && (
+          <p className="rounded-xl bg-peach-100 px-4 py-3 text-sm text-aub-900">
+            <strong>You can look around now.</strong> The course opens on {course.opens ? shortDate(course.opens) : "its first day"}; do the reading for Session 1
+            before then.
+          </p>
+        )}
+        {past && last && (
+          <p className="rounded-xl bg-heather-50 px-4 py-3 text-sm text-aub-900">
+            This course finished on {shortDate(last.when)}. Everything stays open to read, but nothing can be changed or handed in.
+            <ToConfirmFlag id="batch1-dates-2026" />
+          </p>
+        )}
+
+        {/* Course information + preview video */}
+        <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+          <Card className="p-5">
+            <SectionTitle icon={<FileText className="h-4 w-4 text-rose-500" />}>Course information</SectionTitle>
+            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+              <dt className="font-semibold text-heather-700">Programme</dt>
+              <dd>MEL · Master of Arts (M.A.) in Educational Leadership</dd>
+              <dt className="font-semibold text-heather-700">Term</dt>
+              <dd>
+                {course.termLabel}
+                {course.starts && sessions.length > 0 && (
+                  <>
+                    {" "}
+                    · {dayMonth(course.starts)} – {shortDate(weekRange(course, 6).to)}
+                  </>
+                )}
+              </dd>
+              {outline && (
+                <>
+                  <dt className="font-semibold text-heather-700">Credits</dt>
+                  <dd>
+                    {outline.credits.kbu} KBU credits (about {outline.credits.ugc} UGC credits) <ToConfirmFlag id="course-schedule" />
+                  </dd>
+                  <dt className="font-semibold text-heather-700">Meets</dt>
+                  <dd>{outline.meets}</dd>
+                </>
+              )}
+              <dt className="font-semibold text-heather-700">Teaching team</dt>
+              <dd>
+                {team.filter((m) => m.role !== "Visiting Resource Person").map((m) => m.role).join(" · ")} <ToConfirmFlag id="teaching-team" />
+              </dd>
+            </dl>
+            {outline ? (
+              <p className="mt-4 border-t border-heather-100 pt-4 text-[15px] leading-relaxed text-aub-900">{outline.description}</p>
+            ) : (
+              <p className="mt-4 border-t border-heather-100 pt-4 text-sm text-heather-700">The course description appears here once the faculty adds the outline.</p>
+            )}
+          </Card>
+          <Card className="self-start overflow-hidden">
+            <div className="relative grid aspect-video place-items-center bg-aub-900 text-cream-100">
+              <MountainBand palette={course.palette + 2} sky="#2a1838" className="absolute inset-0 h-full w-full opacity-40" />
+              <PlayCircle className="relative h-12 w-12" />
+            </div>
+            <div className="p-4">
+              <p className="flex items-center gap-2 font-semibold">
+                Watch: course preview <ToConfirmFlag id="course-video" />
+              </p>
+              <p className="mt-1 text-sm text-heather-700">A short welcome from the faculty, with captions and a transcript.</p>
+            </div>
+          </Card>
+        </div>
+
+        {/* The course's arc */}
+        {outline && (
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+              How the course runs <ToConfirmFlag id="course-outline" />
+            </h2>
+            <ol className="grid gap-4 md:grid-cols-3">
+              {outline.themes.map((t, i) => (
+                <li key={t.title} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+                  <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
+                    Weeks {t.from}–{t.to}
+                  </span>
+                  <p className="mt-1 flex items-center gap-2 font-display text-xl font-semibold">
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-aub-950 font-sans text-sm text-white">{i + 1}</span>
+                    {t.title}
+                  </p>
+                  <p className="mt-1.5 text-sm text-heather-700">{t.text}</p>
+                </li>
+              ))}
+            </ol>
+            <Link
+              href={`${base}/sessions`}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
+            >
+              <Presentation className="h-4 w-4" /> See all {sessions.length} sessions
+            </Link>
+          </section>
+        )}
+
+        {/* Syllabus */}
+        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-heather-100 text-heather-700">
+            <BookOpen className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold">Syllabus</h2>
+            <p className="text-sm text-heather-700">
+              {outline ? <>What you will learn, the sessions, how you are assessed and course policies. Last updated {shortDate(outline.syllabusUpdated)}; may change.</> : "Added with the course outline."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {outline && (
+              <Link href={`${base}/syllabus`} className="rounded-lg bg-aub-950 px-3 py-1.5 text-sm font-semibold text-white hover:bg-aub-800">
+                Read online
+              </Link>
+            )}
+            <Later icon={<Download className="h-4 w-4" />}>PDF</Later>
+          </div>
+        </Card>
+
+        {/* Teaching team */}
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              Your teaching team <ToConfirmFlag id="teaching-team" />
+            </h2>
+            <Link href={`${base}/teaching-team`} className="text-sm font-semibold text-heather-700 hover:underline">
+              Office hours
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {team.map((m) => (
+              <Card key={m.role} className="flex gap-3 p-4">
+                <Avatar m={m} />
+                <div className="min-w-0">
+                  <p className="font-semibold leading-snug">{m.role}</p>
+                  <p className="text-xs italic text-heather-600">Name to be confirmed</p>
+                  <p className="mt-1.5 text-sm text-heather-700">{m.about}</p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        {/* Help + accessibility */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="p-5">
+            <SectionTitle icon={<LifeBuoy className="h-4 w-4 text-rose-500" />}>Need help?</SectionTitle>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <strong>About the course:</strong> ask your TA first, at office hours or by message.
+              </li>
+              <li>
+                <strong>Zoom or Canvas not working:</strong> tell your TA; for urgent problems call the programme office, +91 74783 19561.
+              </li>
+              <li>
+                <strong>Something else is getting in the way:</strong> see{" "}
+                <Link href={`/courses/${data.onboardingId}/support`} className="font-semibold text-heather-700 underline">
+                  Support & Contacts
+                </Link>
+                . No question is too small.
+              </li>
+            </ul>
+          </Card>
+          <Card className="p-5">
+            <SectionTitle icon={<Accessibility className="h-4 w-4 text-rose-500" />}>Accessibility</SectionTitle>
+            <p className="text-sm text-aub-900">
+              KBU wants every student to take full part. If something in this course is hard to reach (a reading, a video, a session time), tell us and
+              we will find a way.
+            </p>
+            <Link href={`/courses/${data.onboardingId}/access-barrier`} className="mt-3 inline-block text-sm font-semibold text-heather-700 underline">
+              Report an Access Barrier
+            </Link>
+          </Card>
+        </div>
+      </div>
+    </CourseShell>
+  );
+}
+
+/* ---------------- Sessions ---------------- */
+
+function SessionCard({ s, past }: { s: DatedSession; past: boolean }) {
+  const done = s.state === "done";
+  return (
+    <details id={`session-${s.n}`} open={s.state === "next"} className="group scroll-mt-6 rounded-xl bg-white ring-1 ring-heather-100 open:ring-heather-200 target:ring-2 target:ring-rose-500">
+      <summary className="flex cursor-pointer list-none items-start gap-4 p-4 [&::-webkit-details-marker]:hidden">
+        <span
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
+            done ? "bg-ok-50 text-ok-700" : s.state === "next" ? "bg-rose-500 text-white" : "bg-aub-950 text-white"
+          }`}
+        >
+          {done ? <CircleCheck className="h-5 w-5" /> : s.n}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-heather-500">Session {s.n}</span>
+            {s.state === "next" && <Pill tone="rose">Next</Pill>}
+            {done && !past && <Pill tone="ok">Done</Pill>}
+          </span>
+          <span className="mt-0.5 block text-[17px] font-semibold leading-snug">{s.title}</span>
+          <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-heather-700">
+            <span>
+              <When s={s} />
+            </span>
+            <ModePill s={s} />
+          </span>
+        </span>
+        <span className="mt-2 text-heather-400 transition group-open:rotate-180" aria-hidden="true">
+          ▾
+        </span>
+      </summary>
+      <div className="border-t border-heather-100 px-4 pb-5 pt-4 sm:pl-[4.5rem]">
+        <p className="mb-4 font-display text-lg italic text-heather-700">“{s.question}”</p>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <div>
+            <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
+              <BookOpen className="h-4 w-4 text-rose-500" /> Before class
+            </h4>
+            {s.before.readings.length === 0 && s.before.tasks.length === 0 && <p className="text-sm text-heather-600">Nothing to prepare.</p>}
+            <ul className="space-y-2">
+              {s.before.readings.map((r) => (
+                <li key={r.title} className="rounded-lg bg-cream-100 p-2.5 text-sm">
+                  <span className="block font-semibold leading-snug">{r.title}</span>
+                  <span className="block text-xs text-heather-700">{r.source}</span>
+                  <span className="mt-1 flex items-center gap-2 text-xs text-heather-600">
+                    <Pill>{r.kind}</Pill>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" /> about {r.minutes} min
+                    </span>
+                  </span>
+                </li>
+              ))}
+              {s.before.tasks.map((t) => (
+                <li key={t} className="flex gap-2 text-sm">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
+              <Users className="h-4 w-4 text-rose-500" /> In class
+            </h4>
+            <ul className="space-y-1.5">
+              {s.inClass.map((t) => (
+                <li key={t} className="flex gap-2 text-sm">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-heather-400" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
+              <NotebookPen className="h-4 w-4 text-rose-500" /> After class: journal
+            </h4>
+            <p className="rounded-lg border-l-4 border-rose-400 bg-peach-100/60 p-3 text-sm">{s.after}</p>
+          </div>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+export function SessionsView({ course }: { course: Course }) {
+  const outline = outlineFor(course);
+  return (
+    <CourseShell course={course} active="sessions" pageLabel="Sessions">
+      {!outline ? (
+        <NoOutline what="Sessions" />
+      ) : (
+        (() => {
+          const sessions = sessionsFor(course, outline, SAMPLE_TODAY);
+          const past = course.status === "past";
+          const weeks = Array.from(new Set(sessions.map((s) => s.week)));
+          return (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="flex items-center gap-2 text-3xl font-semibold">
+                    Sessions <ToConfirmFlag id="course-outline" />
+                  </h1>
+                  <p className="mt-1 text-sm text-heather-700">
+                    One part per class: what to read before, what happens in class, and a journal prompt for after. {outline.meets}.
+                  </p>
+                </div>
+                <ExpandAll target="session-list" />
+              </div>
+              <div id="session-list" className="space-y-7">
+                {weeks.map((w) => {
+                  const r = weekRange(course, w);
+                  const theme = outline.themes.find((t) => w >= t.from && w <= t.to);
+                  return (
+                    <section key={w}>
+                      <h2 className="mb-2.5 flex flex-wrap items-baseline gap-x-3 text-lg font-semibold">
+                        Week {w}
+                        <span className="font-sans text-sm font-normal text-heather-600">
+                          {dayMonth(r.from)} – {dayMonth(r.to)}
+                          {theme && <> · {theme.title}</>}
+                        </span>
+                      </h2>
+                      <div className="space-y-3">
+                        {sessions
+                          .filter((s) => s.week === w)
+                          .map((s) => (
+                            <SessionCard key={s.n} s={s} past={past} />
+                          ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()
+      )}
+    </CourseShell>
+  );
+}
+
+/* ---------------- Syllabus ---------------- */
+
+export function SyllabusView({ course }: { course: Course }) {
+  const outline = outlineFor(course);
+  if (!outline)
+    return (
+      <CourseShell course={course} active="syllabus" pageLabel="Syllabus">
+        <NoOutline what="Syllabus" />
+      </CourseShell>
+    );
+  const sessions = sessionsFor(course, outline);
+  const assignments = assignmentsFor(course, outline);
+  const total = assignments.reduce((n, a) => n + a.weight, 0);
+  const H = ({ id, children }: { id?: string; children: ReactNode }) => (
+    <h2 id={id} className="mb-3 scroll-mt-6 text-xl font-semibold">
+      {children}
+    </h2>
+  );
+  return (
+    <CourseShell course={course} active="syllabus" pageLabel="Syllabus">
+      <article className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-700">
+              {course.code} · {course.termLabel}
+            </p>
+            <h1 className="text-3xl font-semibold">Syllabus</h1>
+            <p className="mt-1 text-sm text-heather-700">Last updated {shortDate(outline.syllabusUpdated)}. The teaching team may change it; changes are announced in class.</p>
+          </div>
+          <Later icon={<Download className="h-4 w-4" />}>Download PDF</Later>
+        </div>
+
+        <Card className="p-6">
+          <H>About the course</H>
+          <p className="text-[15px] leading-relaxed">{outline.description}</p>
+          <h3 className="mb-2 mt-5 font-semibold">By the end, you will be able to</h3>
+          <ol className="list-decimal space-y-1.5 pl-5 text-[15px] marker:font-semibold marker:text-rose-700">
+            {outline.outcomes.map((o) => (
+              <li key={o}>{o}</li>
+            ))}
+          </ol>
+        </Card>
+
+        <Card className="p-6">
+          <H>
+            Schedule <ToConfirmFlag id="course-schedule" />
+          </H>
+          <p className="mb-3 text-sm text-heather-700">{outline.meets}.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead>
+                <tr className="border-b border-heather-200 text-left text-xs uppercase tracking-wider text-heather-600">
+                  <th className="py-2 pr-3">#</th>
+                  <th className="py-2 pr-3">Date</th>
+                  <th className="py-2 pr-3">Session</th>
+                  <th className="py-2">Where</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.map((s) => (
+                  <tr key={s.n} className="border-b border-heather-100 last:border-0">
+                    <td className="py-2 pr-3 font-semibold text-heather-600">{s.n}</td>
+                    <td className="whitespace-nowrap py-2 pr-3">{weekdayDate(s.when)}</td>
+                    <td className="py-2 pr-3">
+                      <Link href={`/courses/${course.id}/sessions#session-${s.n}`} className="font-semibold hover:underline">
+                        {s.title}
+                      </Link>
+                    </td>
+                    <td className="whitespace-nowrap py-2 text-heather-700">
+                      <ModePill s={s} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <H id="assessment">
+            How you are assessed <ToConfirmFlag id="assessment" />
+          </H>
+          <div className="mb-4 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+            {assignments.map((a, i) => (
+              <span key={a.id} style={{ width: `${a.weight}%` }} className={["bg-aub-950", "bg-heather-500", "bg-rose-500", "bg-peach-200"][i % 4]} />
+            ))}
+          </div>
+          <ul className="divide-y divide-heather-100">
+            {assignments.map((a, i) => (
+              <li key={a.id} className="flex gap-4 py-3">
+                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${["bg-aub-950", "bg-heather-500", "bg-rose-500", "bg-peach-200"][i % 4]}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {a.title} {a.length && <span className="font-normal text-heather-600">· {a.length}</span>}
+                  </p>
+                  <p className="text-sm text-heather-700">{a.what}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-heather-600">
+                    {a.id === "journal" || a.id === "participation" ? "Throughout the course" : `Due ${weekdayDate(a.due)}, 11:59 pm`}
+                  </p>
+                </div>
+                <span className="font-display text-2xl font-semibold text-aub-950">{a.weight}%</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 border-t border-heather-200 pt-2 text-right text-sm font-semibold">Total {total}%</p>
+        </Card>
+
+        <Card className="p-6">
+          <H>
+            Course policies <ToConfirmFlag id="course-policies" />
+          </H>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {outline.policies.map((p) => (
+              <div key={p.title} className="rounded-lg bg-cream-100 p-4">
+                <dt className="font-semibold">{p.title}</dt>
+                <dd className="mt-1 text-sm text-aub-900">{p.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </article>
+    </CourseShell>
+  );
+}
+
+/* ---------------- Teaching team ---------------- */
+
+const WHO_TO_ASK = [
+  ["Ideas in the course, readings, your final paper", "Course Faculty"],
+  ["Deadlines, assignments, your journal, more time", "Teaching Assistant (TA)"],
+  ["Zoom, Google Drive or Canvas problems", "Teaching Assistant (TA), then the programme office"],
+  ["Fees, documents, anything outside the course", "Programme office (Support & Contacts)"],
+];
+
+export function TeamView({ course, data }: { course: Course; data: StudentData }) {
+  const team = outlineFor(course)?.team ?? DEFAULT_TEAM;
+  return (
+    <CourseShell course={course} active="teaching-team" pageLabel="Teaching Team">
+      <div className="space-y-6">
+        <div>
+          <h1 className="flex items-center gap-2 text-3xl font-semibold">
+            Teaching Team <ToConfirmFlag id="teaching-team" />
+          </h1>
+          <p className="mt-1 text-sm text-heather-700">Who teaches this course, when to find them, and who to ask about what.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {team.map((m) => (
+            <Card key={m.role} className="p-5">
+              <div className="flex items-center gap-4">
+                <Avatar m={m} size="lg" />
+                <div>
+                  <p className="text-lg font-semibold leading-snug">{m.role}</p>
+                  <p className="text-sm italic text-heather-600">Name to be confirmed</p>
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-aub-900">{m.about}</p>
+              <p className="mt-3 flex items-start gap-2 text-sm">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                <span>
+                  <strong>Office hours:</strong> {m.officeHours}
+                </span>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {m.helpsWith.map((h) => (
+                  <Pill key={h} tone="cream">
+                    {h}
+                  </Pill>
+                ))}
+              </div>
+              {m.role !== "Visiting Resource Person" && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Later icon={<CalendarClock className="h-4 w-4" />}>Book office hours</Later>
+                  <Later icon={<MessageSquare className="h-4 w-4" />}>Message</Later>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+        <Card className="p-5">
+          <SectionTitle icon={<LifeBuoy className="h-4 w-4 text-rose-500" />}>Who to ask</SectionTitle>
+          <dl className="divide-y divide-heather-100 text-sm">
+            {WHO_TO_ASK.map(([q, who]) => (
+              <div key={q} className="grid gap-1 py-2.5 sm:grid-cols-2">
+                <dt>{q}</dt>
+                <dd className="font-semibold">{who}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href={`/courses/${data.onboardingId}/support`} className="mt-2 inline-block text-sm font-semibold text-heather-700 underline">
+            All support and contacts
+          </Link>
+        </Card>
+      </div>
+    </CourseShell>
+  );
+}

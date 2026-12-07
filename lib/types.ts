@@ -37,6 +37,8 @@ export type Course = {
   termLabel: string; // "2027 · Term 1", "Ongoing", "Year 1"
   credits?: number;
   opens?: string; // ISO date, for upcoming courses
+  starts?: string; // ISO date (a Monday): first week of the course; session dates count from here
+  content?: string; // id of its outline in lib/mock/courseContent.ts (shared by batches taking the same course)
   palette: number; // which KBU colour band the course card uses
   confirm?: string; // id in lib/toConfirm.ts when something about it is a placeholder
 };

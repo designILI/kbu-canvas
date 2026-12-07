@@ -47,7 +47,7 @@ export const orientation2027 = { starts: "2027-01-27", ends: "2027-02-05" };
 const b2Courses: Course[] = [
   { id: "mel-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2027", kind: "onboarding", status: "current", termLabel: "Ongoing", palette: 0 },
   { id: "journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "upcoming", termLabel: "Whole programme", opens: orientation2027.starts, palette: 3, confirm: "portfolio" },
-  { id: "course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "course-codes" },
+  { id: "course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", starts: "2027-02-08", content: "context-of-education", palette: 1, confirm: "course-codes" },
   { id: "course-2", code: "Course 2", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 2, confirm: "course-codes" },
   { id: "course-3", code: "Course 3", title: "Progressive Pedagogies", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 4, confirm: "course-codes" },
 ];
@@ -99,7 +99,7 @@ const b1Courses: Course[] = [
   { id: "b1-course-4", code: "Course 4", title: "Integrated Learning", kind: "credit", status: "past", termLabel: "2026 · Term 6", palette: 5, confirm: "course-codes" },
   { id: "b1-course-3", code: "Course 3", title: "How Children Learn", kind: "credit", status: "past", termLabel: "2026 · Term 5", palette: 2, confirm: "course-codes" },
   { id: "b1-course-2", code: "Course 2", title: "Progressive Pedagogies", kind: "credit", status: "past", termLabel: "2026 · Term 4", palette: 4, confirm: "course-codes" },
-  { id: "b1-course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "past", termLabel: "2026 · Term 3", palette: 1, confirm: "course-codes" },
+  { id: "b1-course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "past", termLabel: "2026 · Term 3", starts: "2026-05-18", content: "context-of-education", palette: 1, confirm: "course-codes" },
   { id: "b1-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2026", kind: "onboarding", status: "past", termLabel: "Apr – May 2026", palette: 0 },
 ];
 

@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-16 items.
+23 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -84,3 +84,38 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** An empty video box on the Onboarding Home page.
 - **Need from KBU:** Will there be a welcome video? Who records it?
 - **Change in:** components/OnboardingHome.tsx
+
+## Course 1 outline and readings (`course-outline`)
+- **Now shows:** Context of Education: 12 sessions over 6 weeks (Local → National → Global), with topics, readings from public documents (NEP 2020, RTE Act, UDISE+, ASER, SDG 4, UNESCO 2021, Tagore) and journal prompts written for the prototype.
+- **Need from KBU:** The faculty's real outline: session topics, readings, in-class activities and journal prompts.
+- **Change in:** lib/mock/courseContent.ts (context-of-education)
+
+## When courses meet (`course-schedule`)
+- **Now shows:** Online on Mondays and Thursdays, 6:00–7:30 pm, plus one in-person studio day at KBU (Saturday of week 3, 10:30 am). 6 KBU credits per 6-week course (about 6.8 UGC credits).
+- **Need from KBU:** The weekly meeting days and times, how many in-person days a course has, and the credits per course.
+- **Change in:** lib/mock/courseContent.ts (meets, sessions, credits)
+
+## Batch 1's 2026 course dates (`batch1-dates-2026`)
+- **Now shows:** Batch 1's Course 1 ran 18 May – 28 Jun 2026 (2026 Term 3, guessed from the 2027 pattern).
+- **Need from KBU:** The real 2026 term dates for Batch 1's courses.
+- **Change in:** lib/mock/data.ts (batch1 courses, starts)
+
+## Assignments, weights and grading (`assessment`)
+- **Now shows:** Reflection journal 20%, participation 15%, school context map 25%, final context paper 40%. Grades shown as percentages.
+- **Need from KBU:** Each course's assessed work, weights and due dates, and KBU's grading scale (letters, percentages or grade points).
+- **Change in:** lib/mock/courseContent.ts (assignments)
+
+## Teaching team names and office hours (`teaching-team`)
+- **Now shows:** Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. No names, photos or emails.
+- **Need from KBU:** Names, short bios, photos (with consent), contact and office hours for each course's teaching team.
+- **Change in:** lib/mock/courseContent.ts (team)
+
+## Course policies (`course-policies`)
+- **Now shows:** Attendance, late work, use of AI, and academic integrity, written in general terms.
+- **Need from KBU:** KBU's actual policies (and where the official versions live, e.g. the student handbook).
+- **Change in:** lib/mock/courseContent.ts (policies)
+
+## Course preview video (`course-video`)
+- **Now shows:** An empty video frame on each course page.
+- **Need from KBU:** A short welcome video from the faculty for each course (with captions).
+- **Change in:** components/CourseHome.tsx
