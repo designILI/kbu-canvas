@@ -48,7 +48,7 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
     setBusy(true);
     setErr(null);
     try {
-      const blob = kind === "card" ? await shrinkImage(f, 1200, 600) : await shrinkImage(f, 1800, 1000);
+      const blob = kind === "card" ? await shrinkImage(f, 1200, 600) : await shrinkImage(f, 2000, 1500);
       const { ref, error } = await storeImage(`course/${course.id}`, blob);
       if (error || !ref) throw new Error(error ?? "Couldn't upload the picture.");
       const e = await saveEdits(course.id, (x) => ({ ...x, images: { ...x.images, [kind]: ref } }));
@@ -78,22 +78,23 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
         <p className="text-sm text-heather-700">
           {kind === "card"
             ? "Shown on the course's card on students' dashboards. A wide (landscape) picture works best."
-            : "Shown at the top of the course's Home page, on the right (on phones, above the title)."}
+            : "Shown across the full width of the course's Home page, under the title. A wide (landscape) picture works best; the middle is kept."}
         </p>
       </div>
       {kind === "card" ? (
         <div className="w-64 overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
-          <div className="relative h-24">
+          <div className="relative h-36">
             <CourseImage course={course} kind="card" className="h-full w-full" />
             <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-xs font-bold text-aub-950">{course.code}</span>
           </div>
           <p className="p-3 text-sm font-semibold leading-snug">{course.title}</p>
         </div>
       ) : (
-        <div className="relative h-36 max-w-xl overflow-hidden rounded-xl bg-aub-950">
-          <CourseImage course={course} kind="banner" sky="#1e0e2a" className="absolute inset-y-0 right-0 h-full w-2/5" />
-          <div className="absolute inset-y-0 right-[calc(40%-3rem)] w-12 bg-gradient-to-r from-aub-950 to-transparent" />
-          <p className="relative max-w-[55%] p-4 text-lg font-semibold leading-snug text-white">{course.title}</p>
+        <div className="max-w-xl space-y-2 rounded-xl bg-white p-4 ring-1 ring-heather-100">
+          <p className="text-lg font-semibold leading-snug text-aub-950">{course.title}</p>
+          <div className="overflow-hidden rounded-lg bg-heather-100">
+            <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[3/1] h-auto w-full" />
+          </div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">

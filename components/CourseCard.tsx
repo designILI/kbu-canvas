@@ -12,11 +12,11 @@ export default function CourseCard({ course, tasks = [], today }: { course: Cour
       href={`/courses/${course.id}`}
       className={`group flex flex-col overflow-hidden rounded-xl bg-white ${course.status === "past" ? "opacity-90 saturate-[.6]" : ""} shadow-[0_1px_3px_rgba(30,14,42,0.06)] ring-1 ring-heather-100 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-heather-200`}
     >
-      <div className="relative h-24">
+      <div className="relative h-36">
         <CourseImage course={course} kind="card" className="h-full w-full" />
         <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-xs font-bold tracking-wide text-aub-950">{course.code}</span>
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-5">
         <h3 className="text-[17px] font-semibold leading-snug text-aub-950 group-hover:underline">{course.title}</h3>
         <p className="mt-1 text-xs font-semibold text-heather-600">
           {course.termLabel}

@@ -5,10 +5,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  Accessibility,
   BookOpen,
   Eye,
   CalendarClock,
+  ChevronRight,
   CircleCheck,
   ClipboardList,
   Clock,
@@ -39,7 +39,6 @@ import HandIn from "./HandIn";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import CourseShell from "./CourseShell";
-import MountainBand from "./MountainBand";
 import CourseImage from "./CourseImage";
 import { shownTeam, useCourseTeam } from "@/lib/team";
 import ExpandAll from "./ExpandAll";
@@ -52,43 +51,44 @@ function Flag({ id }: { id?: string }) {
   return id ? <ToConfirmFlag id={id} /> : null;
 }
 
+/** The top of a course's Home: a calm title, then the course picture across the full width (Canvas-style). */
 function Banner({ course, data, outline }: { course: Course; data: StudentData; outline?: Outline }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-aub-950 text-white">
-      <CourseImage course={course} kind="banner" fallback={false} className="h-36 w-full sm:hidden" />
-      <CourseImage course={course} kind="banner" sky="#1e0e2a" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
-      <div className="absolute inset-y-0 right-[calc(40%-3rem)] hidden w-12 bg-gradient-to-r from-aub-950 to-transparent sm:block" />
-      <div className="relative p-6 sm:max-w-[62%] sm:p-7">
-        <span className="text-xs font-bold uppercase tracking-wider text-rose-200">
+    <section className="space-y-5">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
           {course.code} · {course.termLabel} · {data.student.batch}
-        </span>
-        <h1 className="mt-2 text-3xl font-semibold leading-tight">{course.title}</h1>
-        {outline && <p className="mt-2 text-sm text-heather-200">{outline.requirement}</p>}
+        </p>
+        <h1 className="mt-1.5 font-display text-3xl font-semibold leading-tight text-aub-950 sm:text-4xl">{course.title}</h1>
+        {outline && <p className="mt-2 text-[15px] text-heather-700">{outline.requirement}</p>}
         <div className="mt-4">
           <StatusPill course={course} outline={outline} />
         </div>
+      </div>
+      <div className="overflow-hidden rounded-2xl bg-heather-100">
+        <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[5/2] h-auto w-full sm:aspect-[3/1]" />
       </div>
     </section>
   );
 }
 
 function StatusPill({ course, outline }: { course: Course; outline?: Outline }) {
-  const base = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold";
+  const base = "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold";
   if (course.status === "past")
     return (
-      <span className={`${base} bg-white/10 text-cream-100`}>
+      <span className={`${base} bg-heather-100 text-aub-900`}>
         <Lock className="h-4 w-4" /> Finished · read-only
       </span>
     );
   if (course.status === "upcoming")
     return (
-      <span className={`${base} bg-rose-500 text-white`}>
+      <span className={`${base} bg-peach-100 text-aub-900`}>
         <CalendarClock className="h-4 w-4" /> Preview · opens {course.opens ? weekdayDate(course.opens) : "soon"}
       </span>
     );
   const done = outline ? sessionsFor(course, outline).filter((s) => s.state === "done").length : 0;
   return (
-    <span className={`${base} bg-ok-600 text-white`}>
+    <span className={`${base} bg-ok-50 text-ok-700`}>
       <CircleCheck className="h-4 w-4" /> In progress · {done} {done === 1 ? "session" : "sessions"} done
     </span>
   );
@@ -204,6 +204,24 @@ function NoOutline({ what }: { what: string }) {
 
 /* ---------------- Home ---------------- */
 
+/** One big, friendly door on a course's Home: where to go next. */
+function StartTile({ href, icon, title, hint }: { href: string; icon: ReactNode; title: string; hint: string }) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-start gap-3 rounded-2xl bg-white p-5 ring-1 ring-heather-100 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-heather-200"
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-700">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 font-semibold text-aub-950">
+          {title} <ChevronRight className="h-4 w-4 text-heather-400 transition group-hover:translate-x-0.5" />
+        </span>
+        <span className="mt-0.5 block text-sm text-heather-700">{hint}</span>
+      </span>
+    </Link>
+  );
+}
+
 export function CourseHome({ course, data }: { course: Course; data: StudentData }) {
   const { outline, announcements, edits } = useRun(course);
   const sessions = outline ? sessionsFor(course, outline) : [];
@@ -214,18 +232,21 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   const doneCount = sessions.filter((s) => s.state === "done").length;
   const base = `/courses/${course.id}`;
   const past = course.status === "past";
+  const dueSoon = assignments.filter((a) => a.state === "open" && a.handIn !== false && a.id !== "journal").slice(0, 3);
+  const latest = announcements[0];
+  const teachers = team.filter((m) => m.role !== "Visiting Resource Person");
 
   const side = (
     <>
       {sessions.length > 0 && (
-        <Card className="p-4">
+        <Card className="p-5">
           <SectionTitle icon={<CalendarClock className="h-4 w-4 text-rose-500" />} action={outline && <Flag id={flagFor(outline, "schedule")} />}>
             {next ? (course.status === "upcoming" ? "First session" : "Next session") : "Last session"}
           </SectionTitle>
           {(() => {
             const s = next ?? last;
             return (
-              <Link href={`${base}/sessions#session-${s.n}`} className="block rounded-lg bg-cream-100 p-3 hover:bg-cream-200">
+              <Link href={`${base}/sessions#session-${s.n}`} className="block rounded-xl bg-cream-100 p-3 hover:bg-cream-200">
                 <span className="text-xs font-bold uppercase tracking-wider text-heather-600">Session {s.n}</span>
                 <span className="mt-0.5 block font-semibold leading-snug">{s.title}</span>
                 <span className="mt-1 block text-xs text-heather-700">
@@ -237,7 +258,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               </Link>
             );
           })()}
-          <div className="mt-3">
+          <div className="mt-4">
             <div className="flex justify-between text-xs font-semibold text-heather-700">
               <span>Sessions</span>
               <span>
@@ -250,32 +271,28 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </div>
         </Card>
       )}
-      {assignments.length > 0 && (
-        <Card className="p-4">
+      {assignments.length > 0 && !past && (
+        <Card className="p-5">
           <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={outline && <Flag id={flagFor(outline, "assessment")} />}>
-            Assessed work
+            Coming up
           </SectionTitle>
-          <ul className="space-y-2.5">
-            {assignments.map((a) => (
-              <li key={a.id} className="flex items-start justify-between gap-3 text-sm">
-                <span className="min-w-0">
-                  <span className="block font-semibold leading-snug">{a.title}</span>
-                  <span className="block text-xs text-heather-700">
-                    {a.id === "journal" || a.handIn === false ? "Throughout the course" : `${past ? "Was due" : "Due"} ${weekdayDate(a.due)}`}
-                  </span>
-                </span>
-                <Pill tone={a.state === "done" ? "ok" : "cream"}>{a.graded === "complete" ? "Complete" : a.weightTbd ? "Weight TBD" : `${a.weight}%`}</Pill>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 flex gap-4 text-sm font-semibold text-heather-700">
-            <Link href={`${base}/assignments`} className="hover:underline">
-              {past ? "Your work" : "Hand in"}
-            </Link>
-            <Link href={`${base}/grades`} className="hover:underline">
-              Grades
-            </Link>
-          </div>
+          {dueSoon.length > 0 ? (
+            <ul className="divide-y divide-heather-100">
+              {dueSoon.map((a) => (
+                <li key={a.id}>
+                  <Link href={`${base}/assignments/${a.id}`} className="block py-2.5 hover:underline">
+                    <span className="block text-sm font-semibold leading-snug">{a.title}</span>
+                    <span className="block text-xs text-heather-700">Due {weekdayDate(a.due)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-heather-700">Nothing due right now.</p>
+          )}
+          <Link href={`${base}/assignments`} className="mt-2 inline-block text-sm font-semibold text-heather-700 hover:underline">
+            All assignments
+          </Link>
         </Card>
       )}
     </>
@@ -283,7 +300,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
 
   return (
     <CourseShell course={course} active="" pageLabel="Home" side={side}>
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Banner course={course} data={data} outline={outline} />
 
         {course.status === "upcoming" && (
@@ -308,200 +325,118 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </p>
         )}
 
-        {announcements.length > 0 && (
-          <Card className="p-5">
-            <SectionTitle icon={<Megaphone className="h-4 w-4 text-rose-500" />}>Announcements</SectionTitle>
-            <ul className="space-y-3">
-              {announcements.slice(0, 3).map((a) => (
-                <li key={a.id} className="rounded-lg bg-cream-100 p-3">
-                  <p className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-semibold">{a.title}</span>
-                    <span className="text-xs text-heather-600">Teaching Assistant (TA) · {dayMonth(a.at)}</span>
-                  </p>
-                  {a.body && <p className="mt-1 whitespace-pre-line text-sm text-aub-900">{a.body}</p>}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-
-        {/* Course information + preview video */}
-        <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-          <Card className="p-5">
-            <SectionTitle icon={<FileText className="h-4 w-4 text-rose-500" />}>Course information</SectionTitle>
-            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-              <dt className="font-semibold text-heather-700">Programme</dt>
-              <dd>MEL · Master of Arts (M.A.) in Educational Leadership</dd>
-              <dt className="font-semibold text-heather-700">Term</dt>
-              <dd>
-                {course.termLabel}
-                {course.starts && sessions.length > 0 && (
-                  <>
-                    {" "}
-                    · {dayMonth(course.starts)} – {shortDate(weekRange(course, 6).to)}
-                  </>
-                )}
-              </dd>
-              {outline && (
-                <>
-                  <dt className="font-semibold text-heather-700">Credits</dt>
-                  <dd>
-                    {outline.credits.kbu ? `${outline.credits.kbu} KBU credits (about ${outline.credits.ugc} UGC credits)` : "Optional, no credits"} <ToConfirmFlag id="course-schedule" />
-                  </dd>
-                  <dt className="font-semibold text-heather-700">Meets</dt>
-                  <dd>{outline.meets}</dd>
-                </>
-              )}
-              <dt className="font-semibold text-heather-700">Teaching team</dt>
-              <dd>
-                {team.filter((m) => m.role !== "Visiting Resource Person").map((m) => (m.name ? `${m.role}: ${m.name}` : m.role)).join(" · ")} <ToConfirmFlag id="teaching-team" />
-              </dd>
-            </dl>
-            {outline ? (
-              <p className="mt-4 border-t border-heather-100 pt-4 text-[15px] leading-relaxed text-aub-900">{outline.description}</p>
-            ) : (
-              <p className="mt-4 border-t border-heather-100 pt-4 text-sm text-heather-700">The course description appears here once the faculty adds the outline.</p>
-            )}
-          </Card>
-          {edits?.video && videoEmbed(edits.video.link) ? (
-            <Card className="self-start overflow-hidden p-2">
-              <VideoFrame link={edits.video.link} title={edits.video.title || "Welcome to the course"} />
-              <p className="px-2 pb-1 pt-3 font-semibold">{edits.video.title || "Welcome to the course"}</p>
-            </Card>
-          ) : (
-            <Card className="self-start overflow-hidden">
-              <div className="relative grid aspect-video place-items-center bg-aub-900 text-cream-100">
-                <MountainBand palette={course.palette + 2} sky="#2a1838" className="absolute inset-0 h-full w-full opacity-40" />
-                <PlayCircle className="relative h-12 w-12" />
-              </div>
-              <div className="p-4">
-                <p className="flex items-center gap-2 font-semibold">
-                  Watch: course preview <ToConfirmFlag id="course-video" />
-                </p>
-                <p className="mt-1 text-sm text-heather-700">A short welcome from the Instructor, with captions and a transcript.</p>
-              </div>
-            </Card>
-          )}
-        </div>
-
-        {/* The course's arc */}
-        {outline && (
-          <section>
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-              {outline.themes.length ? "How the course runs" : "Week by week"} <Flag id={flagFor(outline, "outline")} />
-            </h2>
-            {outline.themes.length === 0 && (
-              <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from(new Set(sessions.map((s) => s.week))).map((w) => {
-                  const first = sessions.find((s) => s.week === w && s.mode === "online" && !s.ownTime) ?? sessions.find((s) => s.week === w)!;
-                  return (
-                    <li key={w} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
-                      <span className="text-xs font-bold uppercase tracking-wider text-rose-700">{w === 0 ? "Before Week 1" : `Week ${w}`}</span>
-                      <p className="mt-1 font-semibold leading-snug">{first.title.replace(/ \(continued\)$/, "")}</p>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-            <ol className="grid gap-4 md:grid-cols-3">
-              {outline.themes.map((t, i) => (
-                <li key={t.title} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
-                  <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
-                    Weeks {t.from}–{t.to}
-                  </span>
-                  <p className="mt-1 flex items-center gap-2 font-display text-xl font-semibold">
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-aub-950 font-sans text-sm text-white">{i + 1}</span>
-                    {t.title}
-                  </p>
-                  <p className="mt-1.5 text-sm text-heather-700">{t.text}</p>
-                </li>
-              ))}
-            </ol>
-            <Link
-              href={`${base}/sessions`}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
-            >
-              <Presentation className="h-4 w-4" /> See all {sessions.length} sessions
-            </Link>
-          </section>
-        )}
-
-        {/* Syllabus */}
-        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-heather-100 text-heather-700">
-            <BookOpen className="h-6 w-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold">Syllabus</h2>
-            <p className="text-sm text-heather-700">
-              {outline ? <>What you will learn, the sessions and how you are assessed. {outline.version ?? (outline.syllabusUpdated && `Last updated ${shortDate(outline.syllabusUpdated)}`)}; may change.</> : "Added with the course outline."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {outline && (
-              <Link href={`${base}/syllabus`} className="rounded-lg bg-aub-950 px-3 py-1.5 text-sm font-semibold text-white hover:bg-aub-800">
-                Read online
-              </Link>
-            )}
-            <Later icon={<Download className="h-4 w-4" />}>PDF</Later>
-          </div>
-        </Card>
-
-        {/* Teaching team */}
+        {/* Where to go: one big door per part of the course */}
         <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              Your teaching team <ToConfirmFlag id="teaching-team" />
-            </h2>
-            <Link href={`${base}/teaching-team`} className="text-sm font-semibold text-heather-700 hover:underline">
-              Office hours
-            </Link>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {team.map((m) => (
-              <Card key={m.key ?? m.role} className="flex gap-3 p-4">
-                <Avatar m={m} />
-                <div className="min-w-0">
-                  <p className="font-semibold leading-snug">{m.role}</p>
-                  {m.name ? <p className="text-sm text-aub-900">{m.name}</p> : <p className="text-xs italic text-heather-600">Name to be confirmed</p>}
-                  <p className="mt-1.5 text-sm text-heather-700">{m.about}</p>
-                </div>
-              </Card>
-            ))}
+          <h2 className="mb-3 text-lg font-semibold text-aub-950">Start here</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <StartTile
+              href={`${base}/sessions`}
+              icon={<Presentation className="h-5 w-5" />}
+              title="Sessions"
+              hint={sessions.length ? `${sessions.length} sessions, week by week` : "The plan for each class"}
+            />
+            <StartTile href={`${base}/readings`} icon={<BookOpen className="h-5 w-5" />} title="Readings" hint="What to read before each session" />
+            <StartTile
+              href={`${base}/assignments`}
+              icon={<ClipboardList className="h-5 w-5" />}
+              title={past ? "Your work" : "Assignments"}
+              hint={past ? "What you handed in" : "What to hand in, and when"}
+            />
+            <StartTile href={`${base}/teaching-team`} icon={<Users className="h-5 w-5" />} title="Teaching Team" hint="Who teaches you, and office hours" />
           </div>
         </section>
 
-        {/* Help + accessibility */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card className="p-5">
-            <SectionTitle icon={<LifeBuoy className="h-4 w-4 text-rose-500" />}>Need help?</SectionTitle>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <strong>About the course:</strong> ask your TA first, at office hours or by message.
-              </li>
-              <li>
-                <strong>Zoom or Canvas not working:</strong> tell your TA; for urgent problems call the programme office, +91 74783 19561.
-              </li>
-              <li>
-                <strong>Something else is getting in the way:</strong> see{" "}
-                <Link href={`/courses/${data.onboardingId}/support`} className="font-semibold text-heather-700 underline">
-                  Support & Contacts
-                </Link>
-                . No question is too small.
-              </li>
-            </ul>
+        {latest && (
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-aub-950">
+              <Megaphone className="h-5 w-5 text-rose-500" /> Latest announcement
+            </h2>
+            <Card className="p-5">
+              <p className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold">{latest.title}</span>
+                <span className="text-xs text-heather-600">Teaching Assistant (TA) · {dayMonth(latest.at)}</span>
+              </p>
+              {latest.body && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-aub-900">{latest.body}</p>}
+              {announcements.length > 1 && (
+                <details className="mt-3 border-t border-heather-100 pt-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-heather-700">Earlier announcements ({announcements.length - 1})</summary>
+                  <ul className="mt-3 space-y-3">
+                    {announcements.slice(1).map((a) => (
+                      <li key={a.id}>
+                        <p className="text-sm font-semibold">
+                          {a.title} <span className="font-normal text-heather-600">· {dayMonth(a.at)}</span>
+                        </p>
+                        {a.body && <p className="mt-0.5 whitespace-pre-line text-sm text-aub-900">{a.body}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </Card>
+          </section>
+        )}
+
+        {edits?.video && videoEmbed(edits.video.link) && (
+          <section>
+            <h2 className="mb-3 text-lg font-semibold text-aub-950">{edits.video.title || "Welcome to the course"}</h2>
+            <div className="overflow-hidden rounded-2xl ring-1 ring-heather-100">
+              <VideoFrame link={edits.video.link} title={edits.video.title || "Welcome to the course"} />
+            </div>
+          </section>
+        )}
+
+        {/* Course information: a simple table, like a printed course sheet */}
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-aub-950">Course information</h2>
+          <Card className="overflow-hidden">
+            <dl className="divide-y divide-heather-100 text-[15px]">
+              {[
+                ["Programme", "MEL · Master of Arts (M.A.) in Educational Leadership"],
+                [
+                  "Term",
+                  `${course.termLabel}${course.starts && sessions.length > 0 ? ` · ${dayMonth(course.starts)} – ${shortDate(weekRange(course, 6).to)}` : ""}`,
+                ],
+                ...(outline
+                  ? [
+                      [
+                        "Credits",
+                        outline.credits.kbu ? `${outline.credits.kbu} KBU credits (about ${outline.credits.ugc} UGC credits)` : "Optional, no credits",
+                      ],
+                      ["Meets", outline.meets],
+                    ]
+                  : []),
+                ["Teaching team", teachers.map((m) => (m.name ? `${m.role}: ${m.name}` : m.role)).join(" · ")],
+              ].map(([k, v]) => (
+                <div key={k} className="grid gap-1 px-5 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                  <dt className="font-semibold text-heather-700">{k}</dt>
+                  <dd className="text-aub-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </Card>
-          <Card className="p-5">
-            <SectionTitle icon={<Accessibility className="h-4 w-4 text-rose-500" />}>Accessibility</SectionTitle>
-            <p className="text-sm text-aub-900">
-              KBU wants every student to take full part. If something in this course is hard to reach (a reading, a video, a session time), tell us and
-              we will find a way.
-            </p>
-            <Link href={`/courses/${data.onboardingId}/access-barrier`} className="mt-3 inline-block text-sm font-semibold text-heather-700 underline">
-              Report an Access Barrier
+          {outline ? (
+            <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-aub-900">{outline.description}</p>
+          ) : (
+            <p className="mt-5 text-sm text-heather-700">The course description appears here once the faculty adds the outline.</p>
+          )}
+          {outline && (
+            <Link href={`${base}/syllabus`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-rose-700 hover:underline">
+              <FileText className="h-4 w-4" /> Read the full syllabus
             </Link>
-          </Card>
-        </div>
+          )}
+        </section>
+
+        {/* Help, kept to one calm line */}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-heather-100 pt-5 text-sm text-heather-700">
+          <LifeBuoy className="h-4 w-4 text-heather-500" /> Need help? Ask your TA first.
+          <Link href={`/courses/${data.onboardingId}/support`} className="font-semibold underline">
+            Support & Contacts
+          </Link>
+          ·
+          <Link href={`/courses/${data.onboardingId}/access-barrier`} className="font-semibold underline">
+            Report an Access Barrier
+          </Link>
+        </p>
       </div>
     </CourseShell>
   );
