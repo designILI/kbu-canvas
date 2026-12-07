@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "to-confirm": "node scripts/to-confirm-doc.mjs"
   },
   "dependencies": {
     "@fontsource-variable/josefin-sans": "^5.3.1",

@@ -1,26 +1,28 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CalendarDays, ClipboardList, MessageSquareText, GraduationCap } from "lucide-react";
-import { OnboardingProgress } from "@/components/Progress";
 import CourseCard from "@/components/CourseCard";
 import ComingUp from "@/components/ComingUp";
 import MountainBand from "@/components/MountainBand";
 import TaskList from "@/components/TaskList";
-import { Card, SampleTag, SectionTitle } from "@/components/ui";
-import { SAMPLE_TODAY, courses, events, myTasks, orientation, programme, student, terms } from "@/lib/mock/data";
-import { daysUntil, greeting, shortDate } from "@/lib/format";
+import { OnboardingProgress } from "@/components/Progress";
+import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
+import { SAMPLE_TODAY, programme } from "@/lib/mock/data";
+import { current } from "@/lib/currentStudent";
+import { daysUntil, greeting } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function Dashboard() {
+export default async function Dashboard() {
   const today = SAMPLE_TODAY;
-  const all = myTasks();
-  const onboarding = all; // every onboarding-season task, as on Your Checklist
-  const firstTerm = terms.find((t) => !t.optional)!;
-  const daysToOrientation = daysUntil(orientation.starts, today);
-  const current = courses.filter((c) => c.status === "current");
+  const { student, courses, tasks, events, highlight, onboardingId } = await current();
+  const onboardingCourse = courses.find((c) => c.id === onboardingId);
+  const onboardingTasks = tasks.filter((t) => t.season === "onboarding");
+  const checklistPath = `/courses/${onboardingId}/checklist`;
+  const currentCourses = courses.filter((c) => c.status === "current");
   const upcoming = courses.filter((c) => c.status === "upcoming");
-  const tasksOf = (courseId: string) => all.filter((t) => t.courseId === courseId);
+  const past = courses.filter((c) => c.status === "past");
+  const tasksOf = (courseId: string) => tasks.filter((t) => t.courseId === courseId);
   const upcomingEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 4);
 
   return (
@@ -39,50 +41,53 @@ export default function Dashboard() {
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <span className="rounded-lg bg-white/10 px-3 py-2 text-sm">
-                <span className="font-display text-2xl font-semibold text-rose-200">{daysToOrientation}</span> days until Orientation ·{" "}
-                {shortDate(orientation.starts)}
+                <span className="font-display text-2xl font-semibold text-rose-200">{highlight.value}</span> {highlight.label}
               </span>
-              <span className="text-sm text-heather-200">
-                {firstTerm.label.split(" · ")[1]} begins {shortDate(firstTerm.starts)}
-              </span>
+              <span className="text-sm text-heather-200">{highlight.sub}</span>
+              {highlight.confirm && <ToConfirmFlag id={highlight.confirm} tone="dark" />}
             </div>
           </div>
         </section>
 
-        {/* Onboarding progress */}
-        <OnboardingProgress tasks={onboarding} today={today} href="/courses/mel-onboarding" />
+        {onboardingCourse?.status === "current" && <OnboardingProgress tasks={onboardingTasks} today={today} href={`/courses/${onboardingId}`} />}
 
-        {/* Courses */}
         <section>
-          <div className="mb-3 flex items-center gap-3">
-            <h2 className="text-xl font-semibold">Open now</h2>
-            <SampleTag />
-          </div>
+          <h2 className="mb-3 text-xl font-semibold">Open now</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {current.map((c) => (
+            {currentCourses.map((c) => (
               <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
             ))}
           </div>
         </section>
 
         <section>
-          <div className="mb-1 flex items-center gap-3">
-            <h2 className="text-xl font-semibold">Coming next</h2>
-          </div>
-          <p className="mb-3 text-sm text-heather-700">Your first courses, term by term. Your reflection journal starts at Orientation and runs through the programme.</p>
+          <h2 className="mb-1 text-xl font-semibold">Coming next</h2>
+          <p className="mb-3 text-sm text-heather-700">Term by term. You can preview a course before it opens.</p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {upcoming.map((c) => (
               <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
             ))}
           </div>
         </section>
+
+        {past.length > 0 && (
+          <section>
+            <h2 className="mb-1 text-xl font-semibold">Finished</h2>
+            <p className="mb-3 text-sm text-heather-700">Your past courses stay open to read, but can no longer be changed.</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {past.map((c) => (
+                <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Right column */}
       <aside className="shrink-0 space-y-5 lg:w-80">
         <Card className="p-4">
           <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />}>To Do</SectionTitle>
-          <TaskList tasks={all} today={today} />
+          <TaskList tasks={tasks} today={today} checklistPath={checklistPath} />
         </Card>
         <Card className="p-4">
           <SectionTitle
@@ -99,7 +104,9 @@ export default function Dashboard() {
         </Card>
         <Card className="p-4">
           <SectionTitle icon={<MessageSquareText className="h-4 w-4 text-rose-500" />}>Recent Feedback</SectionTitle>
-          <p className="text-sm text-heather-600">Nothing yet. Feedback on your work will appear here.</p>
+          <p className="text-sm text-heather-600">
+            {past.length ? "Feedback on your finished courses will appear here once grades are added." : "Nothing yet. Feedback on your work will appear here."}
+          </p>
         </Card>
         <Link
           href="/soon/grades"

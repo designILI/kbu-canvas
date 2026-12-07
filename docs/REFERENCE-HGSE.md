@@ -54,7 +54,7 @@ Course Setup Checklist, Course Analytics, New Announcement, and links hidden fro
 - **Course Home**: title banner with course code + section; **Course Information** (school, term,
   instructors, room, meeting times, course description, which programme requirement it fulfils);
   **Watch: Course Preview Video** with transcript; **Syllabus** (download, "last updated", "subject
-  to change"); **Your Teaching Team**: Faculty and **Teaching Fellows**, each with email and a
+  to change"); **Your Teaching Team**: Faculty and **Teaching Fellows** (KBU: Teaching Assistants), each with email and a
   "Book office hours" link; **Urgent Support Needs** (tech, student support, course coordinator);
   **Accessibility** statement.
 - **Modules**: first "Course Overview" (Homepage, Meet Your Teaching Team), then "School Resources"
@@ -75,9 +75,9 @@ Course Setup Checklist, Course Analytics, New Announcement, and links hidden fro
 - Onboarding = a programme course ("MEL Onboarding 2027") with the same four parts:
   Checklist (three views), Onboarding toolkit, Get to Know KBU, Support & Contacts.
 - Tasks can be **for everyone or for a group** (e.g. residential / online / international).
-- Words are KBU's: "Teaching Fellow", "Programme", MEL course codes.
+- Words are KBU's: "Teaching Assistant (TA)", "Programme", MEL course codes.
 - Accessibility settings from the start (high contrast, dyslexia-friendly font).
 - Course pages follow the same order: Course Information, preview video, Syllabus, Teaching Team
   (faculty + TFs with office hours), Urgent Support, Accessibility; then Modules = one per session
   with Pre-class / Class / Post-class.
-- A teaching-team view (faculty / TF) is noted for later; first we build the student view.
+- A teaching-team view (faculty / TA) is noted for later; first we build the student view.

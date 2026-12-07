@@ -45,4 +45,4 @@ supabase/     later: migrations + access rules
 4. Mainly laptop or phone.
 5. First screen: course page with session timeline (recommended) / Home / Onboarding.
 6. Grades: letters / percentages / HBS categories.
-7. TA, TF or CA.
+7. TA, TF or CA. → decided: TA (Teaching Assistant).

@@ -1,8 +1,9 @@
-// DATA for the prototype.
-// From KBU (MEL Calendar sheet + Orientation Plan 2026, shared 7 Dec 2026): the 2027 term dates,
-// Batch 2's first three courses and the shape of orientation (6 days, online evenings + in-person mornings).
-// Still SAMPLE (marked on screen): the student, the onboarding tasks, the exact 2027 orientation days.
-import type { CalendarEvent, Course, Programme, Student, Task, Term } from "../types";
+// DATA for the prototype, for two sample students: Batch 2 (joins in 2027) and Batch 1 (the 2026 pilot).
+// Real, from KBU (MEL Calendar sheet + Orientation Plan 2026 + kbu.edu.in): term dates, the course order
+// for each batch, Batch 1's 2026 orientation days, the shape of orientation.
+// Placeholders carry `confirm: "<id>"` and are listed in lib/toConfirm.ts (flagged "To confirm" on screen).
+import type { CalendarEvent, Course, Programme, Student, StudentData, StudentId, Task, Term } from "../types";
+import { daysUntil, shortDate } from "../format";
 
 /** The prototype pretends today is this moment (India time), so screens stay the same. */
 export const SAMPLE_TODAY = "2026-12-07T09:30:00+05:30";
@@ -16,11 +17,12 @@ export const programme: Programme = {
   weeksPerTerm: 6,
   creditsTotal: 72,
   ugcCreditsTotal: 81.6,
-  words: { term: "Term", teachingFellow: "Teaching Fellow" },
+  words: { term: "Term", teachingAssistant: "Teaching Assistant" },
 };
 
 // KBU year: optional J Term (Jan), Terms 1–6 (Feb–Nov, 6 weeks each, break weeks between), optional End Term (Dec).
 export const terms: Term[] = [
+  { id: "2026-end", label: "2026 · End Term", starts: "2026-11-30", ends: "2026-12-27", optional: true },
   { id: "2027-j", label: "2027 · J Term", starts: "2027-01-04", ends: "2027-01-31", optional: true },
   { id: "2027-t1", label: "2027 · Term 1", starts: "2027-02-08", ends: "2027-03-21" },
   { id: "2027-t2", label: "2027 · Term 2", starts: "2027-03-29", ends: "2027-05-09" },
@@ -31,114 +33,145 @@ export const terms: Term[] = [
   { id: "2027-end", label: "2027 · End Term", starts: "2027-11-29", ends: "2027-12-26", optional: true },
 ];
 
-/** When this batch's orientation starts (sample dates, following the 2026 plan). */
-export const orientation = { starts: "2027-01-27", ends: "2027-02-05" };
+export const term1 = terms.find((t) => t.id === "2027-t1")!;
 
-export const student: Student = {
-  name: "Sample Student",
-  programmeId: "mel",
-  cohort: "2027",
-  batch: "Batch 2",
-  year: 1,
-  groups: ["everyone"],
-};
+/* ------------------------------------------------------------------ */
+/* Batch 2: joins in 2027, onboarding now                              */
+/* ------------------------------------------------------------------ */
 
-export const courses: Course[] = [
+const b2Student: Student = { id: "b2", name: "Sample Student", programmeId: "mel", cohort: "2027", batch: "Batch 2", year: 1, groups: ["everyone"] };
+
+/** Batch 2 orientation (placeholder days, following the 2026 plan). */
+export const orientation2027 = { starts: "2027-01-27", ends: "2027-02-05" };
+
+const b2Courses: Course[] = [
   { id: "mel-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2027", kind: "onboarding", status: "current", termLabel: "Ongoing", palette: 0 },
-  { id: "journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "upcoming", termLabel: "Whole programme", opens: "2027-01-27", palette: 3 },
-  { id: "course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1 },
-  { id: "course-2", code: "Course 2", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 2 },
-  { id: "course-3", code: "Course 3", title: "Progressive Pedagogies", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 4 },
+  { id: "journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "upcoming", termLabel: "Whole programme", opens: orientation2027.starts, palette: 3, confirm: "portfolio" },
+  { id: "course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "course-codes" },
+  { id: "course-2", code: "Course 2", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 2, confirm: "course-codes" },
+  { id: "course-3", code: "Course 3", title: "Progressive Pedagogies", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 4, confirm: "course-codes" },
 ];
 
-export const tasks: Task[] = [
-  {
-    id: "t1", courseId: "mel-onboarding", title: "Accept your offer", hint: "Sign and return your offer letter.",
-    details: ["Sign your offer letter and send it back to the Admissions team.", "The KBU office ticks this once your signed letter arrives."],
-    due: "2026-11-20", done: true, by: "office", group: "everyone",
-  },
-  {
-    id: "t2", courseId: "mel-onboarding", title: "Activate your KBU Google account", hint: "Your KBU email and Google Drive.",
-    details: ["Follow the instructions in the welcome email to set your password.", "Sign in once to KBU email and to Google Drive.", "From now on, KBU writes only to this address, and your coursework lives in your KBU Drive."],
-    due: "2026-11-30", done: true, by: "student", group: "everyone",
-  },
-  {
-    id: "t3", courseId: "mel-onboarding", title: "Complete the pre-arrival survey", hint: "Ten minutes: your work, your goals, your schedule.",
-    details: ["Tell us about your current role, what you hope to learn, and when you can study each week.", "Your answers help the MEL team plan study groups and mentoring."],
-    due: "2026-12-05", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t4", courseId: "mel-onboarding", title: "Upload your degree certificates and marksheets", hint: "Bachelor's degree, Class 10 and Class 12, as PDF.",
-    details: ["Scan your Bachelor's degree certificate and the marksheets for Class 10 and Class 12.", "Upload each one as a clear PDF.", "The KBU office ticks this after checking them against the originals at orientation."],
-    due: "2026-12-12", done: false, by: "office", group: "everyone",
-  },
-  {
-    id: "t5", courseId: "mel-onboarding", title: "Create your ABC ID", hint: "Academic Bank of Credits, so your credits are recorded.",
-    details: ["Create your ABC ID (Academic Bank of Credits) through DigiLocker.", "Share the ID with the KBU office.", "The office ticks this once your ID is linked to KBU."],
-    due: "2026-12-15", done: false, by: "office", group: "everyone",
-  },
-  {
-    id: "t6", courseId: "mel-onboarding", title: "Send a photo for your KBU ID card", hint: "Plain background, face clearly visible.",
-    details: ["A recent photo, plain light background, face and shoulders, no sunglasses or caps.", "It is used for your ID card and on class lists your teachers see."],
-    due: "2026-12-18", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t7", courseId: "mel-onboarding", title: "Get ready for online classes", hint: "Laptop, Zoom, and a backup data connection.",
-    details: [
-      "Online classes run on Zoom: join from a laptop or desktop (not a phone), with video on and your microphone muted unless you speak.",
-      "Keep a second data connection ready (for example Airtel, Jio or Vi) in case one network goes down; if you lose internet, call in by phone.",
-      "Keep your laptop charged or plugged in. Classes are recorded, and breakout rooms are used often.",
-    ],
-    due: "2027-01-15", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t8", courseId: "mel-onboarding", title: "Sign your scholarship agreement", hint: "Only for scholarship holders.",
-    details: ["Read and sign your scholarship agreement.", "The KBU office ticks this when it receives the signed copy."],
-    due: "2026-12-22", done: false, by: "office", group: "scholarship",
-  },
-  {
-    id: "t9", courseId: "mel-onboarding", title: "Read the Student Handbook", hint: "Policies, academic integrity and support.",
-    details: ["Read the sections on academic integrity, attendance, assessment and support.", "Tick this when you have read it; bring questions to orientation."],
-    due: "2026-12-24", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t10", courseId: "journal", title: "Tell us about your school and role", hint: "For Work-Integrated Learning in your journal.",
-    details: ["Give the name of your school or organisation, your role, and the classes or teams you work with.", "Your Work-Integrated Learning is recorded in your reflection journal, so this tells the MEL team where your practice happens."],
-    due: "2027-01-10", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t11", courseId: "mel-onboarding", title: "Pay Year 1 fees (first instalment)", hint: "See the fees page or ask the Accounts office.",
-    details: ["Pay the first instalment of your Year 1 fees.", "Keep the receipt; the Accounts office ticks this when the payment is received."],
-    due: "2026-12-31", done: false, by: "office", group: "everyone",
-  },
-  {
-    id: "t12", courseId: "mel-onboarding", title: "Make your KBU folder in Google Drive", hint: "Your reflections and drafts will live here.",
-    details: ["In your KBU Google Drive, make a folder named \"MEL – your name\".", "On Orientation Day 1 you will write your first reflection journal entry as a new document in this folder."],
-    due: "2027-01-20", done: false, by: "student", group: "everyone",
-  },
-  {
-    id: "t13", courseId: "mel-onboarding", title: "Share your class times with family and colleagues", hint: "So your evenings online are protected.",
-    details: ["Online classes are in the evening (India time). Tell the people you live and work with when you will be in class.", "Plan a quiet, comfortable place to join from."],
-    due: "2027-01-25", done: false, by: "student", group: "everyone",
-  },
+const ob = (t: Omit<Task, "courseId" | "season"> & { courseId?: string }): Task => ({ courseId: "mel-onboarding", season: "onboarding", ...t });
+
+const b2Tasks: Task[] = [
+  ob({ id: "t1", title: "Accept your offer", hint: "Sign and return your offer letter.", details: ["Sign your offer letter and send it back to the Admissions team.", "The KBU office ticks this once your signed letter arrives."], due: "2026-11-20", done: true, by: "office", group: "everyone", confirm: "onboarding-tasks" }),
+  ob({ id: "t2", title: "Activate your KBU Google account", hint: "Your KBU email and Google Drive.", details: ["Follow the instructions in the welcome email to set your password.", "Sign in once to KBU email and to Google Drive.", "From now on, KBU writes only to this address, and your coursework lives in your KBU Drive."], due: "2026-11-30", done: true, by: "student", group: "everyone", confirm: "google-workspace" }),
+  ob({ id: "t3", title: "Complete the pre-arrival survey", hint: "Ten minutes: your work, your goals, your schedule.", details: ["Tell us about your current role, what you hope to learn, and when you can study each week.", "Your answers help the MEL team plan study groups and mentoring."], due: "2026-12-05", done: false, by: "student", group: "everyone", confirm: "pre-arrival-survey" }),
+  ob({ id: "t4", title: "Upload your degree certificates and marksheets", hint: "Bachelor's degree, Class 10 and Class 12, as PDF.", details: ["Scan your Bachelor's degree certificate and the marksheets for Class 10 and Class 12.", "Upload each one as a clear PDF.", "The KBU office ticks this after checking them against the originals at orientation."], due: "2026-12-12", done: false, by: "office", group: "everyone", confirm: "documents" }),
+  ob({ id: "t5", title: "Create your ABC ID", hint: "Academic Bank of Credits, so your credits are recorded.", details: ["Create your ABC ID (Academic Bank of Credits) through DigiLocker.", "Share the ID with the KBU office.", "The office ticks this once your ID is linked to KBU."], due: "2026-12-15", done: false, by: "office", group: "everyone", confirm: "abc-id" }),
+  ob({ id: "t6", title: "Send a photo for your KBU ID card", hint: "Plain background, face clearly visible.", details: ["A recent photo, plain light background, face and shoulders, no sunglasses or caps.", "It is used for your ID card and on class lists your teachers see."], due: "2026-12-18", done: false, by: "student", group: "everyone", confirm: "onboarding-tasks" }),
+  ob({ id: "t7", title: "Get ready for online classes", hint: "Laptop, Zoom, and a backup data connection.", details: ["Online classes run on Zoom: join from a laptop or desktop (not a phone), with video on and your microphone muted unless you speak.", "Keep a second data connection ready (for example Airtel, Jio or Vi) in case one network goes down; if you lose internet, call in by phone.", "Keep your laptop charged or plugged in. Classes are recorded, and breakout rooms are used often."], due: "2027-01-15", done: false, by: "student", group: "everyone" }),
+  ob({ id: "t8", title: "Sign your scholarship agreement", hint: "Only for scholarship holders.", details: ["Read and sign your scholarship agreement.", "The KBU office ticks this when it receives the signed copy."], due: "2026-12-22", done: false, by: "office", group: "scholarship", confirm: "scholarship-agreement" }),
+  ob({ id: "t9", title: "Read the Student Handbook", hint: "Policies, academic integrity and support.", details: ["Read the sections on academic integrity, attendance, assessment and support.", "Tick this when you have read it; bring questions to orientation."], due: "2026-12-24", done: false, by: "student", group: "everyone", confirm: "handbook" }),
+  ob({ id: "t10", courseId: "journal", title: "Tell us about your school and role", hint: "For Work-Integrated Learning in your journal.", details: ["Give the name of your school or organisation, your role, and the classes or teams you work with.", "Your Work-Integrated Learning is recorded in your reflection journal, so this tells the MEL team where your practice happens."], due: "2027-01-10", done: false, by: "student", group: "everyone", confirm: "portfolio" }),
+  ob({ id: "t11", title: "Pay Year 1 fees (first instalment)", hint: "See Fees & scholarships in the Onboarding toolkit.", details: ["Pay the first instalment of your Year 1 fees.", "Keep the receipt; the Accounts office ticks this when the payment is received."], due: "2026-12-31", done: false, by: "office", group: "everyone", confirm: "fees-schedule" }),
+  ob({ id: "t12", title: "Make your KBU folder in Google Drive", hint: "Your reflections and drafts will live here.", details: ["In your KBU Google Drive, make a folder named \"MEL – your name\".", "On Orientation Day 1 you will write your first reflection journal entry as a new document in this folder."], due: "2027-01-20", done: false, by: "student", group: "everyone", confirm: "google-workspace" }),
+  ob({ id: "t13", title: "Share your class times with family and colleagues", hint: "So your evenings online are protected.", details: ["Online classes are in the evening (India time). Tell the people you live and work with when you will be in class.", "Plan a quiet, comfortable place to join from."], due: "2027-01-25", done: false, by: "student", group: "everyone" }),
 ];
 
-// Orientation follows the 2026 plan (6 days); the 2027 days and times here are SAMPLE.
-export const events: CalendarEvent[] = [
-  { id: "o1", courseId: "mel-onboarding", title: "Orientation Day 1: Welcome · Who are you as a teacher?", when: "2027-01-27T18:00:00+05:30", where: "Online (Zoom) · 90 min" },
-  { id: "o2", courseId: "mel-onboarding", title: "Orientation Day 2: Introduction to MEL · What do you hope to learn?", when: "2027-01-28T18:00:00+05:30", where: "Online (Zoom) · 90 min" },
-  { id: "o3", courseId: "mel-onboarding", title: "Orientation Day 3: Expectations, strengths and moving forward", when: "2027-01-29T10:30:00+05:30", where: "In person at KBU · 2 hours" },
-  { id: "o4", courseId: "mel-onboarding", title: "Orientation Day 4: Read and discuss an article · Portfolios", when: "2027-02-02T18:00:00+05:30", where: "Online (Zoom) · 90 min" },
-  { id: "o5", courseId: "mel-onboarding", title: "Orientation Day 5: How to succeed · Reading, writing, AI", when: "2027-02-04T18:00:00+05:30", where: "Online (Zoom) · 90 min" },
-  { id: "o6", courseId: "mel-onboarding", title: "Orientation Day 6: Building a cohort · Work/life balance", when: "2027-02-05T10:30:00+05:30", where: "In person at KBU · 2 hours" },
+const online = "Online (Zoom) · 90 min";
+const inPerson = "In person at KBU · 2 hours";
+
+const b2Events: CalendarEvent[] = [
+  { id: "o1", courseId: "mel-onboarding", title: "Orientation Day 1: Welcome · Who are you as a teacher?", when: "2027-01-27T18:00:00+05:30", where: online, confirm: "orientation-2027" },
+  { id: "o2", courseId: "mel-onboarding", title: "Orientation Day 2: Introduction to MEL · What do you hope to learn?", when: "2027-01-28T18:00:00+05:30", where: online, confirm: "orientation-2027" },
+  { id: "o3", courseId: "mel-onboarding", title: "Orientation Day 3: Expectations, strengths and moving forward", when: "2027-01-29T10:30:00+05:30", where: inPerson, confirm: "orientation-2027" },
+  { id: "o4", courseId: "mel-onboarding", title: "Orientation Day 4: Read and discuss an article · Portfolios", when: "2027-02-02T18:00:00+05:30", where: online, confirm: "orientation-2027" },
+  { id: "o5", courseId: "mel-onboarding", title: "Orientation Day 5: How to succeed · Reading, writing, AI", when: "2027-02-04T18:00:00+05:30", where: online, confirm: "orientation-2027" },
+  { id: "o6", courseId: "mel-onboarding", title: "Orientation Day 6: Building a cohort · Work/life balance", when: "2027-02-05T10:30:00+05:30", where: inPerson, confirm: "orientation-2027" },
   { id: "e1", courseId: "course-1", title: "Term 1 begins · Course 1 starts", when: "2027-02-08T18:00:00+05:30", where: "Context of Education" },
 ];
 
-export function courseById(id: string): Course | undefined {
-  return courses.find((c) => c.id === id);
+/* ------------------------------------------------------------------ */
+/* Batch 1: the 2026 pilot, in End Term now, Year 1 courses finished   */
+/* ------------------------------------------------------------------ */
+
+const b1Student: Student = { id: "b1", name: "Sample Student", programmeId: "mel", cohort: "2026", batch: "Batch 1", year: 1, groups: ["everyone"] };
+
+const b1Courses: Course[] = [
+  { id: "b1-endterm", code: "End Term", title: "End Term: Reading & Reflection", kind: "resource", status: "current", termLabel: "2026 · End Term (optional)", palette: 5, confirm: "batch1-endterm" },
+  { id: "b1-journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "current", termLabel: "Whole programme", palette: 3, confirm: "portfolio" },
+  { id: "b1-jterm", code: "J Term", title: "J Term: Reading, Reflection & Portfolio", kind: "resource", status: "upcoming", termLabel: "2027 · J Term (optional)", opens: "2027-01-04", palette: 2, confirm: "batch1-endterm" },
+  { id: "b1-course-6", code: "Course 6", title: "Online Leadership Course", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "batch1-course6" },
+  { id: "b1-course-7", code: "Course 7", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 4, confirm: "course-codes" },
+  { id: "b1-course-5", code: "Course 5", title: "Year End Reflections & Portfolio", kind: "credit", status: "past", termLabel: "2026 · Term 6", palette: 0, confirm: "course-codes" },
+  { id: "b1-course-4", code: "Course 4", title: "Integrated Learning", kind: "credit", status: "past", termLabel: "2026 · Term 6", palette: 5, confirm: "course-codes" },
+  { id: "b1-course-3", code: "Course 3", title: "How Children Learn", kind: "credit", status: "past", termLabel: "2026 · Term 5", palette: 2, confirm: "course-codes" },
+  { id: "b1-course-2", code: "Course 2", title: "Progressive Pedagogies", kind: "credit", status: "past", termLabel: "2026 · Term 4", palette: 4, confirm: "course-codes" },
+  { id: "b1-course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "past", termLabel: "2026 · Term 3", palette: 1, confirm: "course-codes" },
+  { id: "b1-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2026", kind: "onboarding", status: "past", termLabel: "Apr – May 2026", palette: 0 },
+];
+
+// Batch 1 finished onboarding in April 2026: the same checklist, all done.
+const b1Onboarding: Task[] = b2Tasks
+  .filter((t) => t.season === "onboarding")
+  .map((t, i) => ({ ...t, id: `b1-${t.id}`, courseId: t.courseId === "journal" ? "b1-journal" : "b1-onboarding", due: `2026-04-${String(6 + i).padStart(2, "0")}`, done: true }));
+
+const b1Tasks: Task[] = [
+  ...b1Onboarding,
+  { id: "b1-e1", courseId: "b1-journal", season: "course", title: "Submit your Year 1 portfolio", hint: "Your journal entries and reflections from Courses 1–5.", details: ["Put your Year 1 journal entries and the reflections from each course into your portfolio folder.", "The MEL team ticks this when they have received it."], due: "2026-11-29", done: true, by: "office", group: "everyone", confirm: "portfolio" },
+  { id: "b1-e2", courseId: "b1-endterm", season: "course", title: "Choose your End Term reading", hint: "Pick one or two readings from the list.", details: ["End Term is optional. If you take part, choose one or two readings from the End Term list.", "Tell your TA which ones you chose."], due: "2026-12-10", done: false, by: "student", group: "everyone", confirm: "batch1-endterm" },
+  { id: "b1-e3", courseId: "b1-endterm", season: "course", title: "Write your End Term reflection", hint: "One page in your journal on what Year 1 changed in your practice.", details: ["Write one page in your reflection journal: what has Year 1 changed in how you teach or lead?", "Bring it to the portfolio conversation."], due: "2026-12-20", done: false, by: "student", group: "everyone", confirm: "batch1-endterm" },
+  { id: "b1-e4", courseId: "b1-jterm", season: "course", title: "Tell us if you will join J Term", hint: "Optional, 4 to 31 January.", details: ["J Term is optional. Let the MEL team know if you will join, so they can plan groups."], due: "2026-12-18", done: false, by: "student", group: "everyone", confirm: "batch1-endterm" },
+];
+
+// Batch 1's 2026 orientation days are real (MEL Orientation Plan 2026).
+const b1Events: CalendarEvent[] = [
+  { id: "b1-o1", courseId: "b1-onboarding", title: "Orientation Day 1: Welcome · Who are you as a teacher?", when: "2026-04-28T18:00:00+05:30", where: online },
+  { id: "b1-o2", courseId: "b1-onboarding", title: "Orientation Day 2: Introduction to MEL · What do you hope to learn?", when: "2026-04-30T18:00:00+05:30", where: online },
+  { id: "b1-o3", courseId: "b1-onboarding", title: "Orientation Day 3: Expectations, strengths and moving forward", when: "2026-05-01T10:30:00+05:30", where: inPerson },
+  { id: "b1-o4", courseId: "b1-onboarding", title: "Orientation Day 4: Read and discuss an article · Portfolios", when: "2026-05-05T18:00:00+05:30", where: online },
+  { id: "b1-o5", courseId: "b1-onboarding", title: "Orientation Day 5: How to succeed · Reading, writing, AI", when: "2026-05-07T18:00:00+05:30", where: online },
+  { id: "b1-o6", courseId: "b1-onboarding", title: "Orientation Day 6: Building a cohort · Work/life balance", when: "2026-05-08T10:30:00+05:30", where: inPerson },
+  { id: "b1-x1", courseId: "b1-endterm", title: "End Term reading circle", when: "2026-12-10T18:00:00+05:30", where: online, confirm: "batch1-endterm" },
+  { id: "b1-x2", courseId: "b1-journal", title: "Portfolio conversations", when: "2026-12-17T18:00:00+05:30", where: online, confirm: "batch1-endterm" },
+  { id: "b1-x3", courseId: "b1-jterm", title: "J Term begins (optional)", when: "2027-01-04T18:00:00+05:30", where: "Reading, reflection & portfolio" },
+  { id: "b1-x4", courseId: "b1-course-6", title: "Term 1 begins · Course 6 starts", when: "2027-02-08T18:00:00+05:30", where: "Online Leadership Course", confirm: "batch1-course6" },
+];
+
+/* ------------------------------------------------------------------ */
+
+const endTerm = terms.find((t) => t.id === "2026-end")!;
+
+const DATA: Record<StudentId, StudentData> = {
+  b2: {
+    student: b2Student,
+    courses: b2Courses,
+    tasks: b2Tasks,
+    events: b2Events,
+    onboardingId: "mel-onboarding",
+    highlight: {
+      value: String(daysUntil(orientation2027.starts, SAMPLE_TODAY)),
+      label: `days until Orientation · ${shortDate(orientation2027.starts)}`,
+      sub: `Term 1 begins ${shortDate(term1.starts)}`,
+      confirm: "orientation-2027",
+    },
+  },
+  b1: {
+    student: b1Student,
+    courses: b1Courses,
+    tasks: b1Tasks,
+    events: b1Events,
+    onboardingId: "b1-onboarding",
+    highlight: {
+      value: "Now",
+      label: `End Term (optional) · until ${shortDate(endTerm.ends)}`,
+      sub: `5 courses finished · J Term begins ${shortDate("2027-01-04")}`,
+    },
+  },
+};
+
+export const STUDENT_IDS: StudentId[] = ["b2", "b1"];
+
+export function dataFor(id: StudentId): StudentData {
+  const d = DATA[id];
+  // Only the tasks for this student's groups (e.g. scholarship tasks only for scholarship holders).
+  const tasks = d.tasks.filter((t) => t.group === "everyone" || d.student.groups.includes(t.group)).sort((a, b) => a.due.localeCompare(b.due));
+  return { ...d, tasks };
 }
 
-/** Tasks that apply to this student (everyone + their groups). */
-export function myTasks(s: Student = student): Task[] {
-  return tasks.filter((t) => t.group === "everyone" || s.groups.includes(t.group)).sort((a, b) => a.due.localeCompare(b.due));
+/** Any course, whichever student it belongs to (for labels in shared lists). */
+export function courseById(id: string): Course | undefined {
+  return [...b2Courses, ...b1Courses].find((c) => c.id === id);
 }

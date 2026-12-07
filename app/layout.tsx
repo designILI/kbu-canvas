@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PrototypeBar />
           <main>{children}</main>
           <footer className="border-t border-heather-100 px-6 py-5 text-xs text-heather-600 lg:px-8">
-            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim
+            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Canvas prototype
           </footer>
         </div>
       </body>

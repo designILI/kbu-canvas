@@ -6,7 +6,7 @@
 - **Built for any programme:** the programme name, terms, grading and words are settings, not code.
   Adding a new KBU programme later should not need a rebuild.
 - **Devices:** laptop first; tablet and phone must also work (responsive). Phone polish later.
-- **Teaching assistants:** called **Teaching Fellow (TF)**.
+- **Teaching assistants:** called **Teaching Assistant (TA)** (changed 7 Dec 2026 from Teaching Fellow).
 - **Look:** KBU's own brand (colours below), with Harvard-style clarity. Reference site to come from the owner.
 
 ## Brand colours (sampled from the logo)
@@ -36,3 +36,12 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - Use KBU's real term structure: optional J Term (Jan), Terms 1–6 (Feb–Nov), optional End Term (Dec).
 - Cohorts are called **Batches** (Batch 1 = 2026 pilot, Batch 2 = 2027 intake).
 - No people's names in the app until confirmed.
+
+## 7 Dec 2026 (Step 4)
+- **TA = Teaching Assistant** on every screen (replaces Teaching Fellow; KBU's calendar also says TA).
+- **Two sample students** in the prototype, switched from the bar at the top:
+  Batch 2 (joining 2027, onboarding now) and Batch 1 (2026 intake, in End Term, five courses finished).
+  Finished courses stay readable but cannot be changed.
+- **Missing KBU information:** use a placeholder, mark it **TO CONFIRM** on screen, and list it in one place
+  (`lib/toConfirm.ts` → page `/to-confirm` and `docs/TO-CONFIRM.md`, rebuilt with `npm run to-confirm`).
+  Each item says what is assumed and who at KBU can confirm it. Replace and remove the flag once confirmed.

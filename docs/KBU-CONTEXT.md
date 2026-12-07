@@ -40,7 +40,7 @@ Sources: https://kbu.edu.in/ , /about , /programs , /admissions , /governance , 
   (DD MMM YYYY dates, IST, ₹, +91 mobile), UGC credit equivalents shown next to KBU credits.
 - The calendar is **terms of 6 weeks** (6 a year), not semesters; courses belong to a term.
 - WIL, the action research thesis and the two strands need their own places (later steps).
-- "Teaching Fellow" also names a scholarship on the site; on screens TF means teaching staff.
+- "Teaching Fellowship Scholarship" is a scholarship on the site; teaching staff are called Teaching Assistants (TA).
 
 ## KBU academic calendar (from "MEL_Calendar.xlsx", shared 7 Dec 2026)
 - The KBU year runs **January to December**: an optional **J Term** (January, 4 weeks), then
@@ -58,7 +58,7 @@ Sources: https://kbu.edu.in/ , /about , /programs , /admissions , /governance , 
   Course 2 School Leadership (Term 2) → Course 3 Progressive Pedagogies (Term 3) → (later terms not yet set).
 - The sheet also lists Indian holidays (Dussehra, Diwali), US holidays and daylight-saving changes
   (some faculty teach from the USA), and visiting resource people. The sheet calls the course assistant "TA";
-  on screens we say Teaching Fellow (owner's choice).
+  on screens we also say Teaching Assistant (TA) (owner's choice, 7 Dec 2026).
 - Lecturer names appear in the sheet; they are **not** used in the app yet (to confirm with the owner).
 
 ## Orientation (from "MEL Orientation Plan 2026", shared 7 Dec 2026)

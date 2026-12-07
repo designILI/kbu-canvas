@@ -8,7 +8,19 @@ import { daysUntil, dueLabel } from "@/lib/format";
 import { useTasks } from "@/lib/ticks";
 
 /** To Do list: tasks not yet done, overdue first, then by due date. */
-export default function TaskList({ tasks, today, limit = 5, showCourse = true }: { tasks: Task[]; today: string; limit?: number; showCourse?: boolean }) {
+export default function TaskList({
+  tasks,
+  today,
+  checklistPath,
+  limit = 5,
+  showCourse = true,
+}: {
+  tasks: Task[];
+  today: string;
+  checklistPath: string;
+  limit?: number;
+  showCourse?: boolean;
+}) {
   const open = useTasks(tasks)
     .filter((t) => !t.isDone)
     .sort((a, b) => a.due.localeCompare(b.due));
@@ -22,7 +34,7 @@ export default function TaskList({ tasks, today, limit = 5, showCourse = true }:
           const course = courseById(t.courseId);
           return (
             <li key={t.id}>
-              <Link href={`/courses/mel-onboarding/checklist#task-${t.id}`} className="group flex gap-3 rounded-lg px-2 py-2 hover:bg-heather-50">
+              <Link href={t.season === "onboarding" ? `${checklistPath}#task-${t.id}` : `/courses/${t.courseId}`} className="group flex gap-3 rounded-lg px-2 py-2 hover:bg-heather-50">
                 <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${overdue ? "bg-due-50 text-due-600" : "bg-rose-50 text-rose-700"}`}>
                   {overdue ? <CircleAlert className="h-4 w-4" /> : <ClipboardCheck className="h-4 w-4" />}
                 </span>
@@ -37,7 +49,7 @@ export default function TaskList({ tasks, today, limit = 5, showCourse = true }:
         })}
       </ul>
       {open.length > shown.length && (
-        <Link href="/courses/mel-onboarding/checklist" className="mt-2 block px-2 text-sm font-semibold text-heather-700 hover:underline">
+        <Link href={checklistPath} className="mt-2 block px-2 text-sm font-semibold text-heather-700 hover:underline">
           {open.length - shown.length} more
         </Link>
       )}

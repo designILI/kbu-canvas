@@ -1,7 +1,7 @@
 # Step log
 
 ## Step 1: Discovery, programme shape and architecture blueprint (done)
-- Decisions recorded in `docs/DECISIONS.md` (KBU, MEL first, any programme, laptop first, TF, brand colours).
+- Decisions recorded in `docs/DECISIONS.md` (KBU, MEL first, any programme, laptop first, TF (now TA), brand colours).
 - HGSE Canvas walkthrough studied (6 recordings): `docs/REFERENCE-HGSE.md`.
 - KBU website read: `docs/KBU-CONTEXT.md` (MEL = M.A. in Educational Leadership, 6-week terms, WIL, strands). No pronouns.
 - Started fresh in its own private repository, separate from any other project.
@@ -46,3 +46,14 @@
 - Owner deployed the repository on Vercel: **https://kbu-canvas.vercel.app**. No settings or keys needed.
   Every push to `main` updates it. Checked: every page loads on laptop and phone sizes, no browser errors,
   ticking a task updates the Checklist, Onboarding Home and Dashboard.
+
+## Step 4: Onboarding toolkit, Batch 1 student, placeholders to confirm (done)
+- **Onboarding** page (`/courses/mel-onboarding/onboarding`, `components/OnboardingToolkit.tsx`): eight topics as tabs
+  (Orientation · Online classes · Journal & portfolio · KBU Google account · Documents & ABC ID · Fees & scholarships ·
+  Your KBU year · Getting to KBU), each with its checklist tasks and Previous/Next. Fees and address are from kbu.edu.in.
+- **Two sample students** (bar at the top, kept in a cookie): Batch 2 (onboarding now) and Batch 1 (in End Term,
+  5 courses finished and read-only, J Term and Courses 6–7 coming next, onboarding complete with the real 2026 orientation days).
+  A course that isn't the student's own gives "not found".
+- **TA** (Teaching Assistant) replaces Teaching Fellow everywhere.
+- **TO CONFIRM flags:** every placeholder for missing KBU information carries a flag linking to `/to-confirm`
+  (16 items, also in `docs/TO-CONFIRM.md`); the top bar shows how many are left.

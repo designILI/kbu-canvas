@@ -7,6 +7,7 @@ import type { Task } from "@/lib/types";
 import { setTick, useTasks } from "@/lib/ticks";
 import { courseById } from "@/lib/mock/data";
 import { dayMonth, daysUntil, dueLabel, shortDate } from "@/lib/format";
+import { ToConfirmFlag } from "./ui";
 
 type Row = Task & { isDone: boolean };
 type View = "by-time" | "deadlines" | "details";
@@ -216,6 +217,7 @@ function TaskRow({ row, today }: { row: Row; today: string }) {
           <WhoTicks row={row} />
           {course && course.kind !== "onboarding" && <span className="text-xs font-semibold text-heather-600">{course.code}</span>}
           {row.group !== "everyone" && <span className="text-xs font-semibold text-heather-600">For {GROUP_NAMES[row.group].toLowerCase()}</span>}
+          {row.confirm && <ToConfirmFlag id={row.confirm} />}
         </div>
       </div>
       <a href={`#task-${row.id}`} className="shrink-0 self-center rounded-md px-2 py-1 text-sm font-semibold text-heather-700 hover:bg-heather-50 hover:text-aub-950">
@@ -304,6 +306,7 @@ function Details({ rows, today, focus }: { rows: Row[]; today: string; focus?: s
                   <span className="text-xs text-heather-600">Deadline {shortDate(r.due)}</span>
                   <span className="text-xs text-heather-600">For {GROUP_NAMES[r.group].toLowerCase()}</span>
                   {course && course.kind !== "onboarding" && <span className="text-xs font-semibold text-heather-600">{course.code}</span>}
+                  {r.confirm && <ToConfirmFlag id={r.confirm} />}
                 </div>
               </div>
             </div>
