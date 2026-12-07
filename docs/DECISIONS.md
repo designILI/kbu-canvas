@@ -98,3 +98,8 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
   default, with a tick-box to leave them out. Students read messages in their Inbox; email copies once a sender is set up.
 - **Videos**: uploaded to a cloud video service and linked; links from Panopto (Harvard's choice), YouTube, Vimeo and
   Google Drive play inside the page. Which service KBU uses is to confirm (`video-platform`).
+
+## 7 Dec 2026 (videos, calendar, Get to Know KBU)
+- **Videos: start with YouTube, uploaded as Unlisted** (only people with the link can watch). Panopto can come later
+  if KBU takes a licence; those links already play.
+- Build the Calendar and the Get to Know KBU page next; then set up Supabase (owner's steps in `docs/SETUP.md`).

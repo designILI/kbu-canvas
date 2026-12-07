@@ -109,7 +109,7 @@ export default async function Dashboard() {
           <SectionTitle
             icon={<CalendarDays className="h-4 w-4 text-rose-500" />}
             action={
-              <Link href="/soon/calendar" className="text-xs font-semibold text-heather-700 hover:underline">
+              <Link href="/calendar" className="text-xs font-semibold text-heather-700 hover:underline">
                 View calendar
               </Link>
             }

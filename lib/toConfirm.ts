@@ -205,8 +205,8 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "video-platform",
     topic: "Where course videos live",
-    placeholder: "Instructors and TAs upload videos to a video service and paste the link: Panopto, YouTube (Unlisted), Vimeo or Google Drive all play inside KBU Canvas.",
-    ask: "Which service KBU will use for course videos (Panopto needs a university licence; YouTube Unlisted and Google Drive are free), and who manages the account.",
+    placeholder: "Decided (7 Dec 2026): start with YouTube, uploaded as Unlisted, and paste the link. Panopto, Vimeo and Google Drive links also play, if KBU changes later.",
+    ask: "Which YouTube account (a KBU channel) holds course videos, and who manages it.",
     where: "lib/video.ts",
   },
   {
@@ -215,6 +215,13 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     placeholder: "Messages to students reach their KBU Canvas Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.",
     ask: "The KBU address messages should come from (e.g. canvas@mel.kbu.edu), and who can add the email-sending records to KBU's domain.",
     where: "app/messageActions.ts, docs/SETUP.md Part 6",
+  },
+  {
+    id: "get-to-know",
+    topic: "Get to Know KBU: people, offices and campus",
+    placeholder: "The page uses kbu.edu.in: values, MEL, governing bodies, the address. No photos, no names of university leaders or office staff, and no office hours yet.",
+    ask: "Campus photos (with permission), the Vice Chancellor's and programme office's names and contacts, and anything KBU wants new students to know first.",
+    where: "components/GetToKnowKbu.tsx",
   },
   {
     id: "student-data",

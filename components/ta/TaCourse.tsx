@@ -1014,12 +1014,12 @@ function WelcomeVideo({ course, onSaved }: { course: Course; onSaved: (m?: strin
         <Video className="h-4 w-4 text-rose-500" /> Welcome video
       </h2>
       <p className="mt-1 text-sm text-heather-700">
-        Upload the video to Panopto, YouTube (as Unlisted), Vimeo or Google Drive, then paste its share link here. It plays on the course Home. Video links in
-        a session&apos;s readings play the same way.
+        Upload the video to KBU&apos;s YouTube channel as <strong>Unlisted</strong> (only people with the link can see it), then paste its link here. It plays on the
+        course Home. Video links in a session&apos;s readings play the same way. (Panopto, Vimeo and Google Drive links work too.)
       </p>
       <div className="mt-3 grid gap-3 md:grid-cols-[1fr_16rem]">
         <Field label="Video link">
-          <input className={inputCls} type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…panopto.com/… or https://youtu.be/…" />
+          <input className={inputCls} type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/…" />
         </Field>
         <Field label="Title">
           <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Welcome to the course" />

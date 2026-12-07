@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/soon/account", label: "Account", icon: CircleUserRound },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/soon/courses", label: "Courses", icon: BookOpen, match: "/courses" },
-  { href: "/soon/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/soon/help", label: "Help", icon: CircleHelp },
 ];

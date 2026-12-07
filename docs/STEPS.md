@@ -151,3 +151,12 @@
 - `lib/video.ts` (`npm run test:video`) turns Panopto / YouTube / Vimeo / Google Drive links into players:
   `components/VideoPlayer.tsx`. Welcome video on the course Home (TA Overview → Welcome video); video links in
   readings get a **Watch** button that plays over the page.
+
+## Step 11: Calendar, Get to Know KBU, YouTube Unlisted (done)
+- `/calendar` (`components/Calendar.tsx`, rail link and the dashboard's "View calendar"): month grid on wider screens,
+  a day-by-day list on phones, "Coming up", a filter per course, and **Add to my calendar** (a .ics file for Google,
+  Outlook or Apple). Sessions and due dates include the TA's edits; the Teaching view shows the courses taught.
+- Onboarding → **Get to Know KBU** (`components/GetToKnowKbu.tsx`): the university, its values, MEL in numbers, how you
+  learn, the 2027 year, who is who in KBU Canvas, this year's instructors, how KBU is run, the campus with directions.
+  Photos and the names of university leaders and offices are to confirm (`get-to-know`).
+- Videos: YouTube, uploaded as Unlisted, is the default (the Welcome video hint says so). Other links still play.

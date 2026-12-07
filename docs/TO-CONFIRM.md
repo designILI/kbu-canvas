@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-30 items.
+31 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -141,14 +141,19 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** app/login, supabase/migrations/0003_roles.sql (add_person)
 
 ## Where course videos live (`video-platform`)
-- **Now shows:** Instructors and TAs upload videos to a video service and paste the link: Panopto, YouTube (Unlisted), Vimeo or Google Drive all play inside KBU Canvas.
-- **Need from KBU:** Which service KBU will use for course videos (Panopto needs a university licence; YouTube Unlisted and Google Drive are free), and who manages the account.
+- **Now shows:** Decided (7 Dec 2026): start with YouTube, uploaded as Unlisted, and paste the link. Panopto, Vimeo and Google Drive links also play, if KBU changes later.
+- **Need from KBU:** Which YouTube account (a KBU channel) holds course videos, and who manages it.
 - **Change in:** lib/video.ts
 
 ## Emails from KBU Canvas (`email-sender`)
 - **Now shows:** Messages to students reach their KBU Canvas Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.
 - **Need from KBU:** The KBU address messages should come from (e.g. canvas@mel.kbu.edu), and who can add the email-sending records to KBU's domain.
 - **Change in:** app/messageActions.ts, docs/SETUP.md Part 6
+
+## Get to Know KBU: people, offices and campus (`get-to-know`)
+- **Now shows:** The page uses kbu.edu.in: values, MEL, governing bodies, the address. No photos, no names of university leaders or office staff, and no office hours yet.
+- **Need from KBU:** Campus photos (with permission), the Vice Chancellor's and programme office's names and contacts, and anything KBU wants new students to know first.
+- **Change in:** components/GetToKnowKbu.tsx
 
 ## Student data: where it is kept and for how long (`student-data`)
 - **Now shows:** With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import CourseShell from "@/components/CourseShell";
 import ComingLater from "@/components/ComingLater";
+import GetToKnowKbu from "@/components/GetToKnowKbu";
 import { AssignmentsView, GradesView, ReadingsView, SessionsView, SyllabusView, TeamView } from "@/components/CoursePages";
 import { courseMenu } from "@/lib/courseMenu";
 import { current } from "@/lib/currentStudent";
@@ -19,6 +20,12 @@ export default async function CourseSection({ params }: { params: Promise<{ cour
     if (section === "syllabus") return <SyllabusView course={course} />;
     if (section === "teaching-team") return <TeamView course={course} data={data} />;
   }
+  if (course.kind === "onboarding" && section === "get-to-know-kbu")
+    return (
+      <CourseShell course={course} active={section} pageLabel={item.label}>
+        <GetToKnowKbu data={data} />
+      </CourseShell>
+    );
   return (
     <CourseShell course={course} active={section} pageLabel={item.label}>
       <ComingLater what={item.label} />
