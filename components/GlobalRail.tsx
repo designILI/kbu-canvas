@@ -11,7 +11,7 @@ const ITEMS = [
   { href: "/soon/courses", label: "Courses", icon: BookOpen, match: "/courses" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/soon/help", label: "Help", icon: CircleHelp },
+  { href: "/help", label: "Help", icon: CircleHelp },
 ];
 
 /** The dark rail on the left of every page (a top bar on small screens). */

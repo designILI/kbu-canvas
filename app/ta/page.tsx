@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import TaHome from "@/components/ta/TaHome";
+import Tour from "@/components/Tour";
 import { allCourses } from "@/lib/mock/data";
 import { outlineFor } from "@/lib/mock/courseContent";
 import { getAccess } from "@/lib/access";
@@ -15,5 +16,10 @@ export default async function TaPage() {
   const mine = new Set(a?.teaches.map((t) => t.course_id));
   const all = allCourses().filter(({ course }) => course.kind === "credit" && (!a || a.admin || mine.has(course.id)));
   if (a && !a.admin && !mine.size) redirect("/dashboard");
-  return <TaHome runs={all.filter(({ course }) => outlineFor(course))} plain={all.filter(({ course }) => !outlineFor(course))} />;
+  return (
+    <>
+      <Tour kind="teaching" auto />
+      <TaHome runs={all.filter(({ course }) => outlineFor(course))} plain={all.filter(({ course }) => !outlineFor(course))} />
+    </>
+  );
 }

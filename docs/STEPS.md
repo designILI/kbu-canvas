@@ -193,3 +193,14 @@
 - Live test (7 Dec, after setup.sql was re-run): the Admin and a TA set pictures, photos and bios; a student saw the
   instructor's photo and bio and the course pictures (dashboard card, Home banner, phone) and was refused when trying
   to change the instructor's profile. All test pictures, bios and roles removed afterwards.
+
+## Step 14: Calmer pages and a first-time tour (7 Dec 2026)
+- Asked for a clean, Canvas-like look with lots of white space, easy for first-time users. Done in slices.
+- **Course Home** (`components/CoursePages.tsx`): plain title, the course picture across the full width (no more
+  squeezed picture on the right), **Start here** tiles (Sessions, Readings, Assignments, Teaching Team), the latest
+  announcement only (older ones fold away), Course information as a simple table, syllabus link, one help line.
+  Week-by-week, syllabus card and team cards now live only on their own pages. "Next session" and "Coming up" sit in the
+  right column on a computer and just under Start here on a phone. Dashboard card pictures are taller.
+- **First-time tour** (`components/Tour.tsx`): 7 picture screens for students (opens by itself on the Dashboard the
+  first time) and 6 for the teaching team (on Teaching). Back / Next / Skip, arrow keys, Esc. Remembered per device.
+- **Help** page (`app/help`, the Help button in the dark bar): take the tour again, six quick answers, programme office.

@@ -5,6 +5,7 @@ import CourseCard from "@/components/CourseCard";
 import ComingUp from "@/components/ComingUp";
 import MountainBand from "@/components/MountainBand";
 import TaskList from "@/components/TaskList";
+import Tour from "@/components/Tour";
 import { OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
 import { SAMPLE_TODAY, programme } from "@/lib/mock/data";
@@ -43,6 +44,7 @@ export default async function Dashboard() {
 
   return (
     <div className="flex flex-col gap-8 px-6 py-6 lg:flex-row lg:px-8">
+      <Tour kind="student" auto />
       <div className="min-w-0 flex-1 space-y-8">
         {/* Welcome */}
         <section className="relative overflow-hidden rounded-2xl bg-aub-950 text-white">

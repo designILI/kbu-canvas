@@ -236,7 +236,8 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   const latest = announcements[0];
   const teachers = team.filter((m) => m.role !== "Visiting Resource Person");
 
-  const side = (
+  // Shown in the right-hand column on a computer, and just under "Start here" on a phone.
+  const sideCards = (
     <>
       {sessions.length > 0 && (
         <Card className="p-5">
@@ -299,7 +300,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   );
 
   return (
-    <CourseShell course={course} active="" pageLabel="Home" side={side}>
+    <CourseShell course={course} active="" pageLabel="Home" side={<div className="hidden space-y-5 lg:block">{sideCards}</div>}>
       <div className="space-y-8">
         <Banner course={course} data={data} outline={outline} />
 
@@ -345,6 +346,8 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
             <StartTile href={`${base}/teaching-team`} icon={<Users className="h-5 w-5" />} title="Teaching Team" hint="Who teaches you, and office hours" />
           </div>
         </section>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:hidden">{sideCards}</div>
 
         {latest && (
           <section>
