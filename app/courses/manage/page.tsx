@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import OfferingsManager from "@/components/OfferingsManager";
 import { currentView } from "@/lib/currentStudent";
 import { getAccess } from "@/lib/access";
-import { todayFor } from "@/lib/format";
 import { isLive } from "@/lib/supabase/config";
-import { SAMPLE_TODAY } from "@/lib/mock/data";
+import { appToday } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Manage More learning" };
 
@@ -15,7 +14,7 @@ export default async function ManageMoreLearning() {
   const allowed = !isLive || Boolean((await getAccess())?.admin);
   return (
     <div className="mx-auto max-w-4xl px-6 py-6">
-      <OfferingsManager today={todayFor(isLive, SAMPLE_TODAY)} allowed={allowed} />
+      <OfferingsManager today={appToday()} allowed={allowed} />
     </div>
   );
 }

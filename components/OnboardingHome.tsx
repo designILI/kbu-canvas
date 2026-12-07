@@ -7,7 +7,7 @@ import MountainBand from "./MountainBand";
 import TaskList from "./TaskList";
 import { DoneCount, RingCard, UpcomingDeadlines } from "./Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "./ui";
-import { SAMPLE_TODAY, term1 } from "@/lib/mock/data";
+import { appToday, term1 } from "@/lib/mock/data";
 import { daysUntil, shortDate } from "@/lib/format";
 
 const SITE_MAP = [
@@ -17,7 +17,7 @@ const SITE_MAP = [
 ];
 
 export default function OnboardingHome({ course, data }: { course: Course; data: StudentData }) {
-  const today = SAMPLE_TODAY;
+  const today = appToday();
   const tasks = data.tasks.filter((t) => t.season === "onboarding"); // as on Your Checklist
   const checklist = `/courses/${course.id}/checklist`;
   const finished = course.status === "past";

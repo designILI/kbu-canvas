@@ -303,3 +303,12 @@
   removes its interest marks; interest only in open ones. 151 database checks.
 - Code: `components/OfferingsManager.tsx`, `lib/learning.ts` (store, checks), `todayFor()` in `lib/format.ts` (real
   date on the live site).
+
+## Step 24: The live site uses the real date (7 Dec 2026)
+- Every screen now asks `appToday()` (`lib/mock/data.ts`) for "today": the real date and time in India on the live
+  site, the prototype's fixed 7 Dec 2026 otherwise. Before, the live site was stuck on 7 Dec 2026.
+- Courses move by themselves: **Coming up** → **Now** on the day they open (or their term starts) → **Finished** after
+  their term ends (`statusOn()`). Onboarding and the journal keep their status, except they open on their opening day.
+- The welcome card's big number follows the date: days until Orientation (Batch 2), "Now · Orientation" during it,
+  "Now · <term>" during a term, otherwise days until the next term.
+- `npm run test:dates` (13 checks): the sample day gives exactly the old statuses, and later days move as expected.

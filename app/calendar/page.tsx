@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Calendar from "@/components/Calendar";
 import { current, currentView } from "@/lib/currentStudent";
-import { SAMPLE_TODAY, allCourses, terms } from "@/lib/mock/data";
+import { appToday, allCourses, terms } from "@/lib/mock/data";
 import { outlineFor } from "@/lib/mock/courseContent";
 import { getAccess } from "@/lib/access";
 import { reminderSetup } from "@/lib/reminderSetup";
@@ -19,9 +19,9 @@ export default async function CalendarPage() {
     const courses = allCourses()
       .map((r) => r.course)
       .filter((c) => outlineFor(c) && (!a || a.admin || mine.has(c.id)));
-    return <Calendar courses={courses} events={[]} terms={terms} today={SAMPLE_TODAY} />;
+    return <Calendar courses={courses} events={[]} terms={terms} today={appToday()} />;
   }
   const { courses, events } = await current();
   const { email, phone } = reminderSetup();
-  return <Calendar courses={courses} events={events} terms={terms} today={SAMPLE_TODAY} channels={{ email, phone }} />;
+  return <Calendar courses={courses} events={events} terms={terms} today={appToday()} channels={{ email, phone }} />;
 }

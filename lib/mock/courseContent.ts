@@ -3,7 +3,7 @@
 // `starts` (lib/mock/data.ts). Context of Education and End Term are placeholders (flagged "To confirm");
 // How Children Learn and Leading Through Cases come from KBU's own syllabi (missing parts flagged).
 import type { Course } from "../types";
-import { SAMPLE_TODAY } from "./data";
+import { appToday } from "./data";
 
 export type Mode = "online" | "in-person";
 
@@ -568,7 +568,7 @@ export type DatedSession = SessionPlan & { when: string; ends: string; state: "d
 export type DatedAssignment = Assignment & { due: string; state: "done" | "open" };
 
 /** Sessions with their real dates for this course, and where the student is (done / next / later). */
-export function sessionsFor(course: Course, outline: Outline, today = SAMPLE_TODAY): DatedSession[] {
+export function sessionsFor(course: Course, outline: Outline, today = appToday()): DatedSession[] {
   const start = course.starts ?? "2027-01-04";
   let nextGiven = false;
   return outline.sessions
@@ -591,7 +591,7 @@ export function sessionsFor(course: Course, outline: Outline, today = SAMPLE_TOD
     });
 }
 
-export function assignmentsFor(course: Course, outline: Outline, today = SAMPLE_TODAY): DatedAssignment[] {
+export function assignmentsFor(course: Course, outline: Outline, today = appToday()): DatedAssignment[] {
   const start = course.starts ?? "2027-01-04";
   return outline.assignments
     .map((a) => {

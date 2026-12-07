@@ -36,7 +36,7 @@ import { VideoFrame, WatchButton } from "./VideoPlayer";
 import { videoEmbed } from "@/lib/video";
 import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
-import { SAMPLE_TODAY } from "@/lib/mock/data";
+import { appToday } from "@/lib/mock/data";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import CourseShell from "./CourseShell";
 import CourseImage from "./CourseImage";
@@ -547,7 +547,7 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
         <NoOutline what="Sessions" />
       ) : (
         (() => {
-          const sessions = sessionsFor(course, outline, SAMPLE_TODAY);
+          const sessions = sessionsFor(course, outline, appToday());
           const past = course.status === "past";
           const weeks = Array.from(new Set(sessions.map((s) => s.week)));
           return (
@@ -836,7 +836,7 @@ export function AssignmentsView({ course, data }: { course: Course; data: Studen
             Everything you hand in for this course. Open one to read what to do and upload your file.
           </PageHead>
           <ReminderToggle course={course} />
-          <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} batch={runLabel(data)} />
+          <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={appToday()} batch={runLabel(data)} />
         </div>
       )}
     </CourseShell>
@@ -1003,7 +1003,7 @@ export function GradesView({ course }: { course: Course }) {
           <PageHead title="Grades" flag={flagFor(outline, "assessment")}>
             Your grades and feedback for this course. Only you and your teaching team can see them.
           </PageHead>
-          <GradesTable courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} />
+          <GradesTable courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={appToday()} />
         </div>
       )}
     </CourseShell>

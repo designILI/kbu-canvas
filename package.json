@@ -10,7 +10,8 @@
     "to-confirm": "node scripts/to-confirm-doc.mjs",
     "courses-sql": "tsx scripts/courses-sql.ts && node scripts/setup-sql.mjs",
     "test:db": "bash tests/run_tests.sh",
-    "test:video": "tsx scripts/test-video.ts"
+    "test:video": "tsx scripts/test-video.ts",
+    "test:dates": "tsx scripts/test-dates.ts"
   },
   "dependencies": {
     "@fontsource-variable/josefin-sans": "^5.3.1",

@@ -12,7 +12,7 @@ import TaskList from "@/components/TaskList";
 import Tour from "@/components/Tour";
 import { OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
-import { SAMPLE_TODAY, programme } from "@/lib/mock/data";
+import { appToday, programme } from "@/lib/mock/data";
 import { current, currentView } from "@/lib/currentStudent";
 import { redirect } from "next/navigation";
 import { outlineFor, resultsFor } from "@/lib/mock/courseContent";
@@ -24,7 +24,7 @@ export default async function Dashboard() {
   const view = await currentView();
   if (view === "ta") redirect("/ta");
   if (view === "none") redirect("/welcome");
-  const today = SAMPLE_TODAY;
+  const today = appToday();
   const { student, courses, tasks, events, highlight, onboardingId } =
     await current();
   const onboardingCourse = courses.find((c) => c.id === onboardingId);

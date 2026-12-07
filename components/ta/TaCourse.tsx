@@ -42,7 +42,7 @@ import {
   type SessionEdit,
   type SessionPlan,
 } from "@/lib/mock/courseContent";
-import { SAMPLE_TODAY } from "@/lib/mock/data";
+import { appToday } from "@/lib/mock/data";
 import { rosterFor, placeholderHandedIn, type RosterEntry } from "@/lib/mock/roster";
 import { resetEdits, saveEdits, useEditsError, useRunEdits } from "@/lib/edits";
 import { openStored, uploadCourseFile, useAllHandIns, useHandIns } from "@/lib/submissions";
@@ -1113,7 +1113,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
   const [openErr, setOpenErr] = useState<string | null>(null);
   if (!a) return <p className="text-sm text-heather-600">No assignments yet.</p>;
   const ai = list.indexOf(a);
-  const due = Date.parse(a.due) < Date.parse(SAMPLE_TODAY);
+  const due = Date.parse(a.due) < Date.parse(appToday());
   const percent = (a.graded ?? "percent") === "percent";
 
   return (

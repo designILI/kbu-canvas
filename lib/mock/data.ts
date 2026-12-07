@@ -2,11 +2,17 @@
 // Real, from KBU (MEL Calendar sheet + Orientation Plan 2026 + kbu.edu.in): term dates, the course order
 // for each batch, Batch 1's 2026 orientation days, the shape of orientation.
 // Placeholders carry `confirm: "<id>"` and are listed in lib/toConfirm.ts (flagged "To confirm" on screen).
-import type { CalendarEvent, Course, Programme, Student, StudentData, StudentId, Task, Term } from "../types";
-import { daysUntil, shortDate } from "../format";
+import type { CalendarEvent, Course, CourseStatus, Highlight, Programme, Student, StudentData, StudentId, Task, Term } from "../types";
+import { daysUntil, shortDate, todayFor } from "../format";
+import { isLive } from "../supabase/config";
 
 /** The prototype pretends today is this moment (India time), so screens stay the same. */
 export const SAMPLE_TODAY = "2026-12-07T09:30:00+05:30";
+
+/** "Now" for every screen: the real date and time (India) on the live site; the prototype's fixed moment otherwise. */
+export function appToday(): string {
+  return todayFor(isLive, SAMPLE_TODAY);
+}
 
 export const programme: Programme = {
   id: "mel",
@@ -140,7 +146,44 @@ const b1Events: CalendarEvent[] = [
 
 /* ------------------------------------------------------------------ */
 
-const endTerm = terms.find((t) => t.id === "2026-end")!;
+/** The term a course belongs to, from its label ("2027 · Term 1 · Harvard Data Wise" → 2027 · Term 1). */
+function termOf(c: Course): Term | undefined {
+  return terms.find((t) => c.termLabel === t.label || c.termLabel.startsWith(t.label + " "));
+}
+
+/** Where a course is on a given day: finished after its term ends, open from the day it opens (or its term starts).
+ *  Courses without a term (onboarding, the journal) keep their status, except that they open on their opening day. */
+export function statusOn(c: Course, today: string): CourseStatus {
+  const day = today.slice(0, 10);
+  const t = termOf(c);
+  if (t && day > t.ends) return "past";
+  const opens = c.opens ?? t?.starts;
+  if (c.status === "upcoming" && opens && day >= opens) return "current";
+  if (t && c.status !== "past" && day >= t.starts) return "current";
+  return c.status;
+}
+const withStatus = (list: Course[], today: string) => list.map((c) => ({ ...c, status: statusOn(c, today) }));
+
+/** The big number on the welcome card: the term going on now, or the days until the next date that matters. */
+function highlightOn(today: string, first?: { starts: string; ends: string; label: string; confirm?: string }): Highlight {
+  const day = today.slice(0, 10);
+  if (first && day < first.starts) {
+    return { value: String(daysUntil(first.starts, today)), label: `days until ${first.label} · ${shortDate(first.starts)}`, sub: `Term 1 begins ${shortDate(term1.starts)}`, confirm: first.confirm };
+  }
+  if (first && day <= first.ends)
+    return { value: "Now", label: `${first.label} · until ${shortDate(first.ends)}`, sub: `Term 1 begins ${shortDate(term1.starts)}`, confirm: first.confirm };
+  const now = terms.find((t) => t.starts <= day && day <= t.ends);
+  const next = terms.find((t) => t.starts > day);
+  const name = (t: Term) => t.label.replace(/^\d{4} · /, "");
+  if (now)
+    return {
+      value: "Now",
+      label: `${name(now)}${now.optional ? " (optional)" : ""} · until ${shortDate(now.ends)}`,
+      sub: next ? `${name(next)} begins ${shortDate(next.starts)}` : "",
+    };
+  if (next) return { value: String(daysUntil(next.starts, today)), label: `days until ${name(next)} · ${shortDate(next.starts)}`, sub: "" };
+  return { value: "", label: "", sub: "" };
+}
 
 const DATA: Record<StudentId, StudentData> = {
   b2: {
@@ -149,12 +192,7 @@ const DATA: Record<StudentId, StudentData> = {
     tasks: b2Tasks,
     events: b2Events,
     onboardingId: "mel-onboarding",
-    highlight: {
-      value: String(daysUntil(orientation2027.starts, SAMPLE_TODAY)),
-      label: `days until Orientation · ${shortDate(orientation2027.starts)}`,
-      sub: `Term 1 begins ${shortDate(term1.starts)}`,
-      confirm: "orientation-2027",
-    },
+    highlight: { value: "", label: "", sub: "" }, // worked out for the day in dataFor
   },
   b1: {
     student: b1Student,
@@ -162,29 +200,33 @@ const DATA: Record<StudentId, StudentData> = {
     tasks: b1Tasks,
     events: b1Events,
     onboardingId: "b1-onboarding",
-    highlight: {
-      value: "Now",
-      label: `End Term (optional) · until ${shortDate(endTerm.ends)}`,
-      sub: `5 courses finished · J Term begins ${shortDate("2027-01-04")}`,
-    },
+    highlight: { value: "", label: "", sub: "" }, // worked out for the day in dataFor
   },
 };
 
 export const STUDENT_IDS: StudentId[] = ["b2", "b1"];
 
-export function dataFor(id: StudentId): StudentData {
+export function dataFor(id: StudentId, today = appToday()): StudentData {
   const d = DATA[id];
+  const highlight =
+    id === "b2" ? highlightOn(today, { ...orientation2027, label: "Orientation", confirm: "orientation-2027" }) : highlightOn(today);
+  if (id === "b1" && highlight.value === "Now" && today.slice(0, 10) <= "2026-12-27") highlight.sub = `5 courses finished · ${highlight.sub}`;
   // Only the tasks for this student's groups (e.g. scholarship tasks only for scholarship holders).
   const tasks = d.tasks.filter((t) => t.group === "everyone" || d.student.groups.includes(t.group)).sort((a, b) => a.due.localeCompare(b.due));
-  return { ...d, tasks };
+  return { ...d, tasks, highlight, courses: withStatus(d.courses, today) };
 }
 
 /** Any course, whichever student it belongs to (for labels in shared lists). */
 export function courseById(id: string): Course | undefined {
-  return [...b2Courses, ...b1Courses].find((c) => c.id === id);
+  const c = [...b2Courses, ...b1Courses].find((x) => x.id === id);
+  return c && { ...c, status: statusOn(c, appToday()) };
 }
 
 /** Every course with its batch (for the TA view, which works across batches). */
 export function allCourses(): { course: Course; batch: string }[] {
-  return [...b2Courses.map((course) => ({ course, batch: "Batch 2" })), ...b1Courses.map((course) => ({ course, batch: "Batch 1" }))];
+  const today = appToday();
+  return [
+    ...withStatus(b2Courses, today).map((course) => ({ course, batch: "Batch 2" })),
+    ...withStatus(b1Courses, today).map((course) => ({ course, batch: "Batch 1" })),
+  ];
 }
