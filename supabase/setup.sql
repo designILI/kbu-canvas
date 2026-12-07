@@ -1,6 +1,14 @@
 -- KBU Canvas: the whole database in one file (made by scripts/setup-sql.mjs from supabase/migrations).
 -- Paste all of it into Supabase → SQL Editor → Run. Safe to run again after an update.
 
+-- Guard: KBU Canvas has its own Supabase project. Refuse to run in any other app's database
+-- (for example the Khelum Go tournament app, which has a 'tournaments' table).
+do $guard$ begin
+  if to_regclass('public.tournaments') is not null or to_regclass('public.matches') is not null then
+    raise exception 'STOP: this database belongs to another app (it has tournament tables). Open the kbu-canvas project in Supabase and run this there.';
+  end if;
+end $guard$;
+
 -- ===== 0001_canvas.sql =====
 -- =====================================================================
 -- KBU Canvas: the database (Step 8). Who can see and change what is decided HERE,

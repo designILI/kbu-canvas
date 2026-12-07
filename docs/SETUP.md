@@ -4,7 +4,10 @@ Until these steps are done, https://kbu-canvas.vercel.app runs as the **prototyp
 and changes are kept only on the computer where they are made. After them, everyone signs in, students see
 only their own work and grades, and the teaching team's changes reach every student.
 
-The database is a free **Supabase** project, separate from any other app (nothing else is touched).
+The database is a free **Supabase** project of its own: **kbu-canvas**, address
+`https://xcpvyfpcnjrpfunnnmpa.supabase.co`. It is not the tournament app's project. Before every step, check that
+the name at the top of Supabase says **kbu-canvas**. `setup.sql` refuses to run in a database that has the
+tournament app's tables. See `docs/PROJECTS.md`.
 About 20 minutes for Parts 1–5. Copy-paste only, no code. Part 6 (email) can wait.
 
 ## Part 1: Create the Supabase project
@@ -18,6 +21,9 @@ About 20 minutes for Parts 1–5. Copy-paste only, no code. Part 6 (email) can w
 3. Click **Create new project** and wait about 2 minutes until it says the project is ready.
 
 ## Part 2: Build the database
+0. Only for the existing kbu-canvas project (7 Dec 2026): it holds an empty leftover copy of the tournament
+   app's tables. Clear them once first: paste `supabase/clear-leftover-tables.sql` into a new query and Run. It
+   ends with "Cleared. Now run supabase/setup.sql." and refuses (STOP) if it finds any tournament data or KBU tables.
 1. In the project, open **SQL Editor** (left menu) → **New query**.
 2. Open https://github.com/designILI/kbu-canvas/blob/main/supabase/setup.sql , click the **Copy raw file** button
    (two overlapping squares, top right of the file), and paste everything into the SQL Editor.
