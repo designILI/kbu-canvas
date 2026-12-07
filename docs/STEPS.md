@@ -260,3 +260,8 @@
   again on the phone. Help → the tour buttons still open it any time. `0010_tours_seen.sql`: `profiles.tours_seen`,
   `mark_tour_seen()` (own account only). Someone who already saw it on a device before this keeps it closed.
   Prototype: once per device. 125 database checks.
+
+## Step 20: A calmer dashboard (7 Dec 2026)
+- Welcome is a light card: greeting, name, "MEL · Batch 2 · Year 1", and the one key date in a soft box (no dark
+  block or mountains). To Do shows the next 3 with date and course on one line; **Show all N** opens the rest in place.
+  Coming Up shows 3. Recent Feedback and View grades appear only once there are grades.

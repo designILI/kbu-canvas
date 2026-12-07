@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { CircleAlert, ClipboardCheck } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, CircleAlert, ClipboardCheck } from "lucide-react";
 import type { Task } from "@/lib/types";
 import { courseById } from "@/lib/mock/data";
 import { daysUntil, dueLabel } from "@/lib/format";
 import { useTasks } from "@/lib/ticks";
 
-/** To Do list: tasks not yet done, overdue first, then by due date. */
+/** To Do list: tasks not yet done, overdue first, then by due date. The first few show; "Show all" opens the rest in place. */
 export default function TaskList({
   tasks,
   today,
@@ -21,11 +22,12 @@ export default function TaskList({
   limit?: number;
   showCourse?: boolean;
 }) {
+  const [all, setAll] = useState(false);
   const open = useTasks(tasks)
     .filter((t) => !t.isDone)
     .sort((a, b) => a.due.localeCompare(b.due));
   if (!open.length) return <p className="text-sm text-heather-600">Nothing to do right now.</p>;
-  const shown = open.slice(0, limit);
+  const shown = all ? open : open.slice(0, limit);
   return (
     <>
       <ul className="space-y-1">
@@ -40,18 +42,33 @@ export default function TaskList({
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold leading-snug text-aub-950 group-hover:underline">{t.title}</span>
-                  {showCourse && course && <span className="block text-xs text-heather-600">{course.code}</span>}
-                  <span className={`block text-xs font-semibold ${overdue ? "text-due-600" : "text-heather-700"}`}>{dueLabel(t.due, today)}</span>
+                  <span className="block text-xs text-heather-600">
+                    <span className={overdue ? "font-semibold text-due-600" : ""}>{dueLabel(t.due, today)}</span>
+                    {showCourse && course && <> · {course.code}</>}
+                  </span>
                 </span>
               </Link>
             </li>
           );
         })}
       </ul>
-      {open.length > shown.length && (
-        <Link href={checklistPath} className="mt-2 block px-2 text-sm font-semibold text-heather-700 hover:underline">
-          {open.length - shown.length} more
-        </Link>
+      {open.length > limit && (
+        <button
+          type="button"
+          onClick={() => setAll((x) => !x)}
+          aria-expanded={all}
+          className="mt-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-heather-700 hover:bg-heather-50"
+        >
+          {all ? (
+            <>
+              <ChevronUp className="h-4 w-4" /> Show fewer
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-4 w-4" /> Show all {open.length}
+            </>
+          )}
+        </button>
       )}
     </>
   );
