@@ -41,3 +41,8 @@
 - Coming Up lists the six orientation days (online evenings / in-person mornings, sample 2027 days).
 - Onboarding tasks follow the plan: KBU Google account, online-class readiness (Zoom, backup data),
   KBU Drive folder for the journal, telling family your class times. 12 tasks in all.
+
+## Live link (7 Dec 2026)
+- Owner deployed the repository on Vercel: **https://kbu-canvas.vercel.app**. No settings or keys needed.
+  Every push to `main` updates it. Checked: every page loads on laptop and phone sizes, no browser errors,
+  ticking a task updates the Checklist, Onboarding Home and Dashboard.
