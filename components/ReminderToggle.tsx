@@ -1,5 +1,6 @@
 "use client";
 // The opt-in switch for deadline reminders on one course: "Remind me 30 minutes before deadlines".
+import Link from "next/link";
 import { useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 import type { Course } from "@/lib/types";
@@ -92,6 +93,11 @@ export default function ReminderToggle({
           />
         </span>
       </label>
+      {on && !row && (
+        <Link href="/calendar#how-reminded" className="mt-2 inline-block text-xs font-semibold text-rose-700 hover:underline">
+          Also by email or phone? Choose on the Calendar
+        </Link>
+      )}
       {err && <p className="mt-2 text-xs font-semibold text-due-600">{err}</p>}
     </div>
   );

@@ -11,6 +11,7 @@ import { useAllEdits } from "@/lib/edits";
 import { useReminderCourses } from "@/lib/reminders";
 import { useSession } from "./Session";
 import ReminderToggle, { canRemind } from "./ReminderToggle";
+import ReminderChannels from "./ReminderChannels";
 import { time } from "@/lib/format";
 
 type Kind = "session" | "due" | "event";
@@ -79,7 +80,19 @@ function toIcs(items: Item[], remind: string[]): string {
   return lines.join("\r\n");
 }
 
-export default function Calendar({ courses, events, terms, today }: { courses: Course[]; events: CalendarEvent[]; terms: Term[]; today: string }) {
+export default function Calendar({
+  courses,
+  events,
+  terms,
+  today,
+  channels = { email: false, phone: false },
+}: {
+  courses: Course[];
+  events: CalendarEvent[];
+  terms: Term[];
+  today: string;
+  channels?: { email: boolean; phone: boolean };
+}) {
   const edits = useAllEdits();
   const remind = useReminderCourses();
   const session = useSession();
@@ -261,6 +274,7 @@ export default function Calendar({ courses, events, terms, today }: { courses: C
                   </li>
                 ))}
             </ul>
+            <ReminderChannels email={channels.email} phone={channels.phone} />
           </section>
         )}
         <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-heather-100">

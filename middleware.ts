@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isLive } from "@/lib/supabase/config";
 
 // With the database switched on: keeps the sign-in fresh, and sends anyone not signed in to /login.
-const OPEN = ["/login", "/auth/"];
+const OPEN = ["/login", "/auth/", "/api/cron/", "/sw.js", "/manifest.webmanifest"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

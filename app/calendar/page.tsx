@@ -5,6 +5,7 @@ import { current, currentView } from "@/lib/currentStudent";
 import { SAMPLE_TODAY, allCourses, terms } from "@/lib/mock/data";
 import { outlineFor } from "@/lib/mock/courseContent";
 import { getAccess } from "@/lib/access";
+import { reminderSetup } from "@/lib/reminderSetup";
 
 export const metadata: Metadata = { title: "Calendar" };
 
@@ -21,5 +22,6 @@ export default async function CalendarPage() {
     return <Calendar courses={courses} events={[]} terms={terms} today={SAMPLE_TODAY} />;
   }
   const { courses, events } = await current();
-  return <Calendar courses={courses} events={events} terms={terms} today={SAMPLE_TODAY} />;
+  const { email, phone } = reminderSetup();
+  return <Calendar courses={courses} events={events} terms={terms} today={SAMPLE_TODAY} channels={{ email, phone }} />;
 }

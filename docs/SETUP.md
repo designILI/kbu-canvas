@@ -8,7 +8,7 @@ The database is a free **Supabase** project of its own: **kbu-canvas**, address
 `https://xcpvyfpcnjrpfunnnmpa.supabase.co`. It is not the tournament app's project. Before every step, check that
 the name at the top of Supabase says **kbu-canvas**. `setup.sql` refuses to run in a database that has the
 tournament app's tables. See `docs/PROJECTS.md`.
-About 20 minutes for Parts 1–5. Copy-paste only, no code. Part 6 (email) can wait.
+About 20 minutes for Parts 1–5. Copy-paste only, no code. Parts 6 and 7 (email, reminders) can wait.
 
 ## Part 1: Create the Supabase project
 1. Go to https://supabase.com and sign in (or **Start your project** → sign up with Google).
@@ -53,7 +53,7 @@ Running `setup.sql` again later (after an update) is safe: it keeps everything a
    - **Project URL** (looks like `https://abcd1234.supabase.co`, under Project Settings → Data API)
    - **Publishable key** (starts `sb_publishable_…`; on older screens: the `anon` `public` key)
    Both are safe to share: the access rules in the database decide what each person sees.
-   **Never** copy the `secret` / `service_role` key anywhere.
+   **Never** copy the `secret` / `service_role` key anywhere, except into Vercel in Part 7 (marked Sensitive).
 2. In Vercel: https://vercel.com → the **kbu-canvas** project → **Settings → Environment Variables**. Add two:
 
    | Key (type exactly)               | Value                 |
@@ -89,6 +89,49 @@ Messages from Instructors and TAs always reach students' **Inbox** in KBU Canvas
    | `RESEND_API_KEY` | the key from step 3 |
    | `EMAIL_FROM` | `KBU Canvas <canvas@mel.kbu.edu>` (an address on the verified domain) |
 5. Redeploy. After sending, the Email students tab then says "Sent and emailed to N people".
+
+## Part 7 (later): Deadline reminders by email and phone, even when KBU Canvas is closed
+Students choose the courses (switches on Assignments and the Calendar) and how: **email** and/or **notifications on
+their phone**. A timer in Supabase calls the website every 5 minutes; the website sends a reminder about 30 minutes
+before each deadline to students who turned that course on and haven't handed in. Each deadline is sent once.
+Email also needs Part 6 (Resend). About 15 minutes.
+
+1. **Supabase secret key.** Supabase (check it says **kbu-canvas**) → **Project Settings → API Keys** → **Secret keys**
+   → copy the key that starts `sb_secret_…` (older screens: `service_role`). It goes only into Vercel, below.
+2. **Vercel → kbu-canvas → Settings → Environment Variables**, add four (tick all environments; mark the ones that
+   say Sensitive as **Sensitive**). The values for 2–4 are made for you once and sent privately (never in GitHub):
+
+   | Key (type exactly)               | Value                                   |
+   |----------------------------------|-----------------------------------------|
+   | `SUPABASE_SERVICE_ROLE_KEY`      | the `sb_secret_…` key from step 1 (Sensitive) |
+   | `CRON_SECRET`                    | a long random password (Sensitive)      |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`   | the phone-notifications public key      |
+   | `VAPID_PRIVATE_KEY`              | the phone-notifications private key (Sensitive) |
+
+   Type the **name** in the Key box and the **value** in the Value box (not the words "Name" and "Value").
+3. **Deployments → ⋯ → Redeploy.** The Calendar's Deadline reminders card now shows **Email** (if Part 6 is done)
+   and **Notifications on this device**.
+4. **The timer.** Supabase → **SQL Editor → New query**, paste this with your `CRON_SECRET` in place of
+   `PASTE_CRON_SECRET_HERE`, and **Run**:
+
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   select cron.schedule('kbu-deadline-reminders', '*/5 * * * *', $$
+     select net.http_get(
+       url := 'https://kbu-canvas.vercel.app/api/cron/reminders',
+       headers := jsonb_build_object('Authorization', 'Bearer PASTE_CRON_SECRET_HERE'),
+       timeout_milliseconds := 20000)
+   $$);
+   ```
+   Don't save this query in Supabase (it contains the secret). Running it again with the same name replaces the timer.
+5. **Check after 5 minutes:** SQL Editor → `select status_code, content from net._http_response order by created desc limit 3;`
+   should show `200` and something like `{"deadlines":0,"sent":0}`. `401` = the secret in the timer differs from
+   Vercel's `CRON_SECRET`; `500` with "SUPABASE_SERVICE_ROLE_KEY is missing" = step 2 or 3.
+
+**Phones:** Android (Chrome): Calendar → Notifications on this device → **Turn on** → Allow. iPhone: Safari → Share →
+**Add to Home Screen**, open KBU Canvas from the home screen, then Turn on. Each phone or computer is turned on separately.
+**Turning the timer off:** SQL Editor → `select cron.unschedule('kbu-deadline-reminders');`
 
 ## Turning it off again
 Delete the two variables in Vercel and Redeploy: the site goes back to the prototype. Nothing in Supabase is lost.

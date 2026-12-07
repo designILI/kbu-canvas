@@ -5,9 +5,9 @@
 set client_min_messages = warning;
 
 create schema tests;
-grant usage on schema tests to anon, authenticated;
+grant usage on schema tests to anon, authenticated, service_role;
 create table tests.ids (k text primary key, v text);
-grant all on tests.ids to anon, authenticated;
+grant all on tests.ids to anon, authenticated, service_role;
 create function tests.ok(cond boolean, label text) returns void language plpgsql as $$
 begin
   if cond is not true then raise exception 'FAIL: %', label; end if;
@@ -30,7 +30,7 @@ create function tests.id(key text) returns uuid language sql stable as $$ select
 create function tests.login(key text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', coalesce((select v from tests.ids where k = key), ''), false)
 $$;
-grant execute on all functions in schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated, service_role;
 set client_min_messages = notice;
 
 -- People (placeholders only)
@@ -296,6 +296,40 @@ update public.profiles set reminder_courses = array['course-1'] where id = auth.
 select tests.ok((select reminder_courses from public.profiles where id = auth.uid()) = array['course-1'], 'a student turns on reminders for a course');
 select tests.expect_error($$update public.profiles set reminder_courses = array['course-1'] where id = tests.id('other.b2')$$, '0 rows', 'but not for someone else');
 reset role;
+
+-- ---------------- reminders by email and phone (0009) ----------------
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select reminder_email from public.profiles where id = auth.uid()), 'email reminders are on by default (for the courses turned on)');
+insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example.org/device-1', repeat('k', 40), repeat('a', 16));
+select tests.ok((select count(*) from public.push_subscriptions) = 1, 'a student adds their phone for notifications');
+select tests.expect_error($$insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values ('https://push.example.org/x', tests.id('other.b2'), repeat('k', 40), repeat('a', 16))$$,
+  'row-level security', 'but not someone else''s');
+select tests.expect_error($$select * from public.deadline_reminder_targets('[]')$$, 'permission denied', 'students cannot ask who to remind');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((select count(*) from public.push_subscriptions) = 0, 'and nobody else sees their devices');
+reset role;
+set role service_role;
+create temp table r1 as select * from public.deadline_reminder_targets(
+  '[{"course":"course-1","assignment":"context-map","due":"2026-12-07T23:59:00+05:30"},
+    {"course":"course-1","assignment":"context-paper","due":"2026-12-07T23:59:00+05:30"}]');
+select tests.ok((select count(*) from r1) = 1 and (select user_id from r1) = tests.id('student.b2') and (select assignment_id from r1) = 'context-paper',
+  'reminders go only to students who turned the course on and have not handed in');
+select tests.ok((select email from r1) = 'student.b2@example.org' and jsonb_array_length((select devices from r1)) = 1, 'with their email and their phone');
+select tests.ok((select count(*) from public.deadline_reminder_targets('[{"course":"course-1","assignment":"context-paper","due":"2026-12-07T23:59:00+05:30"}]')) = 0,
+  'each deadline is reminded once');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+update public.profiles set reminder_email = false where id = auth.uid();
+reset role;
+set role service_role;
+create temp table r2 as select * from public.deadline_reminder_targets('[{"course":"course-1","assignment":"context-paper","due":"2026-12-08T23:59:00+05:30"}]');
+select tests.ok((select count(*) from r2) = 1 and (select email from r2) is null, 'a moved deadline is reminded again; no email when the student turned email off');
+select tests.ok((select count(*) from public.deadline_reminder_targets('[{"course":"b1-course-3","assignment":"reflection","due":"2026-12-08T23:59:00+05:30"}]')) = 0,
+  'nobody is reminded for a course they did not turn on');
+select public.forget_push_device('https://push.example.org/device-1');
+reset role;
+select tests.ok((select count(*) from public.push_subscriptions) = 0, 'a phone that is gone is forgotten');
 
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;

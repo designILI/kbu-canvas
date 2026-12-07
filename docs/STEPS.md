@@ -239,3 +239,16 @@
 - Only turned-on courses get the red "due in 30 minutes" bar and the 30-minute alarm in the Calendar download.
 - Saved with the person's profile (`0008_reminder_courses.sql`: `profiles.reminder_courses`, only their own), so the
   choice is the same on every device. Prototype: on this device. 109 database checks.
+
+## Step 18: Deadline reminders by email and phone (7 Dec 2026)
+- Students who turned a course on (Step 17) also get an **email** (on by default, switch on the Calendar) and a
+  **notification on each phone** they turn on (Calendar → How you're reminded → Notifications on this device), about
+  30 minutes before each deadline, even when KBU Canvas is closed. A sample notification shows when they turn it on.
+- `0009_reminder_delivery.sql`: `profiles.reminder_email`, `push_subscriptions` (own devices only), `reminder_log`,
+  `deadline_reminder_targets()` (server only: batch students who turned the course on and haven't handed in, once per
+  deadline; a moved deadline is reminded again) and `forget_push_device()`. 120 database checks.
+- Sending: `app/api/cron/reminders` (deadlines from `lib/reminderPlan.ts` with the teaching team's edits; email through
+  Resend, phones through `web-push`), called every 5 minutes by pg_cron in Supabase with `CRON_SECRET`.
+  `public/sw.js` shows the notification; `app/manifest.ts` + icons let iPhones Add to Home Screen.
+  Set-up: `docs/SETUP.md` Part 7. Until then nothing new shows on the live site.
+- Tested with a stand-in database and phone: one encrypted notification sent, a gone phone forgotten, wrong secret refused.
