@@ -283,7 +283,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
                 <li key={a.id}>
                   <Link href={`${base}/assignments/${a.id}`} className="block py-2.5 hover:underline">
                     <span className="block text-sm font-semibold leading-snug">{a.title}</span>
-                    <span className="block text-xs text-heather-700">Due {weekdayDate(a.due)}</span>
+                    <span className="block text-xs text-heather-700">Due {weekdayDate(a.due)}, {time(a.due)}</span>
                   </Link>
                 </li>
               ))}
@@ -692,7 +692,7 @@ export function SyllabusView({ course }: { course: Course }) {
                   </p>
                   <p className="text-sm text-heather-700">{a.what}</p>
                   <p className="mt-0.5 text-xs font-semibold text-heather-600">
-                    {a.id === "journal" || a.handIn === false ? "Throughout the course" : `Due ${weekdayDate(a.due)}, 11:59 pm`}
+                    {a.id === "journal" || a.handIn === false ? "Throughout the course" : `Due ${weekdayDate(a.due)}, ${time(a.due)}`}
                   </p>
                 </div>
                 <span className="whitespace-nowrap font-display text-2xl font-semibold text-aub-950">{a.graded === "complete" ? "Complete" : a.weightTbd ? "TBD" : `${a.weight}%`}</span>
@@ -862,7 +862,7 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
           <div>
             <h1 className="text-3xl font-semibold">{a.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-heather-700">
-              <span>{throughout ? "Throughout the course" : `${course.status === "past" ? "Was due" : "Due"} ${weekdayDate(a.due)}, 11:59 pm`}</span>
+              <span>{throughout ? "Throughout the course" : `${course.status === "past" ? "Was due" : "Due"} ${weekdayDate(a.due)}, ${time(a.due)}`}</span>
               <span>· {!percent ? "Marked Complete / Not yet" : a.weightTbd ? "Weight to be decided" : `${a.weight}% of the course grade`}</span>
               {a.length && <span>· {a.length}</span>}
               <Flag id={flagFor(outline, "assessment")} />
@@ -903,7 +903,7 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
                 <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={<ToConfirmFlag id="hand-in" />}>
                   Your work
                 </SectionTitle>
-                <HandIn storeKey={`${course.id}/${a.id}`} state={state} dueLabel={weekdayDate(a.due)} earlier={result.file} />
+                <HandIn storeKey={`${course.id}/${a.id}`} state={state} due={a.due} dueLabel={`${weekdayDate(a.due)}, ${time(a.due)}`} earlier={result.file} />
               </Card>
             )}
             {(result.score != null || result.complete || result.feedback) && (

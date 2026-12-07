@@ -41,6 +41,7 @@ export type Assignment = {
   dueWeek: number; // due on the Sunday at the end of this week
   dueOffset?: number; // or: due this many days after the course starts
   dueDate?: string; // or: the teaching team set this date (YYYY-MM-DD)
+  dueTime?: string; // the time it is due, "HH:MM" India time (default 23:59)
   weightTbd?: boolean; // the syllabus hasn't set a weight yet
   what: string;
   length?: string;
@@ -594,7 +595,7 @@ export function assignmentsFor(course: Course, outline: Outline, today = SAMPLE_
   const start = course.starts ?? "2027-01-04";
   return outline.assignments
     .map((a) => {
-      const due = `${a.dueDate ?? addDays(start, a.dueOffset ?? a.dueWeek * 7 - 1)}T23:59:00+05:30`;
+      const due = `${a.dueDate ?? addDays(start, a.dueOffset ?? a.dueWeek * 7 - 1)}T${/^\d\d:\d\d$/.test(a.dueTime ?? "") ? a.dueTime : "23:59"}:00+05:30`;
       return { ...a, due, state: (Date.parse(due) < Date.parse(today) ? "done" : "open") as DatedAssignment["state"] };
     })
     .sort((a, b) => a.due.localeCompare(b.due));

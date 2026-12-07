@@ -209,3 +209,18 @@
   square (shown round). *Fill the space*: drag to move, slider to zoom. *Show the whole picture*: nothing cut off, the
   sides filled with a soft blurred copy; portrait pictures start this way. Made into a JPEG on the device (card
   1250×500, banner 2100×700, photo 600×600). Every place showing a picture now uses these same shapes.
+
+## Step 15: Deadline reminders, recorded hand-in times, hidden materials (7 Dec 2026)
+- **Due time:** the teaching team sets a date *and* a time for each assignment (default 11:59 pm India time,
+  `Assignment.dueTime`). Pages show the time with the date.
+- **Reminder 30 minutes before a deadline** (`components/DeadlineReminder.tsx`, in the layout): a red bar on every
+  page for work not yet handed in, with "Hand it in". Only while KBU Canvas is open. The Calendar download now has an
+  alarm 30 minutes before each deadline. Phone notifications when the site is closed: not built yet (needs a decision).
+- **Hand-in time captured:** `0006_handin_time_materials.sql` makes the database stamp `handed_in_at` with its own clock
+  (a wrong or changed device clock can't make late work look on time). Students see "Handed in 7 Dec 2026, 12:31 pm
+  (India time)" and "Handed in 5 min late"; Grading shows the full time and LATE. On the live site the upload closes
+  at the exact deadline by the real clock.
+- **Course materials** (`lib/materials.ts`, `components/Materials.tsx`): teaching view tab **Materials** (file up to
+  50 MB, or a link; note) with **Hidden / Show now / Show from a date and time**; Show now / Hide in one tap. Students:
+  course menu **Materials**. Table `course_materials`; students only receive shown ones; files under
+  `<course>/materials/` in `course-files` open for students only while shown. 103 database checks.

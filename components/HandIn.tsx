@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { lateBy } from "@/lib/format";
 import { CircleCheck, FileText, Lock, RefreshCw, Trash2, Upload } from "lucide-react";
 import { ACCEPT, MAX_MB, checkFile, handIn, openStored, sizeLabel, useHandIns } from "@/lib/submissions";
 import { useSession } from "./Session";
@@ -15,12 +16,15 @@ const stamp = (iso: string) =>
  */
 export default function HandIn({
   storeKey,
-  state,
+  state: given,
+  due,
   dueLabel,
   earlier,
 }: {
   storeKey: string;
   state: "open" | "closed" | "notYet";
+  /** The exact deadline (ISO). On the live site, hand-ins close at this moment by the real clock. */
+  due: string;
   dueLabel: string;
   earlier?: { name: string; at: string };
 }) {
@@ -32,6 +36,13 @@ export default function HandIn({
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const session = useSession();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const state = session.live && given === "open" && now > Date.parse(due) ? "closed" : given;
+  const late = file ? lateBy(file.at, due) : "";
 
   async function send(f: File | null) {
     setBusy(true);
@@ -85,9 +96,10 @@ export default function HandIn({
               <p className="truncate text-sm font-semibold text-aub-950">{file.name}</p>
             )}
             <p className="text-xs text-heather-700">
-              {stamp(file.at)}
+              {stamp(file.at)} (India time)
               {file.size ? ` · ${sizeLabel(file.size)}` : ""}
             </p>
+            {late && <p className="mt-1 inline-block rounded-full bg-due-50 px-2 py-0.5 text-xs font-semibold text-due-600">Handed in {late}</p>}
           </div>
           {state === "open" && mine && (
             <button
@@ -140,12 +152,12 @@ export default function HandIn({
       ) : (
         !file && (
           <div className="rounded-xl border border-dashed border-due-600/40 bg-due-50 p-5 text-sm text-due-600">
-            <Lock className="mb-1 h-5 w-5" /> The due date has passed. To hand in late, ask your TA first.
+            <Lock className="mb-1 h-5 w-5" /> The deadline ({dueLabel}) has passed. To hand in late, ask your TA first.
           </div>
         )
       )}
       <p className="text-xs text-heather-500">
-        {session.live ? "Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
+        {session.live ? "The time you hand in is recorded by KBU Canvas. Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
       </p>
     </div>
   );

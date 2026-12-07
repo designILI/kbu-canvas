@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ChevronRight, CircleCheck, MessageSquareText, Pencil } from "lucide-react";
 import { useHandIns } from "@/lib/submissions";
 import { useSession } from "./Session";
-import { dueLabel, weekdayDate } from "@/lib/format";
+import { dueLabel, time, weekdayDate } from "@/lib/format";
 
 export type WorkItem = {
   id: string;
@@ -75,7 +75,7 @@ export function AssignmentList({
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold leading-snug">{w.title}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-heather-700">
-                  <span>{w.throughout ? "Throughout the course" : `${course === "past" ? "Was due" : "Due"} ${weekdayDate(w.due)}, 11:59 pm`}</span>
+                  <span>{w.throughout ? "Throughout the course" : `${course === "past" ? "Was due" : "Due"} ${weekdayDate(w.due)}, ${time(w.due)}`}</span>
                   <span>· {w.graded === "complete" ? "Complete / not yet" : w.weightTbd ? "weight to be decided" : `${w.weight}% of the grade`}</span>
                   {!w.handIn && <span>· nothing to upload</span>}
                   {w.changed && <Badge tone="rose">Changed for {batch}</Badge>}

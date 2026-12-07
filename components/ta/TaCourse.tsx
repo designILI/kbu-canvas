@@ -23,6 +23,7 @@ import {
   Mail,
   Send,
   Image as ImageIcon,
+  FolderOpen,
 } from "lucide-react";
 import type { Course } from "@/lib/types";
 import {
@@ -50,15 +51,17 @@ import { useSession } from "../Session";
 import { VideoFrame } from "../VideoPlayer";
 import { sendMessage, useMessages } from "@/lib/messages";
 import { videoEmbed } from "@/lib/video";
-import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
+import { dateTime, dayMonth, lateBy, shortDate, time, weekdayDate } from "@/lib/format";
 import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
 import CourseLook from "./CourseLook";
+import { MaterialsTab } from "../Materials";
 
-type Tab = "overview" | "look" | "sessions" | "assignments" | "announcements" | "messages" | "grading";
+type Tab = "overview" | "look" | "sessions" | "materials" | "assignments" | "announcements" | "messages" | "grading";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "overview", label: "Overview", icon: <LayoutList className="h-4 w-4" /> },
   { id: "look", label: "Pictures & team", icon: <ImageIcon className="h-4 w-4" /> },
   { id: "sessions", label: "Sessions & readings", icon: <CalendarClock className="h-4 w-4" /> },
+  { id: "materials", label: "Materials", icon: <FolderOpen className="h-4 w-4" /> },
   { id: "assignments", label: "Assignments", icon: <FileText className="h-4 w-4" /> },
   { id: "announcements", label: "Announcements", icon: <Megaphone className="h-4 w-4" /> },
   { id: "messages", label: "Email students", icon: <Mail className="h-4 w-4" /> },
@@ -137,6 +140,7 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
       {tab === "overview" && <Overview course={course} batch={batch} outline={outline} onSaved={saved} />}
       {tab === "look" && <CourseLook course={course} onSaved={saved} />}
       {tab === "sessions" && <Sessions course={course} base={base} outline={outline} onSaved={saved} />}
+      {tab === "materials" && <MaterialsTab course={course} onSaved={saved} />}
       {tab === "assignments" && <Assignments course={course} base={base} outline={outline} onSaved={saved} />}
       {tab === "announcements" && <Announcements course={course} onSaved={saved} />}
       {tab === "messages" && <Messages course={course} batch={batch} onSaved={saved} />}
@@ -562,6 +566,7 @@ type AssignmentDraft = {
   title: string;
   what: string;
   dueDate: string;
+  dueTime: string;
   weight: string;
   weightTbd: boolean;
   graded: "percent" | "complete";
@@ -574,6 +579,7 @@ const aDraftOf = (a: DatedAssignment): AssignmentDraft => ({
   title: a.title,
   what: a.what,
   dueDate: a.due.slice(0, 10),
+  dueTime: a.due.slice(11, 16),
   weight: String(a.weight),
   weightTbd: !!a.weightTbd,
   graded: a.graded ?? "percent",
@@ -587,6 +593,7 @@ function aPlanOf(d: AssignmentDraft): Partial<Assignment> {
     title: d.title.trim() || "Untitled assignment",
     what: d.what.trim(),
     dueDate: d.dueDate,
+    dueTime: d.dueTime && d.dueTime !== "23:59" ? d.dueTime : undefined,
     weight: d.graded === "complete" ? 0 : Math.max(0, Math.min(100, Number(d.weight) || 0)),
     weightTbd: d.graded === "percent" && d.weightTbd ? true : undefined,
     graded: d.graded,
@@ -755,9 +762,14 @@ function AssignmentForm({ a, onSave, onCancel }: { a: DatedAssignment; onSave: (
         <Field label="What to do" className="md:col-span-2">
           <textarea className={inputCls} rows={3} value={d.what} onChange={(e) => set("what", e.target.value)} />
         </Field>
-        <Field label="Due date" hint="Due at 11:59 pm India time">
-          <input type="date" className={inputCls} value={d.dueDate} onChange={(e) => set("dueDate", e.target.value)} required />
-        </Field>
+        <div className="grid grid-cols-[1fr_9rem] gap-3">
+          <Field label="Due date">
+            <input type="date" className={inputCls} value={d.dueDate} onChange={(e) => set("dueDate", e.target.value)} required />
+          </Field>
+          <Field label="Time" hint="India time. Students get a reminder 30 min before.">
+            <input type="time" className={inputCls} value={d.dueTime} onChange={(e) => set("dueTime", e.target.value)} required />
+          </Field>
+        </div>
         <Field label="Marked as">
           <select className={inputCls} value={d.graded} onChange={(e) => set("graded", e.target.value as AssignmentDraft["graded"])}>
             <option value="percent">A grade (%)</option>
@@ -1121,7 +1133,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
         ))}
       </div>
       <p className="text-sm text-heather-700">
-        {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}.`}{" "}
+        {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}, ${time(a.due)} (India time). Hand-in times are recorded by KBU Canvas.`}{" "}
         {course.status === "upcoming" && "The course hasn't opened, so nothing is handed in yet. "}
         {live ? (
           "Each student sees only their own grade and feedback, on their Grades page."
@@ -1159,7 +1171,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
                     : a.handIn === false
                       ? "Nothing to upload"
                       : file
-                        ? `Handed in: ${file.name} · ${dayMonth(file.at)}`
+                        ? `Handed in${lateBy(file.at, a.due) ? ` ${lateBy(file.at, a.due).toUpperCase()}` : ""}: ${file.name} · ${dateTime(file.at)}`
                         : placeholder
                           ? "Handed in (placeholder)"
                           : course.status === "upcoming" || !due

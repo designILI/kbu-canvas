@@ -4,6 +4,7 @@ import ComingLater from "@/components/ComingLater";
 import GetToKnowKbu from "@/components/GetToKnowKbu";
 import { AssignmentsView, GradesView, ReadingsView, SessionsView, SyllabusView, TeamView } from "@/components/CoursePages";
 import { courseMenu } from "@/lib/courseMenu";
+import { MaterialsView } from "@/components/Materials";
 import { current } from "@/lib/currentStudent";
 
 export default async function CourseSection({ params }: { params: Promise<{ courseId: string; section: string }> }) {
@@ -15,6 +16,7 @@ export default async function CourseSection({ params }: { params: Promise<{ cour
   if (course.kind !== "onboarding") {
     if (section === "sessions") return <SessionsView course={course} data={data} />;
     if (section === "readings") return <ReadingsView course={course} data={data} />;
+    if (section === "materials") return <MaterialsView course={course} />;
     if (section === "assignments") return <AssignmentsView course={course} data={data} />;
     if (section === "grades") return <GradesView course={course} />;
     if (section === "syllabus") return <SyllabusView course={course} />;

@@ -18,6 +18,7 @@ const COURSE: MenuItem[] = [
   { slug: "sessions", label: "Sessions" },
   { slug: "syllabus", label: "Syllabus" },
   { slug: "readings", label: "Readings" },
+  { slug: "materials", label: "Materials" },
   { slug: "assignments", label: "Assignments" },
   { slug: "grades", label: "Grades" },
   { slug: "teaching-team", label: "Teaching Team" },

@@ -45,3 +45,27 @@ export function greeting(today: string): string {
   if (h < 17) return "Good afternoon";
   return "Good evening";
 }
+
+/** "Mon, 8 Feb · 6:00 pm", India time. */
+export function dateTime(iso: string): string {
+  return `${weekdayDate(iso)} · ${time(iso)}`;
+}
+
+/** How late something was: "2 hours late", "3 days late"; "" if on time. */
+export function lateBy(at: string, due: string): string {
+  const m = Math.round((Date.parse(at) - Date.parse(due)) / 60000);
+  if (m <= 0) return "";
+  if (m < 60) return `${m} min late`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h} ${h === 1 ? "hour" : "hours"} late`;
+  return `${Math.round(h / 24)} days late`;
+}
+
+/** "in 25 min", "in 2 hours" until a time; "" once it has passed. */
+export function timeLeft(iso: string, now = Date.now()): string {
+  const m = Math.ceil((Date.parse(iso) - now) / 60000);
+  if (m <= 0) return "";
+  if (m < 60) return `in ${m} min`;
+  const h = Math.round(m / 60);
+  return `in ${h} ${h === 1 ? "hour" : "hours"}`;
+}

@@ -67,6 +67,8 @@ function toIcs(items: Item[]): string {
       ...(it.allDay ? [`DTSTART;VALUE=DATE:${ymd(it.start).replace(/-/g, "")}`] : [`DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`]),
       `SUMMARY:${icsText((it.course ? `[${it.course.code}] ` : "") + it.title)}`,
       ...(it.where ? [`LOCATION:${icsText(it.where)}`] : []),
+      // A deadline's entry starts 30 minutes before it; the alarm rings then.
+      ...(it.kind === "due" ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(`${it.title} in 30 minutes`)}`, "TRIGGER:PT0M", "END:VALARM"] : []),
       "END:VEVENT",
     );
   }
@@ -243,7 +245,7 @@ export default function Calendar({ courses, events, terms, today }: { courses: C
           <button type="button" onClick={download} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-aub-950 px-3 py-2 font-semibold text-white hover:bg-aub-800">
             <CalendarPlus className="h-4 w-4" /> Add to my calendar
           </button>
-          <p className="mt-2 text-xs text-heather-600">Downloads a file that Google Calendar, Outlook or your phone&apos;s calendar can import. All times are India time (IST).</p>
+          <p className="mt-2 text-xs text-heather-600">Downloads a file that Google Calendar, Outlook or your phone&apos;s calendar can import, with an alarm 30 minutes before each deadline. All times are India time (IST). Download it again when dates change.</p>
         </section>
       </aside>
     </div>

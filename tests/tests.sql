@@ -237,6 +237,50 @@ select tests.ok((select bio from public.profiles where id = tests.id('faculty'))
 select public.remove_person('stranger@example.org', 'ta', null, 'course-1');
 reset role;
 
+-- ---------------- hand-in time and hidden course materials (0006) ----------------
+select tests.login('other.b2'); set role authenticated;
+insert into public.handins (course_id, assignment_id, student_id, file_path, file_name, size, handed_in_at)
+  values ('course-1', 'context-paper', auth.uid(), 'course-1/context-paper/' || auth.uid() || '/paper.pdf', 'paper.pdf', 10, '2020-01-01');
+select tests.ok((select handed_in_at from public.handins where assignment_id = 'context-paper' and student_id = auth.uid()) > now() - interval '1 minute',
+  'the hand-in time is the database''s clock, not the time the device sends');
+update public.handins set handed_in_at = '2020-01-01' where assignment_id = 'context-paper' and student_id = auth.uid();
+select tests.ok((select handed_in_at from public.handins where assignment_id = 'context-paper' and student_id = auth.uid()) > now() - interval '1 minute',
+  'and it cannot be changed to an earlier time');
+delete from public.handins where assignment_id = 'context-paper' and student_id = auth.uid();
+reset role;
+
+select tests.login('ta'); set role authenticated;
+insert into public.course_materials (course_id, title, link) values ('course-1', 'Hidden answers', 'https://example.org/a');
+insert into public.course_materials (course_id, title, link, shown) values ('course-1', 'Week 1 slides', 'https://example.org/s', true);
+insert into public.course_materials (course_id, title, link, show_from) values ('course-1', 'Later handout', 'https://example.org/l', now() + interval '2 days');
+insert into public.course_materials (course_id, title, file_path, file_name, show_from) values ('course-1', 'Opened handout', 'course-1/materials/h.pdf', 'h.pdf', now() - interval '1 hour');
+select tests.ok((select count(*) from public.course_materials) = 4, 'the teaching team sees all their materials, hidden ones too');
+select tests.expect_error($$insert into public.course_materials (course_id, title, link) values ('course-1', 'Bad', 'javascript:alert(1)')$$, 'check', 'only web links are allowed');
+select tests.expect_error($$insert into public.course_materials (course_id, title) values ('course-1', 'Empty')$$, 'check', 'a material needs a file or a link');
+select tests.expect_error($$insert into public.course_materials (course_id, title, link) values ('course-3', 'Not mine', 'https://example.org')$$, 'row-level security', 'a TA cannot add materials to a course they do not teach');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select string_agg(title, ', ' order by title) from public.course_materials) = 'Opened handout, Week 1 slides',
+  'a student sees only shown materials, and scheduled ones once their time has come');
+select tests.expect_error($$update public.course_materials set shown = true where title = 'Week 1 slides'$$, '0 rows', 'a student cannot change a material');
+select tests.expect_error($$insert into public.course_materials (course_id, title, link) values ('course-1', 'Mine', 'https://example.org')$$, 'row-level security', 'or add one');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok((select count(*) from public.course_materials) = 0, 'a student of another batch sees none');
+reset role;
+select tests.login('auditor'); set role authenticated;
+select tests.ok((select count(*) from public.course_materials) = 2, 'an audit student sees the shown ones');
+reset role;
+select tests.login('ta'); set role authenticated;
+update public.course_materials set shown = true where title = 'Hidden answers';
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select count(*) from public.course_materials) = 3, 'when the TA shows a hidden material, students see it at once');
+reset role;
+select tests.login('ta'); set role authenticated;
+delete from public.course_materials;
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');
