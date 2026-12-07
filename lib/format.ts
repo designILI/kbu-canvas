@@ -69,3 +69,9 @@ export function timeLeft(iso: string, now = Date.now()): string {
   const h = Math.round(m / 60);
   return `in ${h} ${h === 1 ? "hour" : "hours"}`;
 }
+
+/** Today as the app should use it: the real date and time on the live site, the prototype's fixed day otherwise. */
+export function todayFor(live: boolean, sample: string): string {
+  if (!live) return sample;
+  return new Date(Date.now() + 5.5 * 3600_000).toISOString().replace("Z", "+05:30");
+}

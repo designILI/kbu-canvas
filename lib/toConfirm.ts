@@ -233,9 +233,9 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "learning-catalogue",
     topic: "More learning at KBU (workshops, PD, integrated learning, independent courses)",
-    placeholder: "8 made-up offerings on the Courses page, with dates, places, credits and who can join.",
+    placeholder: "8 made-up offerings on the Courses page (More learning), with dates, places, credits and who can join. Each carries the flag until the programme office unticks \"Details still to confirm\" on Courses → Manage.",
     ask: "The real workshops, professional development, integrated learning programmes and independent courses for 2027: dates, place, length, credits (and how they count towards the MEL or the ABC), who can join, and how people sign up.",
-    where: "lib/learning.ts (OFFERINGS)",
+    where: "Live: Courses → More learning → Manage this list (programme office). Prototype sample: lib/learning.ts (SAMPLE_OFFERINGS)",
   },
 ];
 

@@ -111,3 +111,5 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - **Courses page** lists all of a person's courses and **More learning at KBU**: workshops, professional development,
   integrated learning and independent courses people can join for credit. "I'm interested" goes to the programme
   office (0012). The list is in code for now (`lib/learning.ts`, placeholders flagged "To confirm").
+- **The programme office keeps the More learning list itself** on a screen (owner, 7 Dec), not by asking for code
+  changes: Draft / Open / Closed, and it disappears after its last day.

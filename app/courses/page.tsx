@@ -4,6 +4,8 @@ import CoursesPage from "@/components/CoursesPage";
 import { current, currentView } from "@/lib/currentStudent";
 import { SAMPLE_TODAY, allCourses } from "@/lib/mock/data";
 import { getAccess } from "@/lib/access";
+import { todayFor } from "@/lib/format";
+import { isLive } from "@/lib/supabase/config";
 import { outlineFor } from "@/lib/mock/courseContent";
 
 export const metadata: Metadata = { title: "Courses" };
@@ -18,8 +20,8 @@ export default async function Courses() {
     const courses = allCourses()
       .map((r) => r.course)
       .filter((c) => outlineFor(c) && (!a || a.admin || mine.has(c.id)));
-    return <CoursesPage courses={courses} today={SAMPLE_TODAY} teaching />;
+    return <CoursesPage courses={courses} today={todayFor(isLive, SAMPLE_TODAY)} teaching />;
   }
   const { courses } = await current();
-  return <CoursesPage courses={courses} today={SAMPLE_TODAY} teaching={false} />;
+  return <CoursesPage courses={courses} today={todayFor(isLive, SAMPLE_TODAY)} teaching={false} />;
 }

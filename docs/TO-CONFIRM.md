@@ -161,6 +161,6 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** supabase/migrations/0001_canvas.sql
 
 ## More learning at KBU (workshops, PD, integrated learning, independent courses) (`learning-catalogue`)
-- **Now shows:** 8 made-up offerings on the Courses page, with dates, places, credits and who can join.
+- **Now shows:** 8 made-up offerings on the Courses page (More learning), with dates, places, credits and who can join. Each carries the flag until the programme office unticks "Details still to confirm" on Courses → Manage.
 - **Need from KBU:** The real workshops, professional development, integrated learning programmes and independent courses for 2027: dates, place, length, credits (and how they count towards the MEL or the ABC), who can join, and how people sign up.
-- **Change in:** lib/learning.ts (OFFERINGS)
+- **Change in:** Live: Courses → More learning → Manage this list (programme office). Prototype sample: lib/learning.ts (SAMPLE_OFFERINGS)

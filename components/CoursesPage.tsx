@@ -3,17 +3,20 @@
 // professional development, integrated learning and independent courses they can join (lib/learning.ts).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, CalendarDays, Check, Clock, MapPin, Star, Users } from "lucide-react";
+import { Award, BookOpen, CalendarDays, Check, Clock, ExternalLink, MapPin, Settings2, Star, Users } from "lucide-react";
 import type { Course } from "@/lib/types";
 import {
   KIND_LABEL,
   KIND_PLURAL,
-  OFFERINGS,
+  isFinished,
+  startLiveOfferings,
+  useOfferings,
   loadInterestList,
   setInterest,
   startLiveInterests,
   useInterests,
   type InterestRow,
+  type Offering,
   type OfferingKind,
 } from "@/lib/learning";
 import { dayMonth, daysUntil } from "@/lib/format";
@@ -29,8 +32,19 @@ const KIND_TONE: Record<OfferingKind, string> = {
   independent: "bg-ok-50 text-ok-700",
 };
 
+/** What people see in More learning: not drafts, not finished ones (the programme office manages those). */
+export function useShownOfferings(today: string): Offering[] | null {
+  const { live } = useSession();
+  useEffect(() => {
+    if (live) startLiveOfferings();
+  }, [live]);
+  const all = useOfferings();
+  return all && all.filter((o) => o.status !== "draft" && !isFinished(o, today)).sort((a, b) => a.starts.localeCompare(b.starts));
+}
+
 export default function CoursesPage({ courses, today, teaching }: { courses: Course[]; today: string; teaching: boolean }) {
   const [tab, setTab] = useState<Tab>("mine");
+  const offerings = useShownOfferings(today);
   useEffect(() => {
     if (location.hash === "#more") setTab("more");
   }, []);
@@ -50,7 +64,7 @@ export default function CoursesPage({ courses, today, teaching }: { courses: Cou
         {(
           [
             ["mine", teaching ? "Courses you teach" : "My courses", courses.length],
-            ["more", "More learning", OFFERINGS.length],
+            ["more", "More learning", offerings?.length ?? 0],
           ] as const
         ).map(([t, label, n]) => (
           <button
@@ -65,7 +79,7 @@ export default function CoursesPage({ courses, today, teaching }: { courses: Cou
           </button>
         ))}
       </div>
-      {tab === "mine" ? <MyCourses courses={courses} today={today} /> : <MoreLearning today={today} />}
+      {tab === "mine" ? <MyCourses courses={courses} today={today} /> : <MoreLearning today={today} offerings={offerings} />}
     </div>
   );
 }
@@ -123,7 +137,7 @@ function MyCourses({ courses, today }: { courses: Course[]; today: string }) {
 
 /* ---------------- More learning at KBU ---------------- */
 
-function MoreLearning({ today }: { today: string }) {
+function MoreLearning({ today, offerings }: { today: string; offerings: Offering[] | null }) {
   const { live, userId, admin } = useSession();
   const marks = useInterests();
   const [kind, setKind] = useState<OfferingKind | "all" | "mine">("all");
@@ -136,9 +150,8 @@ function MoreLearning({ today }: { today: string }) {
     if (live && admin) void loadInterestList().then(setWho);
   }, [live, admin, marks]);
 
-  const list = OFFERINGS.filter((o) => (kind === "all" ? true : kind === "mine" ? marks.includes(o.id) : o.kind === kind)).sort((a, b) =>
-    a.starts.localeCompare(b.starts),
-  );
+  const list = (offerings ?? []).filter((o) => (kind === "all" ? true : kind === "mine" ? marks.includes(o.id) : o.kind === kind));
+  const canManage = !live || admin;
   const chips: [typeof kind, string][] = [
     ["all", "All"],
     ...(Object.keys(KIND_PLURAL) as OfferingKind[]).map((k) => [k, KIND_PLURAL[k]] as [OfferingKind, string]),
@@ -150,9 +163,13 @@ function MoreLearning({ today }: { today: string }) {
       <div className="rounded-xl bg-cream-50 p-4 text-sm text-aub-900 ring-1 ring-cream-200">
         <p className="flex flex-wrap items-center gap-2 font-semibold">
           <Award className="h-4 w-4 text-rose-500" /> Workshops, professional development and courses you can join, many for credit.
-          <ToConfirmFlag id="learning-catalogue" />
         </p>
         <p className="mt-1 text-heather-700">Tap <b>I&apos;m interested</b> and the programme office will contact you with details and how to sign up.</p>
+        {canManage && (
+          <Link href="/courses/manage" className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50">
+            <Settings2 className="h-4 w-4" /> Manage this list{!live && " (programme office)"}
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
@@ -174,9 +191,11 @@ function MoreLearning({ today }: { today: string }) {
         </p>
       )}
 
-      {list.length === 0 ? (
+      {offerings === null ? (
+        <p className="text-sm text-heather-600">Opening…</p>
+      ) : list.length === 0 ? (
         <p className="rounded-xl bg-white p-6 text-sm text-heather-700 ring-1 ring-heather-100">
-          {kind === "mine" ? "Nothing marked yet. Tap I'm interested on anything you'd like to join." : "Nothing here yet."}
+          {kind === "mine" ? "Nothing marked yet. Tap I'm interested on anything you'd like to join." : "Nothing here at the moment. New workshops and courses appear here when the programme office adds them."}
         </p>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
@@ -190,8 +209,9 @@ function MoreLearning({ today }: { today: string }) {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${KIND_TONE[o.kind]}`}>{KIND_LABEL[o.kind]}</span>
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-aub-950">
                     <Award className="h-3.5 w-3.5 text-rose-500" />
-                    {o.credits ? `${o.credits} credit${o.credits > 1 ? "s" : ""}` : "Certificate, no credit"}
+                    {o.credits ? `${o.credits} credit${o.credits !== 1 ? "s" : ""}` : "Certificate, no credit"}
                   </span>
+                  {o.placeholder && <ToConfirmFlag id="learning-catalogue" link={false} />}
                 </div>
                 <h3 className="mt-2 text-lg font-semibold leading-snug text-aub-950">{o.title}</h3>
                 <p className="mt-1 text-sm text-aub-900">{o.about}</p>
@@ -210,8 +230,22 @@ function MoreLearning({ today }: { today: string }) {
                     <Users className="h-4 w-4 shrink-0 text-rose-500" /> For: {o.who}
                   </li>
                 </ul>
+                {(o.howToJoin || o.link) && (
+                  <p className="mt-3 text-sm text-aub-900">
+                    {o.howToJoin && <span><b>How to join:</b> {o.howToJoin} </span>}
+                    {o.link && (
+                      <a href={o.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-aub-950 underline">
+                        Sign-up form <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </p>
+                )}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+                  {o.status === "closed" && !on ? (
+                    <span className="rounded-lg bg-heather-50 px-3 py-2 text-sm font-semibold text-heather-700">Not taking names now</span>
+                  ) : (
                   <button
+                    disabled={o.status === "closed" && !on}
                     type="button"
                     aria-pressed={on}
                     onClick={() => void setInterest(o.id, !on).then(setMsg)}
@@ -219,6 +253,7 @@ function MoreLearning({ today }: { today: string }) {
                   >
                     {on ? <Check className="h-4 w-4" /> : <Star className="h-4 w-4" />} {on ? "Interested" : "I'm interested"}
                   </button>
+                  )}
                   {on && <span className="text-xs text-heather-600">The programme office will be in touch.</span>}
                 </div>
                 {live && admin && who && (

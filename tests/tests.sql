@@ -395,6 +395,30 @@ select tests.ok((select count(*) from public.learning_interest_list() where offe
   'the programme office sees who is interested');
 reset role;
 
+-- ---------------- the programme office keeps the More learning list (0013) ----------------
+select tests.login('office'); set role authenticated;
+select tests.ok((select count(*) from public.learning_offerings) = 8, 'the list starts with the 8 sample offerings');
+insert into public.learning_offerings (id, kind, title, starts, status) values ('ws-draft-test', 'workshop', 'A draft workshop', '2027-03-01', 'draft');
+insert into public.learning_offerings (id, kind, title, starts, status) values ('ws-closed-test', 'workshop', 'A full workshop', '2027-03-01', 'closed');
+select tests.ok((select count(*) from public.learning_offerings) = 10, 'the office adds new ones');
+select tests.expect_error($$insert into public.learning_offerings (id, kind, title, starts, link) values ('ws-bad', 'workshop', 'Bad link', '2027-03-01', 'not a link')$$,
+  'check constraint', 'a sign-up link must start with https://');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok((select count(*) from public.learning_offerings) = 9 and not exists (select 1 from public.learning_offerings where id = 'ws-draft-test'),
+  'students see open and closed offerings, not drafts');
+select tests.expect_error($$insert into public.learning_offerings (id, kind, title, starts) values ('ws-mine', 'workshop', 'My own workshop', '2027-03-01')$$,
+  'row-level security', 'and cannot add any');
+update public.learning_offerings set title = 'Changed' where id = 'ws-ai-classroom';
+select tests.ok((select title from public.learning_offerings where id = 'ws-ai-classroom') <> 'Changed', 'or change any');
+select tests.expect_error($$insert into public.learning_interests (offering_id) values ('ws-closed-test')$$, 'row-level security', 'interest only in open offerings');
+insert into public.learning_interests (offering_id) values ('pd-plc');
+reset role;
+select tests.login('office'); set role authenticated;
+delete from public.learning_offerings where id in ('pd-plc', 'ws-draft-test', 'ws-closed-test');
+reset role;
+select tests.ok(not exists (select 1 from public.learning_interests where offering_id = 'pd-plc'), 'deleting an offering removes its interest marks');
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

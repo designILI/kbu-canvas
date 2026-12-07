@@ -290,3 +290,16 @@
   143 database checks. Prototype: marks on this device.
 - The 8 offerings are placeholders (`lib/learning.ts`, "To confirm": learning-catalogue).
 - Decided: sign-in with **Google**, and a **Feedback button** inside KBU Canvas (both to build next).
+
+## Step 23: The programme office keeps the More learning list (7 Dec 2026)
+- Courses → More learning → **Manage this list** (`/courses/manage`, Admins only; prototype: anyone, on this device):
+  **Add one**, **Edit**, **Delete**. Fields: type, title, what it's about, first and last day, when in words, where,
+  how long, credits (0 = certificate), who can join, how to join, sign-up form link, **Who sees it** (Draft = only the
+  office · Open = everyone, can say they're interested · Closed = shown, not taking names) and "Details still to
+  confirm" (the To confirm flag). Under each one: how many are interested, their names and emails, **Copy all emails**.
+- Finished ones (last day passed) are hidden from everyone else and listed under Finished for the office.
+- `0013_learning_offerings.sql`: `learning_offerings` (everyone signed in reads open/closed ones; only Admins change),
+  created once with the 8 sample offerings (running setup.sql again never brings back deleted ones); deleting one
+  removes its interest marks; interest only in open ones. 151 database checks.
+- Code: `components/OfferingsManager.tsx`, `lib/learning.ts` (store, checks), `todayFor()` in `lib/format.ts` (real
+  date on the live site).
