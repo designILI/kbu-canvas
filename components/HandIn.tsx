@@ -1,0 +1,120 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { CircleCheck, FileText, Lock, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ACCEPT, MAX_MB, checkFile, setHandIn, sizeLabel, useHandIns } from "@/lib/submissions";
+
+const TZ = "Asia/Kolkata";
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ }).toLowerCase().replace(/^(\d+ )(\w)/, (_, a, b) => a + b.toUpperCase());
+
+/**
+ * Hand in one file for an assignment. `state`: open (can upload / replace), closed (due date passed),
+ * notYet (course hasn't opened). `earlier` = a hand-in already in the data (e.g. a finished course).
+ */
+export default function HandIn({
+  storeKey,
+  state,
+  dueLabel,
+  earlier,
+}: {
+  storeKey: string;
+  state: "open" | "closed" | "notYet";
+  dueLabel: string;
+  earlier?: { name: string; at: string };
+}) {
+  const all = useHandIns();
+  const mine = all[storeKey];
+  const file = mine ?? (earlier ? { ...earlier, size: 0 } : undefined);
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
+
+  function take(f: File | undefined) {
+    if (!f) return;
+    const problem = checkFile(f);
+    setError(problem);
+    if (!problem) setHandIn(storeKey, { name: f.name, size: f.size, at: new Date().toISOString() });
+  }
+
+  if (state === "notYet")
+    return (
+      <div className="rounded-xl border border-dashed border-heather-200 bg-heather-50 p-5 text-sm text-heather-700">
+        <Lock className="mb-1 h-5 w-5" /> You can hand in once the course opens.
+      </div>
+    );
+
+  return (
+    <div className="space-y-3">
+      {file && (
+        <div className="flex items-center gap-3 rounded-xl bg-ok-50 p-4 ring-1 ring-ok-600/20" data-testid="handed-in">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-ok-700">
+            <FileText className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-ok-700">
+              <CircleCheck className="h-4 w-4" /> Handed in
+            </p>
+            <p className="truncate text-sm font-semibold text-aub-950">{file.name}</p>
+            <p className="text-xs text-heather-700">
+              {stamp(file.at)}
+              {file.size ? ` · ${sizeLabel(file.size)}` : ""}
+            </p>
+          </div>
+          {state === "open" && mine && (
+            <button
+              type="button"
+              onClick={() => setHandIn(storeKey, null)}
+              className="rounded-lg p-2 text-heather-600 hover:bg-white hover:text-due-600"
+              aria-label="Remove this file"
+              title="Remove this file"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {state === "open" ? (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            take(e.dataTransfer.files[0]);
+          }}
+          className={`rounded-xl border-2 border-dashed p-5 text-center transition ${drag ? "border-rose-500 bg-rose-50" : "border-heather-200 bg-white"}`}
+        >
+          <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a file to hand in" onChange={(e) => take(e.target.files?.[0])} />
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
+          >
+            {file ? <RefreshCw className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
+            {file ? "Replace file" : "Upload your file"}
+          </button>
+          <p className="mt-2 text-xs text-heather-600">
+            or drag it here · PDF, Word, PowerPoint or image, up to {MAX_MB} MB · you can replace it until {dueLabel}
+          </p>
+          {error && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-due-600">
+              {error}
+            </p>
+          )}
+        </div>
+      ) : (
+        !file && (
+          <div className="rounded-xl border border-dashed border-due-600/40 bg-due-50 p-5 text-sm text-due-600">
+            <Lock className="mb-1 h-5 w-5" /> The due date has passed. To hand in late, ask your TA first.
+          </div>
+        )
+      )}
+      <p className="text-xs text-heather-500">Prototype: your file stays on your computer; only its name is kept on this device.</p>
+    </div>
+  );
+}

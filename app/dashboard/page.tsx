@@ -9,7 +9,8 @@ import { OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
 import { SAMPLE_TODAY, programme } from "@/lib/mock/data";
 import { current } from "@/lib/currentStudent";
-import { daysUntil, greeting } from "@/lib/format";
+import { outlineFor, resultsFor } from "@/lib/mock/courseContent";
+import { dayMonth, daysUntil, greeting } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -22,6 +23,16 @@ export default async function Dashboard() {
   const currentCourses = courses.filter((c) => c.status === "current");
   const upcoming = courses.filter((c) => c.status === "upcoming");
   const past = courses.filter((c) => c.status === "past");
+  // Latest feedback from any course with grades (sample data).
+  const feedback = courses
+    .flatMap((c) => {
+      const o = outlineFor(c);
+      const r = resultsFor(c);
+      return (o?.assignments ?? []).filter((a) => r[a.id]?.feedback).map((a) => ({ course: c, a, r: r[a.id] }));
+    })
+    .sort((x, y) => (y.r.returned ?? "").localeCompare(x.r.returned ?? ""))
+    .slice(0, 2);
+  const gradesCourse = feedback[0]?.course;
   const tasksOf = (courseId: string) => tasks.filter((t) => t.courseId === courseId);
   const upcomingEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 4);
 
@@ -104,12 +115,31 @@ export default async function Dashboard() {
         </Card>
         <Card className="p-4">
           <SectionTitle icon={<MessageSquareText className="h-4 w-4 text-rose-500" />}>Recent Feedback</SectionTitle>
-          <p className="text-sm text-heather-600">
-            {past.length ? "Feedback on your finished courses will appear here once grades are added." : "Nothing yet. Feedback on your work will appear here."}
-          </p>
+          {feedback.length ? (
+            <ul className="space-y-3">
+              {feedback.map(({ course, a, r }) => (
+                <li key={course.id + a.id}>
+                  <Link href={`/courses/${course.id}/assignments/${a.id}`} className="block rounded-lg p-2 -m-2 hover:bg-cream-100">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold leading-snug">{a.title}</span>
+                      {r.score != null && <span className="font-display text-lg font-semibold">{r.score}%</span>}
+                    </span>
+                    <span className="block text-xs text-heather-600">
+                      {course.code} · {r.by} · {r.returned ? dayMonth(r.returned) : ""}
+                    </span>
+                    <span className="mt-1 line-clamp-2 block text-sm text-aub-900">{r.feedback}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-heather-600">
+              {past.length ? "Feedback on your finished courses will appear here once grades are added." : "Nothing yet. Feedback on your work will appear here."}
+            </p>
+          )}
         </Card>
         <Link
-          href="/soon/grades"
+          href={gradesCourse ? `/courses/${gradesCourse.id}/grades` : "/soon/grades"}
           className="flex items-center justify-center gap-2 rounded-lg border border-heather-200 bg-white px-4 py-2.5 text-sm font-semibold text-aub-950 hover:bg-heather-50"
         >
           <GraduationCap className="h-4 w-4" /> View grades

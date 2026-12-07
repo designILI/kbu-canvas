@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-23 items.
+24 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -101,7 +101,7 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** lib/mock/data.ts (batch1 courses, starts)
 
 ## Assignments, weights and grading (`assessment`)
-- **Now shows:** Reflection journal 20%, participation 15%, school context map 25%, final context paper 40%. Grades shown as percentages.
+- **Now shows:** Reflection journal 20%, participation 15%, school context map 25% (30% for Batch 2), final context paper 40% (35% for Batch 2). KBU's grading system is not decided yet, so grades are shown as percentages; End Term work is marked Complete / Not yet. Sample grades and feedback for Batch 1.
 - **Need from KBU:** Each course's assessed work, weights and due dates, and KBU's grading scale (letters, percentages or grade points).
 - **Change in:** lib/mock/courseContent.ts (assignments)
 
@@ -114,6 +114,11 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** Attendance, late work, use of AI, and academic integrity, written in general terms.
 - **Need from KBU:** KBU's actual policies (and where the official versions live, e.g. the student handbook).
 - **Change in:** lib/mock/courseContent.ts (policies)
+
+## Handing in work (`hand-in`)
+- **Now shows:** Students upload a file in Canvas: PDF, Word, PowerPoint or images, up to 20 MB, and can replace it until the due date (in the prototype only the file's name is kept, on the student's own device).
+- **Need from KBU:** Which file types and sizes to allow, whether late work can be uploaded, and whether TAs return marked-up files.
+- **Change in:** components/HandIn.tsx
 
 ## Course preview video (`course-video`)
 - **Now shows:** An empty video frame on each course page.

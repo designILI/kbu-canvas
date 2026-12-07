@@ -148,7 +148,7 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "assessment",
     topic: "Assignments, weights and grading",
-    placeholder: "Reflection journal 20%, participation 15%, school context map 25%, final context paper 40%. Grades shown as percentages.",
+    placeholder: "Reflection journal 20%, participation 15%, school context map 25% (30% for Batch 2), final context paper 40% (35% for Batch 2). KBU's grading system is not decided yet, so grades are shown as percentages; End Term work is marked Complete / Not yet. Sample grades and feedback for Batch 1.",
     ask: "Each course's assessed work, weights and due dates, and KBU's grading scale (letters, percentages or grade points).",
     where: "lib/mock/courseContent.ts (assignments)",
   },
@@ -165,6 +165,13 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     placeholder: "Attendance, late work, use of AI, and academic integrity, written in general terms.",
     ask: "KBU's actual policies (and where the official versions live, e.g. the student handbook).",
     where: "lib/mock/courseContent.ts (policies)",
+  },
+  {
+    id: "hand-in",
+    topic: "Handing in work",
+    placeholder: "Students upload a file in Canvas: PDF, Word, PowerPoint or images, up to 20 MB, and can replace it until the due date (in the prototype only the file's name is kept, on the student's own device).",
+    ask: "Which file types and sizes to allow, whether late work can be uploaded, and whether TAs return marked-up files.",
+    where: "components/HandIn.tsx",
   },
   {
     id: "course-video",

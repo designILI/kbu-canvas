@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import CourseShell from "@/components/CourseShell";
 import ComingLater from "@/components/ComingLater";
-import { SessionsView, SyllabusView, TeamView } from "@/components/CoursePages";
+import { AssignmentsView, GradesView, ReadingsView, SessionsView, SyllabusView, TeamView } from "@/components/CoursePages";
 import { courseMenu } from "@/lib/courseMenu";
 import { current } from "@/lib/currentStudent";
 
@@ -12,7 +12,10 @@ export default async function CourseSection({ params }: { params: Promise<{ cour
   const item = course && courseMenu(course.kind).find((m) => m.slug === section);
   if (!course || !item) notFound();
   if (course.kind !== "onboarding") {
-    if (section === "sessions") return <SessionsView course={course} />;
+    if (section === "sessions") return <SessionsView course={course} data={data} />;
+    if (section === "readings") return <ReadingsView course={course} data={data} />;
+    if (section === "assignments") return <AssignmentsView course={course} data={data} />;
+    if (section === "grades") return <GradesView course={course} />;
     if (section === "syllabus") return <SyllabusView course={course} />;
     if (section === "teaching-team") return <TeamView course={course} data={data} />;
   }

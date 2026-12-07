@@ -48,3 +48,16 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 
 ## 7 Dec 2026 (Step 5)
 - Next screen: the course page. **Placeholder teaching-team names** (roles only) until the owner confirms real names.
+
+## 7 Dec 2026 (Step 6)
+- **Handing in:** students upload a file in Canvas (not a Drive link). Prototype keeps only the file name on the device.
+- **Grading:** KBU's system isn't decided; percentages for now (flagged). Optional terms are marked Complete / Not yet.
+- **Same course, different runs:** a course has a standard outline (the faculty's), and each batch's run is a copy the
+  teaching team can change (sessions, readings, assignments, weights, dates). Students see "Changed for Batch N"
+  where their run differs. Batch 2's Course 1 shows this.
+- **Same format for every course:** all courses use the same pages and layout (Home, Sessions, Syllabus, Readings,
+  Assignments, Grades, Teaching Team); only the content differs.
+- **Teaching-team editing (to build):** the TA (and faculty) of a course must be able to add and edit its content from
+  their own side of Canvas: sessions, readings and files, assignments, dates, announcements, and grades + feedback.
+  This needs logins and a database (the next big step).
+- The owner has a real syllabus to try in this format.

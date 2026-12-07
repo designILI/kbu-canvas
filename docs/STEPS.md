@@ -74,3 +74,19 @@
   show "not added yet". Batch 2 sees it as a preview (opens 8 Feb 2027); Batch 1 sees it finished (May–Jun 2026).
 - 7 new TO CONFIRM items (outline, schedule, Batch 1 2026 dates, assessment, teaching team, policies, video): 23 in all.
 - Readings, Assignments and Grades still show "comes in a later step"; Book office hours / Message / PDF are greyed out.
+
+## Step 6: Readings, Assignments, Grades; one course, different runs (done)
+- **Readings** (`/readings`): every reading by session, with source, type, time and "read before" date; Open is greyed
+  until the TA adds files.
+- **Assignments** (`/assignments`, `/assignments/<id>`): list with status (due in n days, handed in, graded, missing,
+  opens with the course); each assignment has what to do, what the team looks for, and **Your work**: upload a file
+  (PDF, Word, PowerPoint, image, up to 20 MB; drag or choose), replace or remove until the due date, closed after.
+  Prototype: only the file name is kept on the device (`lib/submissions.ts`, `components/HandIn.tsx`).
+- **Grades** (`/grades`): course grade so far (weighted), graded count, table, and feedback from Faculty / TA.
+  Dashboard "Recent Feedback" shows the latest two; "View grades" opens them.
+- **Runs:** `lib/mock/courseContent.ts` keeps a standard outline per course and, per batch's run, `changes`
+  (note, sessions, assignments) and `results` (hand-ins, grades, feedback). Batch 2's Course 1 has changes
+  (marked "Changed for Batch 2"); Batch 1's Course 1 has full grades (83%).
+- **Batch 1 End Term** is now a live course in the same format (4 Thursday sessions, two Complete / Not yet hand-ins),
+  so uploading can be tried today.
+- New TO CONFIRM item: handing in (file types, size, late work). 24 in all.

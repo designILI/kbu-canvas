@@ -28,10 +28,14 @@ export type SessionPlan = {
 export type Assignment = {
   id: string;
   title: string;
-  weight: number; // % of the course grade
+  weight: number; // % of the course grade (0 = not counted)
   dueWeek: number; // due on the Sunday at the end of this week
+  dueOffset?: number; // or: due this many days after the course starts
   what: string;
   length?: string;
+  handIn?: false; // false = nothing to upload (e.g. participation)
+  graded?: "percent" | "complete"; // default percent
+  criteria?: string[]; // what the teaching team looks for
 };
 
 export type TeamMember = {
@@ -215,22 +219,144 @@ const CONTEXT: Outline = {
     },
   ],
   assignments: [
-    { id: "journal", title: "Reflection journal", weight: 20, dueWeek: 6, what: "A short entry after each session, in your KBU journal. The TA reads it at the end of Weeks 3 and 6.", length: "150–300 words an entry" },
-    { id: "participation", title: "Participation", weight: 15, dueWeek: 6, what: "Taking part in sessions, small groups and the studio day: listening, asking and building on others' ideas." },
-    { id: "context-map", title: "School context map", weight: 25, dueWeek: 3, what: "A map of your school's context (people, places, languages, resources) with a short note on what it shows.", length: "Map + 800 words" },
-    { id: "context-paper", title: "Context paper: one policy, three levels", weight: 40, dueWeek: 6, what: "Follow one policy or goal from the global and national level to your own classroom, and take a position as a leader.", length: "2,500 words" },
+    { id: "journal", title: "Reflection journal", weight: 20, dueWeek: 6, handIn: false, what: "A short entry after each session, in your KBU journal. The TA reads it at the end of Weeks 3 and 6.", length: "150–300 words an entry" },
+    { id: "participation", title: "Participation", weight: 15, dueWeek: 6, handIn: false, what: "Taking part in sessions, small groups and the studio day: listening, asking and building on others' ideas." },
+    { id: "context-map", title: "School context map", weight: 25, dueWeek: 3, criteria: ["Shows people, places, languages and resources", "The note explains what the map shows and leaves out", "Uses what you learned in Sessions 1–5"], what: "A map of your school's context (people, places, languages, resources) with a short note on what it shows.", length: "Map + 800 words" },
+    { id: "context-paper", title: "Context paper: one policy, three levels", weight: 40, dueWeek: 6, criteria: ["Traces the policy clearly at all three levels", "Uses evidence: data, readings and your own observations", "Takes a clear position as a leader, and tests it", "Names every source"], what: "Follow one policy or goal from the global and national level to your own classroom, and take a position as a leader.", length: "2,500 words" },
   ],
   policies: POLICIES,
   team: TEAM,
 };
 
-const OUTLINES: Record<string, Outline> = { [CONTEXT.id]: CONTEXT };
+const END_TERM: Outline = {
+  id: "end-term",
+  requirement: "Optional · no credits",
+  credits: { kbu: 0, ugc: 0 },
+  description:
+    "Four quiet weeks at the end of Year 1 to read, reflect and get your portfolio ready. Choose a reading from the End Term list, meet in a reading circle, and talk through your portfolio with the teaching team before Year 2.",
+  outcomes: ["Read one text closely and connect it to your practice.", "Write honestly about what Year 1 changed in your teaching or leading.", "Prepare your portfolio for Year 2."],
+  themes: [
+    { from: 1, to: 2, title: "Read", text: "Look back at Year 1 and choose your reading." },
+    { from: 3, to: 3, title: "Reflect", text: "Write your reflection and talk through your portfolio." },
+    { from: 4, to: 4, title: "Look ahead", text: "Close Year 1 together and plan for Year 2." },
+  ],
+  meets: "Thursdays, 6:00 – 7:30 pm, online (Zoom)",
+  syllabusUpdated: "2026-11-15",
+  sessions: [
+    {
+      n: 1, week: 1, day: 3, mode: "online",
+      title: "Opening circle: what did Year 1 teach you?",
+      question: "What has changed in you since orientation?",
+      before: { readings: [], tasks: ["Read back through your journal entries from Courses 1–5."] },
+      inClass: ["Each person brings one journal entry to read aloud.", "Introduction to the End Term reading list."],
+      after: "Which entry did you choose to share, and why that one?",
+    },
+    {
+      n: 2, week: 2, day: 3, mode: "online",
+      title: "Reading circle",
+      question: "What did your reading say to your own school?",
+      before: { readings: [{ title: "Your chosen End Term reading", source: "From the End Term reading list", kind: "Book chapter", minutes: 90 }], tasks: ["Hand in your reading note before the circle."] },
+      inClass: ["Small circles: each person shares their reading in five minutes.", "Find the links between the readings."],
+      after: "One idea from someone else's reading that you want to follow up.",
+    },
+    {
+      n: 3, week: 3, day: 3, mode: "online",
+      title: "Portfolio conversations",
+      question: "What does your portfolio show about your growth?",
+      before: { readings: [], tasks: ["Bring a draft of your End Term reflection.", "Have your portfolio folder open."] },
+      inClass: ["One-to-one conversations with the TA (15 minutes each).", "While you wait: peer feedback in pairs."],
+      after: "What will you add to your portfolio before Year 2?",
+    },
+    {
+      n: 4, week: 4, day: 3, mode: "online",
+      title: "Closing: into Year 2",
+      question: "What do you carry into Year 2?",
+      before: { readings: [], tasks: [] },
+      inClass: ["Closing circle.", "A first look at Year 2: specialisation strands and the action research thesis."],
+      after: "Write a short letter to yourself to open at the start of Year 2.",
+    },
+  ],
+  assignments: [
+    { id: "reading-note", title: "Your End Term reading note", weight: 0, dueWeek: 2, dueOffset: 10, graded: "complete", what: "Half a page: which reading you chose from the list, and why it matters for your work.", length: "Half a page", criteria: ["Names the reading", "Says why you chose it"] },
+    { id: "reflection", title: "End Term reflection", weight: 0, dueWeek: 3, graded: "complete", what: "One page: what has Year 1 changed in how you teach or lead? Use examples from your journal.", length: "1 page", criteria: ["Honest and specific", "Uses at least two journal entries", "Says what you will do next"] },
+  ],
+  policies: POLICIES,
+  team: TEAM,
+};
+
+const OUTLINES: Record<string, Outline> = { [CONTEXT.id]: CONTEXT, [END_TERM.id]: END_TERM };
+
+/* -------- each batch's run of a course -------- */
+
+/** What a batch's run changes from the standard outline (the teaching team edits this per run). */
+export type RunChanges = {
+  note: string; // shown to students: what is different this time
+  sessions?: Record<number, Partial<SessionPlan>>;
+  assignments?: Record<string, Partial<Assignment>>;
+};
+
+export type Result = {
+  file?: { name: string; at: string }; // what the student handed in
+  score?: number; // percent
+  complete?: boolean;
+  feedback?: string;
+  by?: TeamMember["role"];
+  returned?: string; // ISO date the grade came back
+};
+
+type Run = { changes?: RunChanges; results?: Record<string, Result> };
+
+// Keyed by the course id in lib/mock/data.ts (one id = one batch's run).
+const RUNS: Record<string, Run> = {
+  // Batch 2 takes Course 1 after Batch 1: the team changed a few things.
+  "course-1": {
+    changes: {
+      note: "Changed for Batch 2 after Batch 1's feedback: more weight on the school context map, a new task in Session 2, and Batch 1 students join Session 10.",
+      sessions: {
+        2: { before: { readings: [{ title: "UDISE+ school report card for your district", source: "Ministry of Education, latest year", kind: "Data", minutes: 30 }], tasks: ["Note three numbers about your district's schools that you didn't know.", "Ask a senior colleague how schools in your area have changed in 20 years."] } },
+        10: { inClass: ["Panel: two Batch 1 students share how the futures workshop changed their school's plans.", "Futures workshop: your school in 25 years."] },
+      },
+      assignments: {
+        "context-map": { weight: 30, length: "Map + 600 words" },
+        "context-paper": { weight: 35 },
+      },
+    },
+  },
+  "b1-course-1": {
+    results: {
+      journal: { score: 88, by: "Teaching Assistant (TA)", returned: "2026-07-03", feedback: "Your entries grew deeper over the six weeks; the one on language at home was especially honest. Keep ending each entry with what you will try next." },
+      participation: { score: 90, by: "Course Faculty", returned: "2026-07-03", feedback: "You listened well and often built on others' ideas. In the studio day your questions moved the group forward." },
+      "context-map": { file: { name: "school-context-map.pdf", at: "2026-06-07T20:41:00+05:30" }, score: 82, by: "Teaching Assistant (TA)", returned: "2026-06-12", feedback: "A clear, rich map of your school's world. The note could say more about what the map leaves out: who is missing from it?" },
+      "context-paper": { file: { name: "context-paper-final.docx", at: "2026-06-28T22:15:00+05:30" }, score: 78, by: "Course Faculty", returned: "2026-07-10", feedback: "A thoughtful trace of NEP 2020's language recommendations into your own classroom, and your stance is clear. Next time, test your position against one strong counter-argument." },
+    },
+  },
+  "b1-endterm": { results: {} },
+};
 
 /** Teaching team placeholders for any course (also for courses with no outline yet). */
 export const DEFAULT_TEAM = TEAM;
 
-export function outlineFor(course: Course): Outline | undefined {
-  return course.content ? OUTLINES[course.content] : undefined;
+export type RunOutline = Outline & { changes?: RunChanges; changedSessions: number[]; changedAssignments: string[] };
+
+/** The course's outline as this batch's run has it: the standard outline plus the run's changes. */
+export function outlineFor(course: Course): RunOutline | undefined {
+  const base = course.content ? OUTLINES[course.content] : undefined;
+  if (!base) return undefined;
+  const ch = RUNS[course.id]?.changes;
+  if (!ch) return { ...base, changedSessions: [], changedAssignments: [] };
+  return {
+    ...base,
+    sessions: base.sessions.map((s) => (ch.sessions?.[s.n] ? { ...s, ...ch.sessions[s.n] } : s)),
+    assignments: base.assignments.map((a) => (ch.assignments?.[a.id] ? { ...a, ...ch.assignments[a.id] } : a)),
+    changes: ch,
+    changedSessions: Object.keys(ch.sessions ?? {}).map(Number),
+    changedAssignments: Object.keys(ch.assignments ?? {}),
+  };
+}
+
+/** The student's hand-ins and grades for this run (sample data; per student once there is a database). */
+export function resultsFor(course: Course): Record<string, Result> {
+  return RUNS[course.id]?.results ?? {};
 }
 
 /* -------- dates -------- */
@@ -267,7 +393,7 @@ export function assignmentsFor(course: Course, outline: Outline, today = SAMPLE_
   const start = course.starts ?? "2027-01-04";
   return outline.assignments
     .map((a) => {
-      const due = `${addDays(start, a.dueWeek * 7 - 1)}T23:59:00+05:30`;
+      const due = `${addDays(start, a.dueOffset ?? a.dueWeek * 7 - 1)}T23:59:00+05:30`;
       return { ...a, due, state: (Date.parse(due) < Date.parse(today) ? "done" : "open") as DatedAssignment["state"] };
     })
     .sort((a, b) => a.due.localeCompare(b.due));

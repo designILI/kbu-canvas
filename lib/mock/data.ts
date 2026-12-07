@@ -90,7 +90,7 @@ const b2Events: CalendarEvent[] = [
 const b1Student: Student = { id: "b1", name: "Sample Student", programmeId: "mel", cohort: "2026", batch: "Batch 1", year: 1, groups: ["everyone"] };
 
 const b1Courses: Course[] = [
-  { id: "b1-endterm", code: "End Term", title: "End Term: Reading & Reflection", kind: "resource", status: "current", termLabel: "2026 · End Term (optional)", palette: 5, confirm: "batch1-endterm" },
+  { id: "b1-endterm", code: "End Term", title: "End Term: Reading & Reflection", kind: "resource", status: "current", termLabel: "2026 · End Term (optional)", starts: "2026-11-30", content: "end-term", palette: 5, confirm: "batch1-endterm" },
   { id: "b1-journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "current", termLabel: "Whole programme", palette: 3, confirm: "portfolio" },
   { id: "b1-jterm", code: "J Term", title: "J Term: Reading, Reflection & Portfolio", kind: "resource", status: "upcoming", termLabel: "2027 · J Term (optional)", opens: "2027-01-04", palette: 2, confirm: "batch1-endterm" },
   { id: "b1-course-6", code: "Course 6", title: "Online Leadership Course", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "batch1-course6" },
