@@ -59,6 +59,16 @@ All of this is live and the database is up to date (owner ran setup.sql up to 00
   "I'm interested" (0012). The programme office keeps the list on `/courses/manage` (0013, Step 23).
 - **Decided 7 Dec:** sign-in with Google; Feedback button inside KBU Canvas. Both still to build.
 
+## Where we left off (7 Dec 2026, evening)
+Owner paused for the day to gather feedback from people trying the site. Everything up to Step 24 is live, database
+up to 0013. When coming back: ask what feedback came in (add it to `docs/feedback/` first), then:
+- **Next to build (owner's order):** Google sign-in (decided; first ask which Google account should own the sign-in
+  set-up, ideally a KBU one, then click-by-click Google Cloud steps), then the Feedback button inside KBU Canvas.
+- **Waiting on the owner:** the real 2027 list for More learning (title, dates, place, length, credits, who, how to
+  join; the office can now enter it on `/courses/manage`); whether those credits count towards the MEL's 72 or only
+  the ABC; profiles: are the optional details right, should students see each other's profiles in all shared courses
+  (as built), and should the dashboard nudge people to add a photo?
+
 ## Next: the pilot
 The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).
 Pilot feedback goes into `docs/feedback/BACKLOG.md` (one line per point) and `docs/feedback/sessions/` (one note per
@@ -70,4 +80,4 @@ pilot: read the backlog, ask which points to build, start with the "B. To build 
    a student turns on all right?
 2. On phones, To Do and Coming Up are below all the courses: move To Do up under the welcome card?
 3. Earlier, still open: email sender address; change the test passwords; delete the test message with
-   SQL; remove the test account (claudetest) from Batch 2 after testing. 31 placeholders "to confirm" (`docs/TO-CONFIRM.md`).
+   SQL; remove the test account (claudetest) from Batch 2 after testing. 32 placeholders "to confirm" (`docs/TO-CONFIRM.md`).
