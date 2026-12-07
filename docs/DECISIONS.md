@@ -113,3 +113,5 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
   office (0012). The list is in code for now (`lib/learning.ts`, placeholders flagged "To confirm").
 - **The programme office keeps the More learning list itself** on a screen (owner, 7 Dec), not by asking for code
   changes: Draft / Open / Closed, and it disappears after its last day.
+- **Profiles (owner, 7 Dec):** students see each other's profiles in every course they share (kept as built), and the
+  dashboard prompts people to add a photo (to build next time).

@@ -66,8 +66,10 @@ up to 0013. When coming back: ask what feedback came in (add it to `docs/feedbac
   set-up, ideally a KBU one, then click-by-click Google Cloud steps), then the Feedback button inside KBU Canvas.
 - **Waiting on the owner:** the real 2027 list for More learning (title, dates, place, length, credits, who, how to
   join; the office can now enter it on `/courses/manage`); whether those credits count towards the MEL's 72 or only
-  the ABC; profiles: are the optional details right, should students see each other's profiles in all shared courses
-  (as built), and should the dashboard nudge people to add a photo?
+  the ABC; profiles: are the optional details right?
+- **Decided 7 Dec (profiles):** students see each other's profiles in all shared courses (as built: keep). The
+  dashboard should **prompt people to add a photo** (to build: a small dismissable card on the dashboard until they
+  have a photo, linking to `/account`). Small; can go before Google sign-in.
 
 ## Next: the pilot
 The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).
