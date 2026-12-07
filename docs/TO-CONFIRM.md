@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-31 items.
+32 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -159,3 +159,8 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.
 - **Need from KBU:** KBU's rules for student records: who may see grades, how long hand-ins and grades are kept, and whether the university needs its own copy.
 - **Change in:** supabase/migrations/0001_canvas.sql
+
+## More learning at KBU (workshops, PD, integrated learning, independent courses) (`learning-catalogue`)
+- **Now shows:** 8 made-up offerings on the Courses page, with dates, places, credits and who can join.
+- **Need from KBU:** The real workshops, professional development, integrated learning programmes and independent courses for 2027: dates, place, length, credits (and how they count towards the MEL or the ABC), who can join, and how people sign up.
+- **Change in:** lib/learning.ts (OFFERINGS)

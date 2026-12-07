@@ -8,7 +8,7 @@ import { BookOpen, CalendarDays, CircleHelp, CircleUserRound, Inbox, LayoutDashb
 const ITEMS = [
   { href: "/account", label: "Account", icon: CircleUserRound, match: "/people" },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/soon/courses", label: "Courses", icon: BookOpen, match: "/courses" },
+  { href: "/courses", label: "Courses", icon: BookOpen },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/help", label: "Help", icon: CircleHelp },

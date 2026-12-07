@@ -279,3 +279,14 @@
 - `0011_people_profiles.sql`: `profile_details` (own row only), `person_card()` (gives each viewer only what they may
   see), `course_people()`, `shares_course()`, `teaches_person()`. Code: `components/Profile.tsx`, `lib/profile.ts`.
   138 database checks. Prototype: saved on the device; the People page shows only "you".
+
+## Step 22: The Courses page (7 Dec 2026)
+- Rail → **Courses** (`/courses`, was "coming later"): **My courses** (Now / Coming up / Finished, with term, teachers
+  and when it opens; the Teaching view lists the courses they teach) and **More learning**: workshops, professional
+  development, integrated learning and independent courses, each with dates, place, length, credits and who can join.
+  Filter chips by kind, plus **My interests**.
+- **I'm interested** saves a mark; the programme office (Admin) sees under each one how many and who, with their email.
+  `0012_learning_interests.sql`: `learning_interests` (own marks only), `learning_interest_list()` (Admin only).
+  143 database checks. Prototype: marks on this device.
+- The 8 offerings are placeholders (`lib/learning.ts`, "To confirm": learning-catalogue).
+- Decided: sign-in with **Google**, and a **Feedback button** inside KBU Canvas (both to build next).

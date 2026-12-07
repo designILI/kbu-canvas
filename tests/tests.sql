@@ -379,6 +379,22 @@ select tests.login(''); set role anon;
 select tests.expect_error($$select public.person_card(gen_random_uuid())$$, 'permission denied', 'visitors see no profiles');
 reset role;
 
+-- ---------------- "I'm interested" in more learning (0012) ----------------
+select tests.login('student.b2'); set role authenticated;
+insert into public.learning_interests (offering_id) values ('ws-reflective-writing');
+select tests.ok((select count(*) from public.learning_interests) = 1, 'a student marks a workshop they are interested in');
+select tests.expect_error($$insert into public.learning_interests (user_id, offering_id) values (tests.id('student.b1'), 'x')$$,
+  'row-level security', 'but not for someone else');
+select tests.expect_error($$select * from public.learning_interest_list()$$, 'programme office', 'and cannot see who else is interested');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok((select count(*) from public.learning_interests) = 0, 'others do not see their mark');
+reset role;
+select tests.login('office'); set role authenticated;
+select tests.ok((select count(*) from public.learning_interest_list() where offering_id = 'ws-reflective-writing' and user_id = tests.id('student.b2')) = 1,
+  'the programme office sees who is interested');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

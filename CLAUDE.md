@@ -32,9 +32,9 @@ check after each commit that it has no changes. Never give the owner a bare file
   Live: the same stores read/write the database; they're started in `components/Session.tsx` (`startLive*`).
 - Course outlines, sessions, assignments and dates are in code (`lib/mock/`); the teaching team's changes are in the
   `course_edits` table and applied with `applyEdits()`. Times are India time (`lib/format.ts`).
-- Database: numbered files in `supabase/migrations/` (0001–0011 so far). After adding one: `node scripts/setup-sql.mjs`
+- Database: numbered files in `supabase/migrations/` (0001–0012 so far). After adding one: `node scripts/setup-sql.mjs`
   rebuilds `supabase/setup.sql`; add checks to `tests/tests.sql`; `PGHOST=/tmp PGUSER=postgres npm run test:db`
-  (138 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
+  (143 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
 - Before committing: `npx tsc --noEmit && npx eslint . && npm run build && npm run test:video`; trust the build's exit
   code. Try changes in the prototype with Playwright (`next start` without the Supabase variables) on phone and computer
   sizes. Never pass a component (e.g. a lucide icon) from a server page to a `"use client"` component.
@@ -42,7 +42,7 @@ check after each commit that it has no changes. Never give the owner a bare file
   information split into pages, the same look everywhere.
 
 ## Where things stand (7 Dec 2026)
-Live; the owner ran setup.sql up to 0010 (0011, profiles, waits for the next run):
+Live; the owner ran setup.sql up to 0010 (0011 profiles and 0012 interests wait for the next run):
 - Canvas-like course pages, first-time **tour** (once per account, `components/Tour.tsx`), Help page.
 - Picture **cropping** for course pictures and photos (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`).
 - **Hand-in time** stamped by the database; late shown; uploads close at the deadline.
@@ -54,6 +54,9 @@ Live; the owner ran setup.sql up to 0010 (0011, profiles, waits for the next run
 - **Calmer dashboard**: light welcome card, To Do shows 3 with "Show all".
 - **Profiles** (Step 21): Account → My profile with photo and "Who sees this" per detail; course **People** page;
   `/people/<id>`. Needs setup.sql with 0011.
+- **Courses page** (Step 22): My courses + More learning (workshops, PD, integrated learning, independent courses,
+  placeholders in `lib/learning.ts`), "I'm interested" seen by the Admin (0012).
+- **Decided 7 Dec:** sign-in with Google; Feedback button inside KBU Canvas. Both still to build.
 
 ## Next: the pilot
 The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).
@@ -65,5 +68,5 @@ pilot: read the backlog, ask which points to build, start with the "B. To build 
 1. Email reminders: who manages KBU's email domain (DNS records for Resend)? Is email **on by default** for the courses
    a student turns on all right?
 2. On phones, To Do and Coming Up are below all the courses: move To Do up under the welcome card?
-3. Earlier, still open: email sender address; Google sign-in; change the test passwords; delete the test message with
+3. Earlier, still open: email sender address; change the test passwords; delete the test message with
    SQL; remove the test account (claudetest) from Batch 2 after testing. 31 placeholders "to confirm" (`docs/TO-CONFIRM.md`).

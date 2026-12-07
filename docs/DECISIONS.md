@@ -103,3 +103,11 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - **Videos: start with YouTube, uploaded as Unlisted** (only people with the link can watch). Panopto can come later
   if KBU takes a licence; those links already play.
 - Build the Calendar and the Get to Know KBU page next; then set up Supabase (owner's steps in `docs/SETUP.md`).
+
+## 7 Dec 2026: sign-in, feedback, the Courses page
+- **Sign-in with Google** for the pilot (owner's choice). Needs a Google Cloud sign-in set-up and Supabase's Google
+  provider; to build next.
+- **Feedback button inside KBU Canvas** (owner's choice), not a Google Form. To build next.
+- **Courses page** lists all of a person's courses and **More learning at KBU**: workshops, professional development,
+  integrated learning and independent courses people can join for credit. "I'm interested" goes to the programme
+  office (0012). The list is in code for now (`lib/learning.ts`, placeholders flagged "To confirm").

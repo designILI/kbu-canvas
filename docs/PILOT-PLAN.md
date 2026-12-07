@@ -123,8 +123,8 @@ KBU Canvas is **completely separate** from the Khelum Go tournament app: its own
 
 1. Option A or B, the exact dates and the course or courses.
 2. The 10–12 students and 5–8 faculty or TAs: names, emails, and who is Instructor or TA on which course.
-3. **How people sign in:** an email link (needs the email sender) or Google sign-in (if KBU uses Google accounts).
-4. **Feedback:** a Feedback button in KBU Canvas (recommended) or a Google Form.
+3. **How people sign in:** ~~an email link or~~ **Google sign-in** (decided 7 Dec 2026).
+4. **Feedback:** **a Feedback button in KBU Canvas** (decided 7 Dec 2026).
 5. Is email reminders **on by default** for the courses a student turns on all right?
 6. Who answers questions during the pilot (a WhatsApp group?), and who decides what gets fixed.
 
@@ -244,8 +244,8 @@ by hand. Nobody loses marks because of the platform.
 
 1. Pilot: Option A or B, the dates, and the people.
 2. Who manages KBU's email domain (for the email sender)?
-3. Sign-in by email link or by Google?
-4. Feedback button or Google Form?
+3. ~~Sign-in by email link or by Google?~~ Decided: Google (7 Dec).
+4. ~~Feedback button or Google Form?~~ Decided: Feedback button in KBU Canvas (7 Dec).
 5. Email reminders on by default?
 6. To Do higher on phones?
 7. The 31 "to confirm" items, starting with those the pilot course shows.
