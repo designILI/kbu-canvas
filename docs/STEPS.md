@@ -312,3 +312,10 @@
 - The welcome card's big number follows the date: days until Orientation (Batch 2), "Now · Orientation" during it,
   "Now · <term>" during a term, otherwise days until the next term.
 - `npm run test:dates` (13 checks): the sample day gives exactly the old statuses, and later days move as expected.
+
+## Step 25: Dashboard asks for a profile photo (7 Dec 2026)
+- Under the welcome card: "Add a photo so your classmates and teachers know you" with **Add a photo** (→ My profile)
+  and **Not now**. It goes once they have a photo; Not now is remembered with the account (`tours_seen` gets
+  `photo`, no database change), so it stays away on every device. Not shown when previewing a batch.
+  `components/PhotoPrompt.tsx`.
+- Owner decided: students see each other's profiles in every course they share (as built).

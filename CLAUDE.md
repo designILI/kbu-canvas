@@ -60,16 +60,15 @@ All of this is live and the database is up to date (owner ran setup.sql up to 00
 - **Decided 7 Dec:** sign-in with Google; Feedback button inside KBU Canvas. Both still to build.
 
 ## Where we left off (7 Dec 2026, evening)
-Owner paused for the day to gather feedback from people trying the site. Everything up to Step 24 is live, database
+Owner paused for the day to gather feedback from people trying the site. Everything up to Step 25 is live, database
 up to 0013. When coming back: ask what feedback came in (add it to `docs/feedback/` first), then:
 - **Next to build (owner's order):** Google sign-in (decided; first ask which Google account should own the sign-in
   set-up, ideally a KBU one, then click-by-click Google Cloud steps), then the Feedback button inside KBU Canvas.
 - **Waiting on the owner:** the real 2027 list for More learning (title, dates, place, length, credits, who, how to
   join; the office can now enter it on `/courses/manage`); whether those credits count towards the MEL's 72 or only
   the ABC; profiles: are the optional details right?
-- **Decided 7 Dec (profiles):** students see each other's profiles in all shared courses (as built: keep). The
-  dashboard should **prompt people to add a photo** (to build: a small dismissable card on the dashboard until they
-  have a photo, linking to `/account`). Small; can go before Google sign-in.
+- **Decided 7 Dec (profiles):** students see each other's profiles in all shared courses (as built: keep).  The
+  dashboard prompts people to add a photo (Step 25, done).
 
 ## Next: the pilot
 The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).

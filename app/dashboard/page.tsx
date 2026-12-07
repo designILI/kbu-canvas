@@ -10,6 +10,7 @@ import { ArrangeCourses, CourseGrid } from "@/components/CourseGrid";
 import ComingUp from "@/components/ComingUp";
 import TaskList from "@/components/TaskList";
 import Tour from "@/components/Tour";
+import PhotoPrompt from "@/components/PhotoPrompt";
 import { OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
 import { appToday, programme } from "@/lib/mock/data";
@@ -86,6 +87,8 @@ export default async function Dashboard() {
             </div>
           </div>
         </section>
+
+        <PhotoPrompt />
 
         {onboardingCourse?.status === "current" && (
           <OnboardingProgress
