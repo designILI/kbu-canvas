@@ -178,3 +178,15 @@
   can't be deleted from the site).
 - Found: a real student's onboarding checklist and To Do still show the prototype's sample ticks ("2 of 12 done",
   "overdue"); they need saving per person.
+
+## Step 13: Pictures & team (7 Dec 2026)
+- Teaching view → new tab **Pictures & team** (`components/ta/CourseLook.tsx`): the course's **card picture** (dashboards,
+  Teaching home) and **landing banner** (course Home; above the title on phones), saved with the course's edits
+  (`edits.images`, kept when "Start again" undoes the content); and each teaching-team member's **photo, name and bio**
+  (up to 700 characters, about 5 lines). Pictures are shrunk on the device first (`lib/media.ts`; photos cut square).
+- `supabase/migrations/0005_course_look.sql`: `profiles.photo_path`, `profiles.bio`; `course_team(course)` (who teaches
+  it, for anyone who can see the course; emails only for staff); `save_profile()`; `can_edit_profile()`: the person,
+  anyone teaching a course with them, or the Admin. Public bucket `kbu-media` (5 MB, images only):
+  `course/<id>/…` by that course's teaching team, `person/<user>/…` by whoever may edit that profile. 91 checks.
+- Course Home and Teaching Team pages show the real team (photo, name, role, bio) once people are assigned; until then
+  the sample team. Courses without an outline now appear in Teaching ("Outline not added yet") with Pictures & team.

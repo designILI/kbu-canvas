@@ -3,7 +3,7 @@ import { BookOpen, CalendarClock, Lock } from "lucide-react";
 import type { Course, Task } from "@/lib/types";
 import { TasksLeft } from "./Progress";
 import { ToConfirmFlag } from "./ui";
-import MountainBand from "./MountainBand";
+import CourseImage from "./CourseImage";
 import { dayMonth } from "@/lib/format";
 
 export default function CourseCard({ course, tasks = [], today }: { course: Course; tasks?: Task[]; today: string }) {
@@ -13,7 +13,7 @@ export default function CourseCard({ course, tasks = [], today }: { course: Cour
       className={`group flex flex-col overflow-hidden rounded-xl bg-white ${course.status === "past" ? "opacity-90 saturate-[.6]" : ""} shadow-[0_1px_3px_rgba(30,14,42,0.06)] ring-1 ring-heather-100 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-heather-200`}
     >
       <div className="relative h-24">
-        <MountainBand palette={course.palette} className="h-full w-full" />
+        <CourseImage course={course} kind="card" className="h-full w-full" />
         <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-xs font-bold tracking-wide text-aub-950">{course.code}</span>
       </div>
       <div className="flex flex-1 flex-col p-4">

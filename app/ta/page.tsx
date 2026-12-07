@@ -13,7 +13,7 @@ export default async function TaPage() {
   const a = await getAccess();
   if (isLive && !a) redirect("/login");
   const mine = new Set(a?.teaches.map((t) => t.course_id));
-  const runs = allCourses().filter(({ course }) => outlineFor(course) && (!a || a.admin || mine.has(course.id)));
+  const all = allCourses().filter(({ course }) => course.kind === "credit" && (!a || a.admin || mine.has(course.id)));
   if (a && !a.admin && !mine.size) redirect("/dashboard");
-  return <TaHome runs={runs} />;
+  return <TaHome runs={all.filter(({ course }) => outlineFor(course))} plain={all.filter(({ course }) => !outlineFor(course))} />;
 }

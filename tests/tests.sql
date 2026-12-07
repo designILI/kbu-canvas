@@ -201,6 +201,42 @@ select tests.login('auditor'); set role authenticated;
 select tests.ok((select string_agg(subject, ',') from public.course_messages) = 'Welcome', 'the audit student got the whole-class message only');
 reset role;
 
+-- ---------------- course pictures and teaching-team profiles (0005) ----------------
+select tests.login('office'); set role authenticated;
+select tests.ok(public.add_person('stranger@example.org', 'Second TA', 'ta', null, 'course-1') = 'added', 'a second TA joins course-1');
+reset role;
+select tests.login('stranger'); set role authenticated;
+select public.save_profile(tests.id('ta'), null, 'Teaches in Gangtok. Loves maps.', 'person/' || tests.id('ta')::text || '/a.jpg');
+select tests.ok((select bio from public.course_team('course-1') where user_id = tests.id('ta')) = 'Teaches in Gangtok. Loves maps.', 'a co-teacher can set a TA''s bio and photo');
+select tests.ok(public.can_edit_profile(tests.id('ta')::text) and public.can_edit_profile(auth.uid()::text), 'and may upload their photo (and their own)');
+select tests.expect_error($$select public.save_profile(tests.id('ta'), null, 'x', 'person/someone-else/a.jpg')$$, 'does not belong', 'a photo must be in that person''s folder');
+select tests.expect_error($$select public.save_profile(tests.id('ta'), null, repeat('a', 701), null)$$, 'about 5 lines', 'a bio is at most 700 characters');
+select tests.expect_error($$select public.save_profile(tests.id('faculty'), null, 'x', null)$$, 'Only this person', 'but not of someone who teaches a different course');
+reset role;
+select tests.login('ta'); set role authenticated;
+select public.save_profile(auth.uid(), 'Sample TA', 'Teaches in Gangtok. Loves maps and tea.', null);
+select tests.ok((select bio from public.profiles where id = auth.uid()) = 'Teaches in Gangtok. Loves maps and tea.', 'a TA edits their own bio');
+select tests.ok((select count(*) from public.course_team('course-1')) = 2 and (select email from public.course_team('course-1') limit 1) <> '', 'staff see the team with emails');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select count(*) from public.course_team('course-1')) = 2, 'a student sees who teaches their course');
+select tests.ok((select bool_and(email = '' and not can_edit) from public.course_team('course-1')), 'without emails, and cannot edit them');
+select tests.expect_error($$select public.save_profile(tests.id('ta'), null, 'hacked', null)$$, 'Only this person', 'a student cannot change a TA''s profile');
+select public.save_profile(auth.uid(), null, 'Student bio', null);
+select tests.ok((select bio from public.profiles where id = auth.uid()) = 'Student bio', 'anyone may write their own bio');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok((select count(*) from public.course_team('course-1')) = 0, 'a student of another batch sees no team for a course they are not in');
+reset role;
+select tests.login('auditor'); set role authenticated;
+select tests.ok((select count(*) from public.course_team('course-1')) = 2, 'an audit student sees the team of the course they audit');
+reset role;
+select tests.login('office'); set role authenticated;
+select public.save_profile(tests.id('faculty'), 'Sample Instructor', 'Thirty years in classrooms.', null);
+select tests.ok((select bio from public.profiles where id = tests.id('faculty')) = 'Thirty years in classrooms.', 'the Admin can edit anyone''s profile');
+select public.remove_person('stranger@example.org', 'ta', null, 'course-1');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

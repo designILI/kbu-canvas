@@ -172,16 +172,22 @@ export async function saveEdits(courseId: string, fn: (e: RunEdits) => RunEdits)
   return err;
 }
 
-/** Undo every change to a run (grades stay). */
+/** Undo every change to a run's content (grades and the course pictures stay). */
 export async function resetEdits(courseId: string): Promise<string | null> {
+  const images = read()[courseId]?.images;
   if (!live) {
     const next = { ...read() };
-    delete next[courseId];
+    if (images) next[courseId] = { images };
+    else delete next[courseId];
     localStorage.setItem(KEY, JSON.stringify(next));
     notify();
     return null;
   }
-  const { error } = await db().from("course_edits").delete().eq("course_id", courseId);
+  const supabase = db();
+  const { data: u } = await supabase.auth.getUser();
+  const { error } = images
+    ? await supabase.from("course_edits").upsert({ course_id: courseId, edits: { images }, updated_by: u.user?.id, updated_at: new Date().toISOString() })
+    : await supabase.from("course_edits").delete().eq("course_id", courseId);
   await load();
   return error ? "Couldn't undo: " + friendly(error.message) : null;
 }

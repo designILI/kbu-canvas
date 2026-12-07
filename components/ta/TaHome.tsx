@@ -1,7 +1,7 @@
 "use client";
 // Prototype: the Teaching Assistant's home. Lists the TA's course runs with what needs attention.
 import Link from "next/link";
-import { ArrowRight, CalendarClock, ClipboardCheck, Eye, Pencil, UserCog } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardCheck, Eye, Pencil, UserCog, Image as ImageIcon } from "lucide-react";
 import type { Course } from "@/lib/types";
 import { ME, applyEdits, assignmentsFor, outlineFor, resultsFor, sessionsFor } from "@/lib/mock/courseContent";
 import { useAllEdits } from "@/lib/edits";
@@ -9,6 +9,7 @@ import { useAllHandIns, useHandIns } from "@/lib/submissions";
 import { useSession } from "../Session";
 import { weekdayDate, time } from "@/lib/format";
 import MountainBand from "../MountainBand";
+import CourseImage from "../CourseImage";
 import { PreviewButton } from "./bits";
 
 type Run = { course: Course; batch: string };
@@ -19,7 +20,7 @@ const GROUPS: { status: Course["status"]; title: string }[] = [
   { status: "past", title: "Finished" },
 ];
 
-export default function TaHome({ runs }: { runs: Run[] }) {
+export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[] }) {
   const edits = useAllEdits();
   const hand = useHandIns();
   const every = useAllHandIns();
@@ -65,7 +66,7 @@ export default function TaHome({ runs }: { runs: Run[] }) {
                 return (
                   <article key={course.id} className="flex flex-col rounded-xl bg-white ring-1 ring-heather-100">
                     <div className="flex items-start gap-3 p-5">
-                      <MountainBand palette={course.palette} className="h-12 w-16 shrink-0 rounded-md" />
+                      <CourseImage course={course} kind="card" className="h-12 w-16 shrink-0 rounded-md" />
                       <div className="min-w-0">
                         <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
                           {course.code} · {batch} · {course.termLabel}
@@ -122,6 +123,32 @@ export default function TaHome({ runs }: { runs: Run[] }) {
           </section>
         );
       })}
+
+      {plain.length > 0 && (
+        <section>
+          <h2 className="text-lg font-semibold">Outline not added yet</h2>
+          <p className="mb-3 text-sm text-heather-700">Sessions and assignments come once the outline is added. You can already set the course pictures and the team&apos;s photos and bios.</p>
+          <ul className="divide-y divide-heather-100 rounded-xl bg-white ring-1 ring-heather-100">
+            {plain.map(({ course, batch }) => (
+              <li key={course.id} className="flex flex-wrap items-center gap-3 p-4">
+                <CourseImage course={course} kind="card" className="h-10 w-14 shrink-0 rounded-md" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
+                    {course.code} · {batch} · {course.termLabel}
+                  </p>
+                  <p className="font-semibold leading-snug">{course.title}</p>
+                </div>
+                <Link
+                  href={`/ta/courses/${course.id}#look`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-heather-200 px-3 py-1.5 text-sm font-semibold text-aub-950 hover:bg-heather-50"
+                >
+                  <ImageIcon className="h-4 w-4" /> Pictures &amp; team
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

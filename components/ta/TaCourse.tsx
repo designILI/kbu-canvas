@@ -22,6 +22,7 @@ import {
   Video,
   Mail,
   Send,
+  Image as ImageIcon,
 } from "lucide-react";
 import type { Course } from "@/lib/types";
 import {
@@ -51,10 +52,12 @@ import { sendMessage, useMessages } from "@/lib/messages";
 import { videoEmbed } from "@/lib/video";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
+import CourseLook from "./CourseLook";
 
-type Tab = "overview" | "sessions" | "assignments" | "announcements" | "messages" | "grading";
+type Tab = "overview" | "look" | "sessions" | "assignments" | "announcements" | "messages" | "grading";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "overview", label: "Overview", icon: <LayoutList className="h-4 w-4" /> },
+  { id: "look", label: "Pictures & team", icon: <ImageIcon className="h-4 w-4" /> },
   { id: "sessions", label: "Sessions & readings", icon: <CalendarClock className="h-4 w-4" /> },
   { id: "assignments", label: "Assignments", icon: <FileText className="h-4 w-4" /> },
   { id: "announcements", label: "Announcements", icon: <Megaphone className="h-4 w-4" /> },
@@ -132,6 +135,7 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
       )}
 
       {tab === "overview" && <Overview course={course} batch={batch} outline={outline} onSaved={saved} />}
+      {tab === "look" && <CourseLook course={course} onSaved={saved} />}
       {tab === "sessions" && <Sessions course={course} base={base} outline={outline} onSaved={saved} />}
       {tab === "assignments" && <Assignments course={course} base={base} outline={outline} onSaved={saved} />}
       {tab === "announcements" && <Announcements course={course} onSaved={saved} />}

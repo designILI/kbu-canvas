@@ -40,6 +40,8 @@ import { SAMPLE_TODAY } from "@/lib/mock/data";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import CourseShell from "./CourseShell";
 import MountainBand from "./MountainBand";
+import CourseImage from "./CourseImage";
+import { shownTeam, useCourseTeam } from "@/lib/team";
 import ExpandAll from "./ExpandAll";
 import { Card, Pill, SectionTitle, ToConfirmFlag } from "./ui";
 
@@ -53,7 +55,9 @@ function Flag({ id }: { id?: string }) {
 function Banner({ course, data, outline }: { course: Course; data: StudentData; outline?: Outline }) {
   return (
     <section className="relative overflow-hidden rounded-2xl bg-aub-950 text-white">
-      <MountainBand palette={course.palette} sky="#1e0e2a" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
+      <CourseImage course={course} kind="banner" fallback={false} className="h-36 w-full sm:hidden" />
+      <CourseImage course={course} kind="banner" sky="#1e0e2a" className="absolute inset-y-0 right-0 hidden h-full w-2/5 sm:block" />
+      <div className="absolute inset-y-0 right-[calc(40%-3rem)] hidden w-12 bg-gradient-to-r from-aub-950 to-transparent sm:block" />
       <div className="relative p-6 sm:max-w-[62%] sm:p-7">
         <span className="text-xs font-bold uppercase tracking-wider text-rose-200">
           {course.code} · {course.termLabel} · {data.student.batch}
@@ -181,6 +185,8 @@ const runLabel = (data: StudentData) => (data.student.batch === "Audit student" 
 
 function Avatar({ m, size = "md" }: { m: TeamMember; size?: "md" | "lg" }) {
   const s = size === "lg" ? "h-16 w-16 text-xl" : "h-11 w-11 text-sm";
+  // eslint-disable-next-line @next/next/no-img-element
+  if (m.photo) return <img src={m.photo} alt={m.name ?? m.role} className={`shrink-0 rounded-full object-cover ring-2 ring-white ${s}`} />;
   return <span className={`grid shrink-0 place-items-center rounded-full bg-heather-100 font-display font-semibold text-heather-700 ring-2 ring-white ${s}`}>{m.initials}</span>;
 }
 
@@ -202,7 +208,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   const { outline, announcements, edits } = useRun(course);
   const sessions = outline ? sessionsFor(course, outline) : [];
   const assignments = outline ? assignmentsFor(course, outline) : [];
-  const team = teamFor(course, outline);
+  const team = shownTeam(teamFor(course, outline), useCourseTeam(course.id));
   const next = sessions.find((s) => s.state === "next");
   const last = sessions[sessions.length - 1];
   const doneCount = sessions.filter((s) => s.state === "done").length;
@@ -453,7 +459,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {team.map((m) => (
-              <Card key={m.role} className="flex gap-3 p-4">
+              <Card key={m.key ?? m.role} className="flex gap-3 p-4">
                 <Avatar m={m} />
                 <div className="min-w-0">
                   <p className="font-semibold leading-snug">{m.role}</p>
@@ -786,7 +792,7 @@ const WHO_TO_ASK = [
 ];
 
 export function TeamView({ course, data }: { course: Course; data: StudentData }) {
-  const team = teamFor(course, useRun(course).outline);
+  const team = shownTeam(teamFor(course, useRun(course).outline), useCourseTeam(course.id));
   return (
     <CourseShell course={course} active="teaching-team" pageLabel="Teaching Team">
       <div className="space-y-6">
@@ -798,7 +804,7 @@ export function TeamView({ course, data }: { course: Course; data: StudentData }
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           {team.map((m) => (
-            <Card key={m.role} className="p-5">
+            <Card key={m.key ?? m.role} className="p-5">
               <div className="flex items-center gap-4">
                 <Avatar m={m} size="lg" />
                 <div>
@@ -806,7 +812,7 @@ export function TeamView({ course, data }: { course: Course; data: StudentData }
                   {m.name ? <p className="text-base text-aub-900">{m.name}</p> : <p className="text-sm italic text-heather-600">Name to be confirmed</p>}
                 </div>
               </div>
-              <p className="mt-3 text-sm text-aub-900">{m.about}</p>
+              <p className="mt-3 whitespace-pre-line text-sm text-aub-900">{m.about}</p>
               <p className="mt-3 flex items-start gap-2 text-sm">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
                 <span>
