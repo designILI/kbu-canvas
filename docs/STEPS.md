@@ -252,3 +252,5 @@
   `public/sw.js` shows the notification; `app/manifest.ts` + icons let iPhones Add to Home Screen.
   Set-up: `docs/SETUP.md` Part 7. Until then nothing new shows on the live site.
 - Tested with a stand-in database and phone: one encrypted notification sent, a gone phone forgotten, wrong secret refused.
+- **Live (7 Dec 2026):** setup.sql run (0006–0009), Vercel keys added, pg_cron timer running (answers 200), and a
+  sample notification arrived on an iPhone (home-screen app, test student account). Email waits for Part 6 (Resend).
