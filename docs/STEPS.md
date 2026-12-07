@@ -190,3 +190,6 @@
   `course/<id>/…` by that course's teaching team, `person/<user>/…` by whoever may edit that profile. 91 checks.
 - Course Home and Teaching Team pages show the real team (photo, name, role, bio) once people are assigned; until then
   the sample team. Courses without an outline now appear in Teaching ("Outline not added yet") with Pictures & team.
+- Live test (7 Dec, after setup.sql was re-run): the Admin and a TA set pictures, photos and bios; a student saw the
+  instructor's photo and bio and the course pictures (dashboard card, Home banner, phone) and was refused when trying
+  to change the instructor's profile. All test pictures, bios and roles removed afterwards.
