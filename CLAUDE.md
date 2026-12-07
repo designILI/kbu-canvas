@@ -53,6 +53,12 @@ All of this is live and the database is up to date (owner ran setup.sql up to 00
   `app/api/cron/reminders`, called every 5 minutes by pg_cron in Supabase. Set-up: `docs/SETUP.md` Part 7 (done).
 - **Calmer dashboard**: light welcome card, To Do shows 3 with "Show all".
 
+## Next: the pilot
+The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).
+Pilot feedback goes into `docs/feedback/BACKLOG.md` (one line per point) and `docs/feedback/sessions/` (one note per
+test). Owner's rule: collect first, fix later, except anything that stops someone working. When coming back after the
+pilot: read the backlog, ask which points to build, start with the "B. To build or fix" list in the plan if not done.
+
 ## Open questions for the owner
 1. Email reminders: who manages KBU's email domain (DNS records for Resend)? Is email **on by default** for the courses
    a student turns on all right?
