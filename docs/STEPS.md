@@ -20,3 +20,14 @@
   placeholder, important messages; side column with progress ring, next to do, coming up.
 - Everything else opens a "comes in a later step" page. All content is SAMPLE (`lib/mock/data.ts`),
   with "today" fixed at 7 Dec 2026 so screens stay the same.
+
+## Step 3: Your Checklist (done)
+- `/courses/mel-onboarding/checklist` (`components/Checklist.tsx`): one list, three views as tabs
+  (By time · Deadlines · Task details), reachable by link (`#by-time`, `#deadlines`, `#task-<id>`).
+- **By time**: Overdue, This week, Later in December, January 2027…, and a folded Done group.
+- **Deadlines**: a table of date, task, who ticks it, status.
+- **Task details**: numbered steps for each task, Mark as done, Back to By time / Deadlines.
+- **Who ticks:** each task says `by: "student"` or `"office"`. Students tick their own; office tasks
+  (offer, documents, ABC ID, scholarship agreement, fees) show "KBU office ticks this" and have no checkbox.
+- Prototype only: a student's ticks are kept on their own device (`lib/ticks.ts`, localStorage).
+  Dashboard, Onboarding Home and the Checklist all count the same 10 sample tasks and update together.

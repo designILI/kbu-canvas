@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, CalendarDays, ClipboardList, MessageSquareText, GraduationCap } from "lucide-react";
+import { CalendarDays, ClipboardList, MessageSquareText, GraduationCap } from "lucide-react";
+import { OnboardingProgress } from "@/components/Progress";
 import CourseCard from "@/components/CourseCard";
 import ComingUp from "@/components/ComingUp";
 import MountainBand from "@/components/MountainBand";
@@ -14,14 +15,12 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default function Dashboard() {
   const today = SAMPLE_TODAY;
   const all = myTasks();
-  const onboarding = all.filter((t) => t.courseId === "mel-onboarding");
-  const onboardingDone = onboarding.filter((t) => t.done).length;
-  const open = all.filter((t) => !t.done);
+  const onboarding = all; // every onboarding-season task, as on Your Checklist
   const firstTerm = terms[0];
   const daysToTerm = daysUntil(firstTerm.starts, today);
   const current = courses.filter((c) => c.status === "current");
   const upcoming = courses.filter((c) => c.status === "upcoming");
-  const left = (courseId: string) => open.filter((t) => t.courseId === courseId).length;
+  const tasksOf = (courseId: string) => all.filter((t) => t.courseId === courseId);
   const upcomingEvents = events.filter((e) => daysUntil(e.when, today) >= 0).slice(0, 4);
 
   return (
@@ -48,25 +47,7 @@ export default function Dashboard() {
         </section>
 
         {/* Onboarding progress */}
-        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-700">
-            <ClipboardList className="h-5 w-5" />
-          </span>
-          <div className="flex-1">
-            <p className="font-semibold">
-              Onboarding: {onboardingDone} of {onboarding.length} tasks done
-            </p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-heather-100">
-              <div className="h-full rounded-full bg-rose-500" style={{ width: `${(onboardingDone / onboarding.length) * 100}%` }} />
-            </div>
-          </div>
-          <Link
-            href="/courses/mel-onboarding"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
-          >
-            Continue onboarding <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Card>
+        <OnboardingProgress tasks={onboarding} today={today} href="/courses/mel-onboarding" />
 
         {/* Courses */}
         <section>
@@ -76,7 +57,7 @@ export default function Dashboard() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {current.map((c) => (
-              <CourseCard key={c.id} course={c} tasksLeft={left(c.id)} />
+              <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
             ))}
           </div>
         </section>
@@ -89,7 +70,7 @@ export default function Dashboard() {
           <p className="mb-3 text-sm text-heather-700">{firstTerm.label}: you can preview these courses before they open.</p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {upcoming.map((c) => (
-              <CourseCard key={c.id} course={c} tasksLeft={left(c.id)} />
+              <CourseCard key={c.id} course={c} tasks={tasksOf(c.id)} today={today} />
             ))}
           </div>
         </section>
@@ -99,12 +80,7 @@ export default function Dashboard() {
       <aside className="shrink-0 space-y-5 lg:w-80">
         <Card className="p-4">
           <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />}>To Do</SectionTitle>
-          <TaskList tasks={open.slice(0, 5)} today={today} />
-          {open.length > 5 && (
-            <Link href="/courses/mel-onboarding/checklist" className="mt-2 block px-2 text-sm font-semibold text-heather-700 hover:underline">
-              {open.length - 5} more
-            </Link>
-          )}
+          <TaskList tasks={all} today={today} />
         </Card>
         <Card className="p-4">
           <SectionTitle

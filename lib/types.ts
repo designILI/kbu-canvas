@@ -41,13 +41,18 @@ export type Course = {
 
 export type StudentGroup = "everyone" | "scholarship" | "international";
 
+/** Who marks a task done: the student, or the KBU office after checking. */
+export type TickedBy = "student" | "office";
+
 export type Task = {
   id: string;
   courseId: string;
   title: string;
   hint: string; // one line: what to do
+  details: string[]; // the full steps, shown under Task details
   due: string; // ISO date
-  done: boolean;
+  done: boolean; // done in the data (for office tasks: the office has ticked it)
+  by: TickedBy;
   group: StudentGroup;
 };
 

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BookOpen, CalendarClock, ClipboardCheck } from "lucide-react";
-import type { Course } from "@/lib/types";
+import { BookOpen, CalendarClock } from "lucide-react";
+import type { Course, Task } from "@/lib/types";
+import { TasksLeft } from "./Progress";
 import MountainBand from "./MountainBand";
 import { dayMonth } from "@/lib/format";
 
-export default function CourseCard({ course, tasksLeft = 0 }: { course: Course; tasksLeft?: number }) {
+export default function CourseCard({ course, tasks = [], today }: { course: Course; tasks?: Task[]; today: string }) {
   return (
     <Link
       href={`/courses/${course.id}`}
@@ -26,12 +27,8 @@ export default function CourseCard({ course, tasksLeft = 0 }: { course: Course; 
               <CalendarClock className="h-3.5 w-3.5" /> Opens {dayMonth(course.opens)}
             </span>
           )}
-          {tasksLeft > 0 && (
-            <span className="inline-flex items-center gap-1 text-rose-700">
-              <ClipboardCheck className="h-3.5 w-3.5" /> {tasksLeft} to do
-            </span>
-          )}
-          {course.status === "current" && tasksLeft === 0 && (
+          <TasksLeft tasks={tasks} today={today} />
+          {course.status === "current" && tasks.length === 0 && (
             <span className="inline-flex items-center gap-1 text-heather-700">
               <BookOpen className="h-3.5 w-3.5" /> Open now
             </span>

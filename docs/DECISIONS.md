@@ -24,3 +24,10 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - **Indian context, not American:** no pronoun fields anywhere. Harvard is a reference for structure only.
 - Indian formats: dates like 7 Dec 2026, India time, rupees, +91 mobile numbers.
 - Calendar built on **6-week terms**, six a year, plus an optional January Term.
+
+## 7 Dec 2026 (Step 3)
+- Students only for now; first screens: Dashboard and Onboarding Home, then Your Checklist.
+- Keep the sample onboarding tasks for now.
+- Some tasks are ticked only by the **KBU office** (after checking); students tick the rest.
+- Terms are called **Term 1–6** (can be renamed later; the word lives in the programme settings).
+- A live link on Vercel is wanted.

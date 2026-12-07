@@ -41,17 +41,61 @@ export const courses: Course[] = [
 ];
 
 export const tasks: Task[] = [
-  { id: "t1", courseId: "mel-onboarding", title: "Accept your offer", hint: "Sign and return your offer letter.", due: "2026-11-20", done: true, group: "everyone" },
-  { id: "t2", courseId: "mel-onboarding", title: "Activate your KBU email", hint: "All university messages go to this address.", due: "2026-11-30", done: true, group: "everyone" },
-  { id: "t3", courseId: "mel-onboarding", title: "Complete the pre-arrival survey", hint: "Ten minutes: your work, your goals, your schedule.", due: "2026-12-05", done: false, group: "everyone" },
-  { id: "t4", courseId: "mel-onboarding", title: "Upload your degree certificates and marksheets", hint: "Bachelor's degree, Class 10 and Class 12, as PDF.", due: "2026-12-12", done: false, group: "everyone" },
-  { id: "t5", courseId: "mel-onboarding", title: "Create your ABC ID", hint: "Academic Bank of Credits, so your credits are recorded.", due: "2026-12-15", done: false, group: "everyone" },
-  { id: "t6", courseId: "mel-onboarding", title: "Send a photo for your KBU ID card", hint: "Plain background, face clearly visible.", due: "2026-12-18", done: false, group: "everyone" },
-  { id: "t7", courseId: "mel-onboarding", title: "Check your technology", hint: "Laptop, internet and a test session on KBU Canvas.", due: "2026-12-20", done: false, group: "everyone" },
-  { id: "t8", courseId: "mel-onboarding", title: "Sign your scholarship agreement", hint: "Only for scholarship holders.", due: "2026-12-22", done: false, group: "scholarship" },
-  { id: "t9", courseId: "mel-onboarding", title: "Read the Student Handbook", hint: "Policies, academic integrity and support.", due: "2026-12-24", done: false, group: "everyone" },
-  { id: "t10", courseId: "mel-590", title: "Name your workplace and supervisor", hint: "For Work-Integrated Learning credit.", due: "2026-12-28", done: false, group: "everyone" },
-  { id: "t11", courseId: "mel-onboarding", title: "Pay Year 1 fees (first instalment)", hint: "See the fees page or ask the Accounts office.", due: "2026-12-31", done: false, group: "everyone" },
+  {
+    id: "t1", courseId: "mel-onboarding", title: "Accept your offer", hint: "Sign and return your offer letter.",
+    details: ["Sign your offer letter and send it back to the Admissions team.", "The KBU office ticks this once your signed letter arrives."],
+    due: "2026-11-20", done: true, by: "office", group: "everyone",
+  },
+  {
+    id: "t2", courseId: "mel-onboarding", title: "Activate your KBU email", hint: "All university messages go to this address.",
+    details: ["Follow the instructions in the welcome email to set your password.", "Sign in once, then send a test message to yourself.", "From now on, KBU writes only to this address."],
+    due: "2026-11-30", done: true, by: "student", group: "everyone",
+  },
+  {
+    id: "t3", courseId: "mel-onboarding", title: "Complete the pre-arrival survey", hint: "Ten minutes: your work, your goals, your schedule.",
+    details: ["Tell us about your current role, what you hope to learn, and when you can study each week.", "Your answers help the MEL team plan study groups and mentoring."],
+    due: "2026-12-05", done: false, by: "student", group: "everyone",
+  },
+  {
+    id: "t4", courseId: "mel-onboarding", title: "Upload your degree certificates and marksheets", hint: "Bachelor's degree, Class 10 and Class 12, as PDF.",
+    details: ["Scan your Bachelor's degree certificate and the marksheets for Class 10 and Class 12.", "Upload each one as a clear PDF.", "The KBU office ticks this after checking them against the originals at orientation."],
+    due: "2026-12-12", done: false, by: "office", group: "everyone",
+  },
+  {
+    id: "t5", courseId: "mel-onboarding", title: "Create your ABC ID", hint: "Academic Bank of Credits, so your credits are recorded.",
+    details: ["Create your ABC ID (Academic Bank of Credits) through DigiLocker.", "Share the ID with the KBU office.", "The office ticks this once your ID is linked to KBU."],
+    due: "2026-12-15", done: false, by: "office", group: "everyone",
+  },
+  {
+    id: "t6", courseId: "mel-onboarding", title: "Send a photo for your KBU ID card", hint: "Plain background, face clearly visible.",
+    details: ["A recent photo, plain light background, face and shoulders, no sunglasses or caps.", "It is used for your ID card and on class lists your teachers see."],
+    due: "2026-12-18", done: false, by: "student", group: "everyone",
+  },
+  {
+    id: "t7", courseId: "mel-onboarding", title: "Check your technology", hint: "Laptop, internet and a test session on KBU Canvas.",
+    details: ["Make sure you have a laptop with a camera and microphone, and steady internet for online seminars.", "Join the test session on KBU Canvas and open one reading.", "Tell Support if anything does not work."],
+    due: "2026-12-20", done: false, by: "student", group: "everyone",
+  },
+  {
+    id: "t8", courseId: "mel-onboarding", title: "Sign your scholarship agreement", hint: "Only for scholarship holders.",
+    details: ["Read and sign your scholarship agreement.", "The KBU office ticks this when it receives the signed copy."],
+    due: "2026-12-22", done: false, by: "office", group: "scholarship",
+  },
+  {
+    id: "t9", courseId: "mel-onboarding", title: "Read the Student Handbook", hint: "Policies, academic integrity and support.",
+    details: ["Read the sections on academic integrity, attendance, assessment and support.", "Tick this when you have read it; bring questions to orientation."],
+    due: "2026-12-24", done: false, by: "student", group: "everyone",
+  },
+  {
+    id: "t10", courseId: "mel-590", title: "Name your workplace and supervisor", hint: "For Work-Integrated Learning credit.",
+    details: ["Give the name of your school or organisation, your role, and the person who will supervise your Work-Integrated Learning.", "Your supervisor will be contacted by the MEL team."],
+    due: "2026-12-28", done: false, by: "student", group: "everyone",
+  },
+  {
+    id: "t11", courseId: "mel-onboarding", title: "Pay Year 1 fees (first instalment)", hint: "See the fees page or ask the Accounts office.",
+    details: ["Pay the first instalment of your Year 1 fees.", "Keep the receipt; the Accounts office ticks this when the payment is received."],
+    due: "2026-12-31", done: false, by: "office", group: "everyone",
+  },
 ];
 
 export const events: CalendarEvent[] = [
