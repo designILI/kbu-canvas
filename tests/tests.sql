@@ -345,6 +345,40 @@ select tests.login(''); set role anon;
 select tests.expect_error($$select public.mark_tour_seen('student')$$, 'permission denied', 'visitors cannot mark it');
 reset role;
 
+-- ---------------- profiles for everyone (0011) ----------------
+select tests.login('student.b2'); set role authenticated;
+insert into public.profile_details (role_title, workplace, phone, visibility)
+  values ('Teacher, Grade 6', 'Sample School', '98000 00000', '{"phone": "teachers", "workplace": "me"}');
+update public.profiles set bio = 'I teach Grade 6.' where id = auth.uid();
+select tests.ok((public.person_card(auth.uid()))->>'workplace' = 'Sample School' and (public.person_card(auth.uid())) ? 'visibility',
+  'a student sees all of their own profile, with who sees what');
+select tests.expect_error($$insert into public.profile_details (user_id) values (tests.id('other.b2'))$$, 'row-level security', 'but cannot write someone else''s');
+select tests.expect_error($$update public.profile_details set visibility = '{"phone": "the world"}'$$, 'check constraint', 'only the three choices are allowed');
+select tests.expect_error($$update public.profile_details set link = 'not a link'$$, 'check constraint', 'a link must be a web address');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((public.person_card(tests.id('student.b2')))->>'role_title' = 'Teacher, Grade 6'
+  and (public.person_card(tests.id('student.b2')))->>'bio' = 'I teach Grade 6.', 'a classmate sees what is shown to people in their courses');
+select tests.ok(not (public.person_card(tests.id('student.b2'))) ? 'phone' and not (public.person_card(tests.id('student.b2'))) ? 'workplace'
+  and not (public.person_card(tests.id('student.b2'))) ? 'email' and not (public.person_card(tests.id('student.b2'))) ? 'visibility',
+  'but not what is for teachers or only for them, nor their email (hidden unless they choose)');
+select tests.ok((select count(*) from public.profile_details) = 0, 'and cannot read the profile table directly');
+select tests.ok(exists (select 1 from public.course_people('course-1') where user_id = tests.id('student.b2') and role = 'Student')
+  and exists (select 1 from public.course_people('course-1') where role = 'Teaching Assistant'), 'the course''s People page lists classmates and the teaching team');
+reset role;
+select tests.login('ta'); set role authenticated;
+select tests.ok((public.person_card(tests.id('student.b2')))->>'phone' = '98000 00000' and not (public.person_card(tests.id('student.b2'))) ? 'workplace',
+  'the teaching team sees what is shown to teachers, not what is only for the student');
+select tests.ok((public.person_card(tests.id('student.b2')))->'roles' ? 'Batch 2 student', 'with their batch');
+reset role;
+select tests.login('student.b1'); set role authenticated;
+select tests.ok(public.person_card(tests.id('student.b2')) is null, 'someone who shares no course sees nothing');
+select tests.ok((select count(*) from public.course_people('course-1')) = 0, 'nor another batch''s class list');
+reset role;
+select tests.login(''); set role anon;
+select tests.expect_error($$select public.person_card(gen_random_uuid())$$, 'permission denied', 'visitors see no profiles');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

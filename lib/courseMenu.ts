@@ -22,6 +22,7 @@ const COURSE: MenuItem[] = [
   { slug: "assignments", label: "Assignments" },
   { slug: "grades", label: "Grades" },
   { slug: "teaching-team", label: "Teaching Team" },
+  { slug: "people", label: "People" },
 ];
 
 export function courseMenu(kind: CourseKind): MenuItem[] {

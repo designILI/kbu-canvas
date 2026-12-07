@@ -32,9 +32,9 @@ check after each commit that it has no changes. Never give the owner a bare file
   Live: the same stores read/write the database; they're started in `components/Session.tsx` (`startLive*`).
 - Course outlines, sessions, assignments and dates are in code (`lib/mock/`); the teaching team's changes are in the
   `course_edits` table and applied with `applyEdits()`. Times are India time (`lib/format.ts`).
-- Database: numbered files in `supabase/migrations/` (0001–0010 so far). After adding one: `node scripts/setup-sql.mjs`
+- Database: numbered files in `supabase/migrations/` (0001–0011 so far). After adding one: `node scripts/setup-sql.mjs`
   rebuilds `supabase/setup.sql`; add checks to `tests/tests.sql`; `PGHOST=/tmp PGUSER=postgres npm run test:db`
-  (125 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
+  (138 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
 - Before committing: `npx tsc --noEmit && npx eslint . && npm run build && npm run test:video`; trust the build's exit
   code. Try changes in the prototype with Playwright (`next start` without the Supabase variables) on phone and computer
   sizes. Never pass a component (e.g. a lucide icon) from a server page to a `"use client"` component.
@@ -42,7 +42,7 @@ check after each commit that it has no changes. Never give the owner a bare file
   information split into pages, the same look everywhere.
 
 ## Where things stand (7 Dec 2026)
-All of this is live and the database is up to date (owner ran setup.sql up to 0010):
+Live; the owner ran setup.sql up to 0010 (0011, profiles, waits for the next run):
 - Canvas-like course pages, first-time **tour** (once per account, `components/Tour.tsx`), Help page.
 - Picture **cropping** for course pictures and photos (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`).
 - **Hand-in time** stamped by the database; late shown; uploads close at the deadline.
@@ -52,6 +52,8 @@ All of this is live and the database is up to date (owner ran setup.sql up to 00
   tested on an iPhone) and **email** (built, waits for Resend: `docs/SETUP.md` Part 6). Sent by
   `app/api/cron/reminders`, called every 5 minutes by pg_cron in Supabase. Set-up: `docs/SETUP.md` Part 7 (done).
 - **Calmer dashboard**: light welcome card, To Do shows 3 with "Show all".
+- **Profiles** (Step 21): Account → My profile with photo and "Who sees this" per detail; course **People** page;
+  `/people/<id>`. Needs setup.sql with 0011.
 
 ## Next: the pilot
 The plan is `docs/PILOT-PLAN.md` (also in Drive, folder "KBU Canvas — Learning Platform", as Word + Google Doc).

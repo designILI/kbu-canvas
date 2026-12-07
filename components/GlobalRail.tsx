@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { BookOpen, CalendarDays, CircleHelp, CircleUserRound, Inbox, LayoutDashboard } from "lucide-react";
 
 const ITEMS = [
-  { href: "/soon/account", label: "Account", icon: CircleUserRound },
+  { href: "/account", label: "Account", icon: CircleUserRound, match: "/people" },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/soon/courses", label: "Courses", icon: BookOpen, match: "/courses" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },

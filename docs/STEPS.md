@@ -265,3 +265,17 @@
 - Welcome is a light card: greeting, name, "MEL · Batch 2 · Year 1", and the one key date in a soft box (no dark
   block or mountains). To Do shows the next 3 with date and course on one line; **Show all N** opens the rest in place.
   Coming Up shows 3. Recent Feedback and View grades appear only once there are grades.
+
+## Step 21: Profiles for everyone (7 Dec 2026)
+- **Account → My profile** (`/account`): anyone signed in adds a photo (cropped to a circle), name, pronouns, About me,
+  and optional details: role, school or organisation, where, years in education, subjects and interests, languages,
+  hopes for MEL, phone/WhatsApp, a link, email. Each optional detail has **Who sees this**: People in my courses /
+  Teaching team only / Only me. Contact details start as Only me; the rest as People in my courses. Name, photo and
+  About me are always seen by the people in your courses. **As a classmate / As a teacher** previews the card.
+- Nobody outside a person's courses sees anything (the site is sign-in only). The programme office (Admin) counts as
+  teaching team.
+- Each course has a **People** page (course menu): teaching team, students, audit students, each linking to their
+  profile (`/people/<id>`).
+- `0011_people_profiles.sql`: `profile_details` (own row only), `person_card()` (gives each viewer only what they may
+  see), `course_people()`, `shares_course()`, `teaches_person()`. Code: `components/Profile.tsx`, `lib/profile.ts`.
+  138 database checks. Prototype: saved on the device; the People page shows only "you".

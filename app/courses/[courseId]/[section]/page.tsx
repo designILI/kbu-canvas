@@ -6,6 +6,7 @@ import { AssignmentsView, GradesView, ReadingsView, SessionsView, SyllabusView, 
 import { courseMenu } from "@/lib/courseMenu";
 import { MaterialsView } from "@/components/Materials";
 import { current } from "@/lib/currentStudent";
+import { PeopleView } from "@/components/Profile";
 
 export default async function CourseSection({ params }: { params: Promise<{ courseId: string; section: string }> }) {
   const { courseId, section } = await params;
@@ -21,6 +22,7 @@ export default async function CourseSection({ params }: { params: Promise<{ cour
     if (section === "grades") return <GradesView course={course} />;
     if (section === "syllabus") return <SyllabusView course={course} />;
     if (section === "teaching-team") return <TeamView course={course} data={data} />;
+    if (section === "people") return <PeopleView course={course} />;
   }
   if (course.kind === "onboarding" && section === "get-to-know-kbu")
     return (
