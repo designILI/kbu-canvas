@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "@fontsource-variable/josefin-sans";
+@import "@fontsource-variable/nunito-sans";
+
+/*
+  KBU colours, taken from the logo and kbu.edu.in (see docs/DECISIONS.md):
+    aub-*     deep aubergine: side rail, headings, main buttons
+    heather-* muted purple: the wordmark colour, links, secondary text
+    rose-*    dusty rose: highlights, active items, progress (fills only; too light for text)
+    cream-*   warm white / cream: page background, soft panels
+    peach-*   soft peach: an extra warm tint
+    ok-*      done / good news only;  due-* past due / urgent only
+*/
+@theme {
+  --color-aub-700: #4a3858;
+  --color-aub-800: #352444;
+  --color-aub-900: #281734;
+  --color-aub-950: #1e0e2a;
+
+  --color-heather-50: #f6f3f8;
+  --color-heather-100: #ebe5ef;
+  --color-heather-200: #d7cddf;
+  --color-heather-400: #9a89a6;
+  --color-heather-500: #84729a;
+  --color-heather-600: #6f5c7b;
+  --color-heather-700: #5a4966;
+
+  --color-rose-50: #fbf2f5;
+  --color-rose-100: #f5e1e7;
+  --color-rose-200: #ebc4cf;
+  --color-rose-400: #d49aab;
+  --color-rose-500: #c48397;
+  --color-rose-700: #8f4d62;
+
+  --color-cream-50: #fffdf5;
+  --color-cream-100: #faf5e6;
+  --color-cream-200: #f2ead3;
+
+  --color-peach-100: #ffefe4;
+  --color-peach-200: #fedac2;
+
+  --color-ok-50: #eef6f0;
+  --color-ok-600: #3d7a55;
+  --color-ok-700: #2f6044;
+
+  --color-due-50: #fbefe9;
+  --color-due-600: #b0482a;
+
+  --font-display: "Josefin Sans Variable", "Josefin Sans", ui-sans-serif, sans-serif;
+  --font-sans: "Nunito Sans Variable", "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-cream-50);
+  color: var(--color-aub-950);
+}
+
+/* Headings use the logo's lettering. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-rose-500);
+  outline-offset: 2px;
+}

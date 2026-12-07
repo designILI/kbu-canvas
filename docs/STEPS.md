@@ -7,3 +7,16 @@
 - Started fresh in its own private repository, separate from any other project.
 - Blueprint written: `docs/BLUEPRINT.md`.
 - Waiting on answers before Step 2 (see "Open questions" in the blueprint).
+
+## Step 2: Page frame, Dashboard, MEL Onboarding Home (done, students only)
+- Next.js + TypeScript + Tailwind, KBU colours and fonts (Josefin Sans, Nunito Sans) in `app/globals.css`.
+- Page frame: dark left rail (`components/GlobalRail.tsx`; a top bar on phones), prototype notice,
+  course menu + breadcrumb (`components/CourseShell.tsx`, menus in `lib/courseMenu.ts`).
+- **Dashboard** (`app/dashboard`): welcome with days until Term 1, onboarding progress,
+  course cards (Open now / Starting 4 Jan 2027) with a mountain band from the logo
+  (`components/MountainBand.tsx`), To Do, Coming Up, Recent Feedback, View grades.
+- **MEL Onboarding Home** (`components/OnboardingHome.tsx`): banner, Your Checklist + upcoming deadlines,
+  welcome, Find your way (Onboarding / Get to Know KBU / Support & Contacts), welcome video
+  placeholder, important messages; side column with progress ring, next to do, coming up.
+- Everything else opens a "comes in a later step" page. All content is SAMPLE (`lib/mock/data.ts`),
+  with "today" fixed at 7 Dec 2026 so screens stay the same.

@@ -1,0 +1,68 @@
+// The shapes of KBU Canvas data. Everything a programme can differ in (its words,
+// its terms, its onboarding groups) lives in data, so a new KBU programme is added
+// as data, not as new screens.
+
+export type Programme = {
+  id: string;
+  code: string; // "MEL"
+  name: string; // "Master of Arts (M.A.) in Educational Leadership"
+  years: number;
+  termsPerYear: number;
+  weeksPerTerm: number;
+  creditsTotal: number; // KBU credits
+  ugcCreditsTotal: number;
+  words: {
+    term: string; // "Term"
+    teachingFellow: string; // "Teaching Fellow"
+  };
+};
+
+export type Term = {
+  id: string;
+  label: string; // "2027 · Term 1"
+  starts: string; // ISO date
+  ends: string;
+};
+
+export type CourseKind = "onboarding" | "credit" | "wil" | "resource";
+export type CourseStatus = "current" | "upcoming" | "past";
+
+export type Course = {
+  id: string;
+  code: string; // "MEL 501"
+  title: string;
+  kind: CourseKind;
+  status: CourseStatus;
+  termLabel: string; // "2027 · Term 1", "Ongoing", "Year 1"
+  credits?: number;
+  opens?: string; // ISO date, for upcoming courses
+  palette: number; // which KBU colour band the course card uses
+};
+
+export type StudentGroup = "everyone" | "scholarship" | "international";
+
+export type Task = {
+  id: string;
+  courseId: string;
+  title: string;
+  hint: string; // one line: what to do
+  due: string; // ISO date
+  done: boolean;
+  group: StudentGroup;
+};
+
+export type CalendarEvent = {
+  id: string;
+  courseId?: string;
+  title: string;
+  when: string; // ISO date-time (India time)
+  where: string;
+};
+
+export type Student = {
+  name: string;
+  programmeId: string;
+  cohort: string; // "2027"
+  year: number;
+  groups: StudentGroup[];
+};
