@@ -11,6 +11,7 @@ export type WorkItem = {
   id: string;
   title: string;
   weight: number;
+  weightTbd: boolean;
   due: string;
   graded: "percent" | "complete";
   handIn: boolean;
@@ -34,6 +35,7 @@ function status(w: WorkItem, handed: boolean, course: "current" | "upcoming" | "
   if (course === "upcoming") return { label: "Opens with the course", tone: "cream" };
   if (handed) return { label: "Handed in · waiting for feedback", tone: "heather" };
   if (!w.handIn) return { label: course === "past" ? "Not graded" : "Throughout the course", tone: "cream" };
+  if (course === "past") return { label: "No record in the prototype", tone: "cream" };
   if (Date.parse(w.due) < Date.parse(today)) return { label: "Missing", tone: "due" };
   const d = dueLabel(w.due, today);
   return { label: d, tone: d.startsWith("Due in") || d.includes("today") || d.includes("tomorrow") ? "rose" : "cream" };
@@ -72,7 +74,7 @@ export function AssignmentList({
                 <span className="block font-semibold leading-snug">{w.title}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-heather-700">
                   <span>{w.throughout ? "Throughout the course" : `${course === "past" ? "Was due" : "Due"} ${weekdayDate(w.due)}, 11:59 pm`}</span>
-                  <span>· {w.graded === "complete" ? "Complete / not yet" : `${w.weight}% of the grade`}</span>
+                  <span>· {w.graded === "complete" ? "Complete / not yet" : w.weightTbd ? "weight to be decided" : `${w.weight}% of the grade`}</span>
                   {!w.handIn && <span>· nothing to upload</span>}
                   {w.changed && <Badge tone="rose">Changed for {batch}</Badge>}
                 </span>
@@ -141,7 +143,7 @@ export function GradesTable({ courseId, items, course, today }: { courseId: stri
                     </Link>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-heather-700">{w.throughout ? "Throughout" : weekdayDate(w.due)}</td>
-                  <td className="px-4 py-3 text-heather-700">{w.graded === "complete" ? "–" : `${w.weight}%`}</td>
+                  <td className="px-4 py-3 text-heather-700">{w.graded === "complete" ? "–" : w.weightTbd ? "TBD" : `${w.weight}%`}</td>
                   <td className="px-4 py-3">
                     <Badge tone={st.tone}>{st.label.replace(/^Graded · \d+%$/, "Graded")}</Badge>
                   </td>

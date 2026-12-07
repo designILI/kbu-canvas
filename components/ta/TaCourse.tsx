@@ -1,0 +1,990 @@
+"use client";
+// Prototype: the TA's side of one course run (one batch). Five tabs: Overview, Sessions, Assignments,
+// Announcements, Grading. Every change is saved on this device (lib/edits.ts) and shows on the
+// student pages straight away. With a database (later) the same edits are saved for everyone.
+import Link from "next/link";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CircleCheck,
+  ClipboardCheck,
+  Eye,
+  EyeOff,
+  FileText,
+  LayoutList,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import type { Course } from "@/lib/types";
+import {
+  ME,
+  applyEdits,
+  assignmentsFor,
+  outlineFor,
+  resultsFor,
+  sessionsFor,
+  type Assignment,
+  type AssignmentEdit,
+  type DatedAssignment,
+  type DatedSession,
+  type Mode,
+  type Reading,
+  type RunOutline,
+  type SessionEdit,
+  type SessionPlan,
+} from "@/lib/mock/courseContent";
+import { SAMPLE_TODAY } from "@/lib/mock/data";
+import { rosterFor, placeholderHandedIn } from "@/lib/mock/roster";
+import { resetEdits, saveEdits, useRunEdits } from "@/lib/edits";
+import { useHandIns } from "@/lib/submissions";
+import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
+import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
+
+type Tab = "overview" | "sessions" | "assignments" | "announcements" | "grading";
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: "overview", label: "Overview", icon: <LayoutList className="h-4 w-4" /> },
+  { id: "sessions", label: "Sessions & readings", icon: <CalendarClock className="h-4 w-4" /> },
+  { id: "assignments", label: "Assignments", icon: <FileText className="h-4 w-4" /> },
+  { id: "announcements", label: "Announcements", icon: <Megaphone className="h-4 w-4" /> },
+  { id: "grading", label: "Grading", icon: <ClipboardCheck className="h-4 w-4" /> },
+];
+
+// The open tab lives in the address (#sessions …) so links and Back work.
+function subscribeHash(fn: () => void) {
+  window.addEventListener("hashchange", fn);
+  return () => window.removeEventListener("hashchange", fn);
+}
+function useTab(): Tab {
+  const h = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+  return (TABS.some((t) => t.id === h) ? h : "overview") as Tab;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const nowIso = () => new Date().toISOString();
+
+export default function TaCourse({ course, batch }: { course: Course; batch: string }) {
+  const tab = useTab();
+  const edits = useRunEdits(course.id);
+  const base = outlineFor(course)!;
+  const outline = applyEdits(base, edits);
+  const [flash, setFlash] = useState<string | null>(null);
+  const saved = (msg = "Saved on this device") => {
+    setFlash(msg);
+    window.setTimeout(() => setFlash(null), 2500);
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-6 py-6 lg:px-8">
+      <Link href="/ta" className="inline-flex items-center gap-1 text-sm font-semibold text-heather-700 hover:underline">
+        <ArrowLeft className="h-4 w-4" /> Your courses
+      </Link>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
+            {course.code} · {batch} · {course.termLabel} · {course.status === "past" ? "finished" : course.status === "upcoming" ? "not open yet" : "running now"}
+          </p>
+          <h1 className="text-3xl font-semibold">{course.title}</h1>
+        </div>
+        <PreviewButton course={course} batch={batch} icon={<Eye className="h-4 w-4" />} />
+      </div>
+
+      <nav className="flex gap-1 overflow-x-auto border-b border-heather-200" aria-label="Course tools">
+        {TABS.map((t) => (
+          <a
+            key={t.id}
+            href={`#${t.id}`}
+            aria-current={tab === t.id ? "page" : undefined}
+            className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold ${
+              tab === t.id ? "border-rose-500 text-aub-950" : "border-transparent text-heather-600 hover:text-aub-950"
+            }`}
+          >
+            {t.icon}
+            {t.label}
+          </a>
+        ))}
+      </nav>
+
+      {flash && (
+        <p role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ok-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          <CircleCheck className="mr-1.5 inline h-4 w-4" />
+          {flash}
+        </p>
+      )}
+
+      {tab === "overview" && <Overview course={course} batch={batch} outline={outline} onSaved={saved} />}
+      {tab === "sessions" && <Sessions course={course} base={base} outline={outline} onSaved={saved} />}
+      {tab === "assignments" && <Assignments course={course} base={base} outline={outline} onSaved={saved} />}
+      {tab === "announcements" && <Announcements course={course} onSaved={saved} />}
+      {tab === "grading" && <Grading course={course} batch={batch} outline={outline} onSaved={saved} />}
+    </div>
+  );
+}
+
+/* ---------------- Overview ---------------- */
+
+function Overview({ course, batch, outline, onSaved }: { course: Course; batch: string; outline: RunOutline; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const [note, setNote] = useState(edits?.note ?? outline.changes?.note ?? "");
+  const sessions = sessionsFor(course, outline);
+  const changed = Object.keys(edits?.sessions ?? {}).length + Object.keys(edits?.assignments ?? {}).length;
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="space-y-5">
+        <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
+          <h2 className="font-semibold">This run of the course</h2>
+          <p className="mt-1 text-sm text-heather-700">
+            The course has a standard outline from the faculty. What you change here applies only to <strong>{batch}</strong>&apos;s run; other batches
+            and the standard outline stay as they are. Students see &ldquo;Changed for {batch}&rdquo; where their run differs.
+          </p>
+          <Field label="Note to students about this run" hint="Shown at the top of the course Home. Leave empty for none." className="mt-4">
+            <textarea className={inputCls} rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Changed after Batch 1's feedback: …" />
+          </Field>
+          <div className="mt-3">
+            <Btn
+              icon={<Save className="h-4 w-4" />}
+              onClick={() => {
+                saveEdits(course.id, (e) => ({ ...e, note: note.trim() || undefined }));
+                onSaved();
+              }}
+            >
+              Save note
+            </Btn>
+          </div>
+        </section>
+        <section className="grid gap-3 sm:grid-cols-3">
+          {[
+            ["Sessions", sessions.length, "#sessions"],
+            ["Assignments", outline.assignments.length, "#assignments"],
+            ["Your changes", changed, "#sessions"],
+          ].map(([label, n, href]) => (
+            <a key={label} href={href as string} className="rounded-xl bg-white p-4 ring-1 ring-heather-100 hover:ring-rose-200">
+              <p className="text-xs font-bold uppercase tracking-wider text-heather-600">{label}</p>
+              <p className="font-display text-3xl font-semibold">{n}</p>
+            </a>
+          ))}
+        </section>
+      </div>
+      <aside className="space-y-4">
+        <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
+          <h2 className="font-semibold">See it as a student</h2>
+          <div className="mt-3 flex flex-col gap-2">
+            <PreviewButton course={course} batch={batch} label="Course Home" />
+            <PreviewButton course={course} batch={batch} label="Sessions" path="/sessions" />
+            <PreviewButton course={course} batch={batch} label="Assignments" path="/assignments" />
+          </div>
+          <p className="mt-3 text-xs text-heather-600">This switches the prototype to {batch}. Switch back with &ldquo;Teaching Assistant&rdquo; at the top.</p>
+        </section>
+        <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
+          <h2 className="font-semibold">Start again</h2>
+          <p className="mt-1 text-sm text-heather-700">Undo everything you changed in this course on this device: sessions, assignments, announcements and grades.</p>
+          <div className="mt-3">
+            <Btn
+              kind="danger"
+              icon={<RotateCcw className="h-4 w-4" />}
+              onClick={() => {
+                if (window.confirm("Undo all your changes to this course on this device?")) {
+                  resetEdits(course.id);
+                  setNote(outlineFor(course)?.changes?.note ?? "");
+                  onSaved("All changes undone");
+                }
+              }}
+            >
+              Undo all my changes
+            </Btn>
+          </div>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+/* ---------------- Sessions ---------------- */
+
+const KINDS: Reading["kind"][] = ["Article", "Book chapter", "Case", "Video", "Report", "Policy", "Essay", "Note", "Poem", "Data", "Website"];
+
+type SessionDraft = {
+  title: string;
+  date: string;
+  from: string;
+  to: string;
+  mode: Mode;
+  place: string;
+  ownTime: boolean;
+  question: string;
+  readings: Reading[];
+  tasks: string;
+  inClass: string;
+  after: string;
+};
+
+const draftOf = (s: DatedSession): SessionDraft => ({
+  title: s.title,
+  date: s.when.slice(0, 10),
+  from: s.when.slice(11, 16),
+  to: s.ends.slice(11, 16),
+  mode: s.mode,
+  place: s.place ?? "",
+  ownTime: !!s.ownTime,
+  question: s.question ?? "",
+  readings: s.before.readings.map((r) => ({ ...r })),
+  tasks: s.before.tasks.join("\n"),
+  inClass: s.inClass.join("\n"),
+  after: s.after,
+});
+
+/** Turn a filled-in form into the fields of a session. */
+function planOf(d: SessionDraft): Partial<SessionPlan> {
+  return {
+    title: d.title.trim() || "Untitled session",
+    date: d.date,
+    from: d.from,
+    to: d.to,
+    mode: d.mode,
+    place: d.place.trim() || undefined,
+    ownTime: d.ownTime || undefined,
+    question: d.question.trim() || undefined,
+    before: { readings: d.readings.filter((r) => r.title.trim()), tasks: toLines(d.tasks) },
+    inClass: toLines(d.inClass),
+    after: d.after.trim(),
+  };
+}
+
+function Sessions({ course, base, outline, onSaved }: { course: Course; base: RunOutline; outline: RunOutline; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const [editing, setEditing] = useState<number | null>(null);
+  const sessions = sessionsFor(course, outline);
+  const baseDated = sessionsFor(course, base);
+  const hidden = Object.entries(edits?.sessions ?? {}).filter(([, x]) => x.hidden);
+
+  function save(n: number, d: SessionDraft) {
+    const plan = planOf(d);
+    const b = baseDated.find((s) => s.n === n);
+    saveEdits(course.id, (e) => {
+      const sessions = { ...(e.sessions ?? {}) };
+      if (!b) {
+        sessions[n] = { ...sessions[n], ...plan, added: true };
+      } else {
+        // Keep only what differs from the standard outline (so "Changed for …" is honest).
+        const from: Record<string, unknown> = { ...b, date: b.when.slice(0, 10), from: b.when.slice(11, 16), to: b.ends.slice(11, 16) };
+        const diff: SessionEdit = {};
+        for (const [k, v] of Object.entries(plan)) if (!same(v, from[k])) (diff as Record<string, unknown>)[k] = v;
+        if (Object.keys(diff).length) sessions[String(n)] = diff;
+        else delete sessions[String(n)];
+      }
+      return { ...e, sessions };
+    });
+    setEditing(null);
+    onSaved();
+  }
+
+  function add() {
+    const all = [...base.sessions.map((s) => s.n), ...Object.keys(edits?.sessions ?? {}).map(Number)];
+    const n = Math.max(0, ...all) + 1;
+    const last = sessions[sessions.length - 1];
+    saveEdits(course.id, (e) => ({
+      ...e,
+      sessions: { ...e.sessions, [n]: { added: true, title: "New session", week: last?.week ?? 1, day: 5, date: last ? last.when.slice(0, 10) : undefined, mode: "online" } },
+    }));
+    setEditing(n);
+  }
+
+  function setHidden(n: number, on: boolean) {
+    saveEdits(course.id, (e) => {
+      const sessions = { ...(e.sessions ?? {}) };
+      const cur = { ...(sessions[n] ?? {}) };
+      if (on) cur.hidden = true;
+      else delete cur.hidden;
+      if (Object.keys(cur).length) sessions[n] = cur;
+      else delete sessions[n];
+      return { ...e, sessions };
+    });
+    onSaved(on ? "Hidden from students" : "Shown to students again");
+  }
+
+  function undo(n: number) {
+    saveEdits(course.id, (e) => {
+      const sessions = { ...(e.sessions ?? {}) };
+      delete sessions[n];
+      return { ...e, sessions };
+    });
+    setEditing(null);
+    onSaved("Back to the standard outline");
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-heather-700">Change dates and times, what to read or watch, tasks and the in-class plan. Add a link or a file to each reading.</p>
+        <Btn icon={<Plus className="h-4 w-4" />} onClick={add}>
+          Add a session
+        </Btn>
+      </div>
+      <ol className="space-y-3">
+        {sessions.map((s) => {
+          const e = edits?.sessions?.[s.n];
+          const isAdded = !!e?.added;
+          return (
+            <li key={s.n} className="rounded-xl bg-white ring-1 ring-heather-100">
+              <div className="flex flex-wrap items-center gap-3 p-4">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-aub-950 text-sm font-bold text-white">{s.n}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold leading-snug">
+                    {s.title}{" "}
+                    {e && <span className="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{isAdded ? "Added by you" : "Changed by you"}</span>}
+                  </p>
+                  <p className="text-xs text-heather-700">
+                    {weekdayDate(s.when)}
+                    {!s.ownTime && ` · ${time(s.when)} – ${time(s.ends)}`} · {s.place ?? (s.mode === "online" ? "Online (Zoom)" : "In person at KBU")} ·{" "}
+                    {s.before.readings.length} reading{s.before.readings.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+                {editing !== s.n && (
+                  <div className="flex flex-wrap gap-2">
+                    <Btn kind="plain" onClick={() => setEditing(s.n)}>
+                      Edit
+                    </Btn>
+                    {e && !isAdded && (
+                      <Btn kind="plain" icon={<RotateCcw className="h-4 w-4" />} onClick={() => undo(s.n)}>
+                        Undo
+                      </Btn>
+                    )}
+                    {isAdded ? (
+                      <Btn kind="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => undo(s.n)}>
+                        Delete
+                      </Btn>
+                    ) : (
+                      <Btn kind="plain" icon={<EyeOff className="h-4 w-4" />} onClick={() => setHidden(s.n, true)}>
+                        Hide
+                      </Btn>
+                    )}
+                  </div>
+                )}
+              </div>
+              {editing === s.n && <SessionForm s={s} onCancel={() => setEditing(null)} onSave={(d) => save(s.n, d)} />}
+            </li>
+          );
+        })}
+      </ol>
+      {hidden.length > 0 && (
+        <section className="rounded-xl border border-dashed border-heather-200 p-4">
+          <h3 className="text-sm font-bold text-heather-700">Hidden from students</h3>
+          <ul className="mt-2 space-y-2">
+            {hidden.map(([n]) => {
+              const b = base.sessions.find((s) => s.n === Number(n));
+              return (
+                <li key={n} className="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    Session {n}: {b?.title ?? "Session"}
+                  </span>
+                  <Btn kind="plain" icon={<Eye className="h-4 w-4" />} onClick={() => setHidden(Number(n), false)}>
+                    Show again
+                  </Btn>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SessionForm({ s, onSave, onCancel }: { s: DatedSession; onSave: (d: SessionDraft) => void; onCancel: () => void }) {
+  const [d, setD] = useState<SessionDraft>(() => draftOf(s));
+  const set = <K extends keyof SessionDraft>(k: K, v: SessionDraft[K]) => setD((x) => ({ ...x, [k]: v }));
+  const setReading = (i: number, patch: Partial<Reading>) => setD((x) => ({ ...x, readings: x.readings.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
+  return (
+    <form
+      className="space-y-5 border-t border-heather-100 bg-cream-50 p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(d);
+      }}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Title" className="md:col-span-2">
+          <input className={inputCls} value={d.title} onChange={(e) => set("title", e.target.value)} required />
+        </Field>
+        <Field label="Date">
+          <input type="date" className={inputCls} value={d.date} onChange={(e) => set("date", e.target.value)} required />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="From">
+            <input type="time" className={inputCls} value={d.from} disabled={d.ownTime} onChange={(e) => set("from", e.target.value)} />
+          </Field>
+          <Field label="To">
+            <input type="time" className={inputCls} value={d.to} disabled={d.ownTime} onChange={(e) => set("to", e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Where">
+          <select className={inputCls} value={d.mode} onChange={(e) => set("mode", e.target.value as Mode)}>
+            <option value="online">Online</option>
+            <option value="in-person">In person</option>
+          </select>
+        </Field>
+        <Field label="Place (optional)" hint="e.g. Zoom, Room 2 at KBU, With your subgroup">
+          <input className={inputCls} value={d.place} onChange={(e) => set("place", e.target.value)} />
+        </Field>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={d.ownTime} onChange={(e) => set("ownTime", e.target.checked)} className="h-4 w-4 accent-aub-950" />
+          No fixed time (students choose when, e.g. an online module or subgroup)
+        </label>
+        <Field label="Question for the session (optional)" className="md:col-span-2">
+          <input className={inputCls} value={d.question} onChange={(e) => set("question", e.target.value)} />
+        </Field>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-heather-600">Readings and videos</legend>
+        <ul className="space-y-3">
+          {d.readings.map((r, i) => (
+            <li key={i} className="grid gap-2 rounded-lg bg-white p-3 ring-1 ring-heather-100 md:grid-cols-[2fr_1.4fr_8rem_6rem_auto]">
+              <input className={inputCls} placeholder="Title" aria-label="Reading title" value={r.title} onChange={(e) => setReading(i, { title: e.target.value })} />
+              <input className={inputCls} placeholder="Author, year" aria-label="Author or source" value={r.source} onChange={(e) => setReading(i, { source: e.target.value })} />
+              <select className={inputCls} aria-label="Type" value={r.kind} onChange={(e) => setReading(i, { kind: e.target.value as Reading["kind"] })}>
+                {KINDS.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+              <input
+                className={inputCls}
+                type="number"
+                min={0}
+                placeholder="min"
+                aria-label="Minutes"
+                value={r.minutes ?? ""}
+                onChange={(e) => setReading(i, { minutes: e.target.value ? Number(e.target.value) : undefined })}
+              />
+              <button
+                type="button"
+                onClick={() => setD((x) => ({ ...x, readings: x.readings.filter((_, j) => j !== i) }))}
+                className="grid place-items-center rounded-lg px-2 text-heather-500 hover:bg-due-50 hover:text-due-600"
+                aria-label="Remove this reading"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+              <input
+                className={`${inputCls} md:col-span-3`}
+                type="url"
+                placeholder="Link (https://…)"
+                aria-label="Link"
+                value={r.link ?? ""}
+                onChange={(e) => setReading(i, { link: e.target.value || undefined })}
+              />
+              <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-heather-300 bg-white px-2 py-2 text-xs font-semibold text-heather-700 hover:bg-heather-50 md:col-span-2">
+                <Upload className="h-3.5 w-3.5" />
+                <span className="truncate">{r.file ?? "Upload a file"}</span>
+                <input type="file" className="sr-only" aria-label="Upload a file for this reading" onChange={(e) => setReading(i, { file: e.target.files?.[0]?.name })} />
+              </label>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={() => setD((x) => ({ ...x, readings: [...x.readings, { title: "", source: "", kind: "Article" }] }))}
+          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-heather-700 hover:underline"
+        >
+          <Plus className="h-4 w-4" /> Add a reading or video
+        </button>
+      </fieldset>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Before class: tasks" hint="One per line">
+          <textarea className={inputCls} rows={4} value={d.tasks} onChange={(e) => set("tasks", e.target.value)} />
+        </Field>
+        <Field label="In class" hint="One per line">
+          <textarea className={inputCls} rows={4} value={d.inClass} onChange={(e) => set("inClass", e.target.value)} />
+        </Field>
+        <Field label="After class: journal prompt" hint="Optional">
+          <textarea className={inputCls} rows={4} value={d.after} onChange={(e) => set("after", e.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Btn type="submit" icon={<Save className="h-4 w-4" />}>
+          Save session
+        </Btn>
+        <Btn kind="plain" onClick={onCancel}>
+          Cancel
+        </Btn>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Assignments ---------------- */
+
+type AssignmentDraft = {
+  title: string;
+  what: string;
+  dueDate: string;
+  weight: string;
+  weightTbd: boolean;
+  graded: "percent" | "complete";
+  handIn: boolean;
+  length: string;
+  criteria: string;
+};
+
+const aDraftOf = (a: DatedAssignment): AssignmentDraft => ({
+  title: a.title,
+  what: a.what,
+  dueDate: a.due.slice(0, 10),
+  weight: String(a.weight),
+  weightTbd: !!a.weightTbd,
+  graded: a.graded ?? "percent",
+  handIn: a.handIn !== false,
+  length: a.length ?? "",
+  criteria: (a.criteria ?? []).join("\n"),
+});
+
+function aPlanOf(d: AssignmentDraft): Partial<Assignment> {
+  return {
+    title: d.title.trim() || "Untitled assignment",
+    what: d.what.trim(),
+    dueDate: d.dueDate,
+    weight: d.graded === "complete" ? 0 : Math.max(0, Math.min(100, Number(d.weight) || 0)),
+    weightTbd: d.graded === "percent" && d.weightTbd ? true : undefined,
+    graded: d.graded,
+    handIn: d.handIn ? undefined : false,
+    length: d.length.trim() || undefined,
+    criteria: toLines(d.criteria).length ? toLines(d.criteria) : undefined,
+  };
+}
+
+function Assignments({ course, base, outline, onSaved }: { course: Course; base: RunOutline; outline: RunOutline; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const [editing, setEditing] = useState<string | null>(null);
+  const list = assignmentsFor(course, outline);
+  const baseDated = assignmentsFor(course, base);
+  const total = list.filter((a) => (a.graded ?? "percent") === "percent" && !a.weightTbd).reduce((n, a) => n + a.weight, 0);
+  const anyPercent = list.some((a) => (a.graded ?? "percent") === "percent" && !a.weightTbd);
+  const hidden = Object.entries(edits?.assignments ?? {}).filter(([, x]) => x.hidden);
+
+  function save(id: string, d: AssignmentDraft) {
+    const plan = aPlanOf(d);
+    const b = baseDated.find((a) => a.id === id);
+    saveEdits(course.id, (e) => {
+      const assignments = { ...(e.assignments ?? {}) };
+      if (!b) assignments[id] = { ...assignments[id], ...plan, added: true };
+      else {
+        const from: Record<string, unknown> = { ...b, dueDate: b.due.slice(0, 10) };
+        const diff: AssignmentEdit = {};
+        for (const [k, v] of Object.entries(plan)) if (!same(v, from[k])) (diff as Record<string, unknown>)[k] = v;
+        if (Object.keys(diff).length) assignments[id] = diff;
+        else delete assignments[id];
+      }
+      return { ...e, assignments };
+    });
+    setEditing(null);
+    onSaved();
+  }
+
+  function add() {
+    const id = `new-${Date.now().toString(36)}`;
+    const lastDue = list[list.length - 1]?.due.slice(0, 10);
+    saveEdits(course.id, (e) => ({ ...e, assignments: { ...e.assignments, [id]: { added: true, title: "New assignment", what: "", weight: 0, dueWeek: 6, dueDate: lastDue } } }));
+    setEditing(id);
+  }
+
+  /** Added by the TA: delete it. From the outline: hide it (hide=true) or show it again (hide=false). */
+  function remove(id: string, isAdded: boolean, hide: boolean) {
+    saveEdits(course.id, (e) => {
+      const assignments = { ...(e.assignments ?? {}) };
+      const cur = { ...(assignments[id] ?? {}) };
+      if (isAdded) delete assignments[id];
+      else {
+        if (hide) cur.hidden = true;
+        else delete cur.hidden;
+        if (Object.keys(cur).length) assignments[id] = cur;
+        else delete assignments[id];
+      }
+      return { ...e, assignments };
+    });
+    setEditing(null);
+    onSaved(isAdded ? "Deleted" : hide ? "Hidden from students" : "Shown to students again");
+  }
+
+  function undo(id: string) {
+    saveEdits(course.id, (e) => {
+      const assignments = { ...(e.assignments ?? {}) };
+      delete assignments[id];
+      return { ...e, assignments };
+    });
+    onSaved("Back to the standard outline");
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-heather-700">
+          Due dates, weights, instructions and what you look for.{" "}
+          {anyPercent && (
+            <strong className={total === 100 ? "text-ok-700" : "text-due-600"}>
+              Weights add up to {total}%{total === 100 ? "" : " (should be 100%)"}
+            </strong>
+          )}
+        </p>
+        <Btn icon={<Plus className="h-4 w-4" />} onClick={add}>
+          Add an assignment
+        </Btn>
+      </div>
+      <ul className="space-y-3">
+        {list.map((a) => {
+          const e = edits?.assignments?.[a.id];
+          const isAdded = !!e?.added;
+          return (
+            <li key={a.id} className="rounded-xl bg-white ring-1 ring-heather-100">
+              <div className="flex flex-wrap items-center gap-3 p-4">
+                <FileText className="h-5 w-5 shrink-0 text-heather-500" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {a.title}{" "}
+                    {e && <span className="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{isAdded ? "Added by you" : "Changed by you"}</span>}
+                  </p>
+                  <p className="text-xs text-heather-700">
+                    Due {shortDate(a.due)} · {a.graded === "complete" ? "Complete / not yet" : a.weightTbd ? "weight to be decided" : `${a.weight}%`} ·{" "}
+                    {a.handIn === false ? "nothing to upload" : "students upload a file"}
+                  </p>
+                </div>
+                {editing !== a.id && (
+                  <div className="flex flex-wrap gap-2">
+                    <Btn kind="plain" onClick={() => setEditing(a.id)}>
+                      Edit
+                    </Btn>
+                    {e && !isAdded && (
+                      <Btn kind="plain" icon={<RotateCcw className="h-4 w-4" />} onClick={() => undo(a.id)}>
+                        Undo
+                      </Btn>
+                    )}
+                    {isAdded ? (
+                      <Btn kind="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => remove(a.id, true, true)}>
+                        Delete
+                      </Btn>
+                    ) : (
+                      <Btn kind="plain" icon={<EyeOff className="h-4 w-4" />} onClick={() => remove(a.id, false, true)}>
+                        Hide
+                      </Btn>
+                    )}
+                  </div>
+                )}
+              </div>
+              {editing === a.id && <AssignmentForm a={a} onCancel={() => setEditing(null)} onSave={(d) => save(a.id, d)} />}
+            </li>
+          );
+        })}
+      </ul>
+      {hidden.length > 0 && (
+        <section className="rounded-xl border border-dashed border-heather-200 p-4">
+          <h3 className="text-sm font-bold text-heather-700">Hidden from students</h3>
+          <ul className="mt-2 space-y-2">
+            {hidden.map(([id]) => (
+              <li key={id} className="flex items-center justify-between gap-3 text-sm">
+                <span>{base.assignments.find((a) => a.id === id)?.title ?? id}</span>
+                <Btn kind="plain" icon={<Eye className="h-4 w-4" />} onClick={() => remove(id, false, false)}>
+                  Show again
+                </Btn>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function AssignmentForm({ a, onSave, onCancel }: { a: DatedAssignment; onSave: (d: AssignmentDraft) => void; onCancel: () => void }) {
+  const [d, setD] = useState<AssignmentDraft>(() => aDraftOf(a));
+  const set = <K extends keyof AssignmentDraft>(k: K, v: AssignmentDraft[K]) => setD((x) => ({ ...x, [k]: v }));
+  return (
+    <form
+      className="space-y-4 border-t border-heather-100 bg-cream-50 p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(d);
+      }}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Title" className="md:col-span-2">
+          <input className={inputCls} value={d.title} onChange={(e) => set("title", e.target.value)} required />
+        </Field>
+        <Field label="What to do" className="md:col-span-2">
+          <textarea className={inputCls} rows={3} value={d.what} onChange={(e) => set("what", e.target.value)} />
+        </Field>
+        <Field label="Due date" hint="Due at 11:59 pm India time">
+          <input type="date" className={inputCls} value={d.dueDate} onChange={(e) => set("dueDate", e.target.value)} required />
+        </Field>
+        <Field label="Marked as">
+          <select className={inputCls} value={d.graded} onChange={(e) => set("graded", e.target.value as AssignmentDraft["graded"])}>
+            <option value="percent">A grade (%)</option>
+            <option value="complete">Complete / not yet</option>
+          </select>
+        </Field>
+        {d.graded === "percent" && (
+          <div className="grid grid-cols-[8rem_1fr] items-end gap-3">
+            <Field label="Weight %">
+              <input type="number" min={0} max={100} className={inputCls} value={d.weight} disabled={d.weightTbd} onChange={(e) => set("weight", e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input type="checkbox" checked={d.weightTbd} onChange={(e) => set("weightTbd", e.target.checked)} className="h-4 w-4 accent-aub-950" />
+              Not decided yet
+            </label>
+          </div>
+        )}
+        <Field label="Length (optional)" hint="e.g. 2,500 words">
+          <input className={inputCls} value={d.length} onChange={(e) => set("length", e.target.value)} />
+        </Field>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={d.handIn} onChange={(e) => set("handIn", e.target.checked)} className="h-4 w-4 accent-aub-950" />
+          Students upload a file
+        </label>
+        <Field label="What you look for (optional)" hint="One per line" className="md:col-span-2">
+          <textarea className={inputCls} rows={3} value={d.criteria} onChange={(e) => set("criteria", e.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Btn type="submit" icon={<Save className="h-4 w-4" />}>
+          Save assignment
+        </Btn>
+        <Btn kind="plain" onClick={onCancel}>
+          Cancel
+        </Btn>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Announcements ---------------- */
+
+function Announcements({ course, onSaved }: { course: Course; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const list = [...(edits?.announcements ?? [])].sort((a, b) => b.at.localeCompare(a.at));
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+      <form
+        className="space-y-3 rounded-xl bg-white p-5 ring-1 ring-heather-100"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return;
+          saveEdits(course.id, (x) => ({ ...x, announcements: [...(x.announcements ?? []), { id: Date.now().toString(36), title: title.trim(), body: body.trim(), at: nowIso() }] }));
+          setTitle("");
+          setBody("");
+          onSaved("Posted: students see it on the course Home");
+        }}
+      >
+        <h2 className="font-semibold">New announcement</h2>
+        <Field label="Headline">
+          <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Session 3 moves to 7 pm" required />
+        </Field>
+        <Field label="Details (optional)">
+          <textarea className={inputCls} rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
+        </Field>
+        <Btn type="submit" icon={<Megaphone className="h-4 w-4" />}>
+          Post
+        </Btn>
+      </form>
+      <section>
+        <h2 className="mb-3 font-semibold">Posted</h2>
+        {list.length === 0 ? (
+          <p className="rounded-xl bg-white p-5 text-sm text-heather-600 ring-1 ring-heather-100">Nothing yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {list.map((a) => (
+              <li key={a.id} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{a.title}</p>
+                    <p className="text-xs text-heather-600">{dayMonth(a.at)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Delete this announcement"
+                    onClick={() => {
+                      saveEdits(course.id, (x) => ({ ...x, announcements: (x.announcements ?? []).filter((y) => y.id !== a.id) }));
+                      onSaved("Deleted");
+                    }}
+                    className="rounded-lg p-1.5 text-heather-500 hover:bg-due-50 hover:text-due-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                {a.body && <p className="mt-2 whitespace-pre-line text-sm text-aub-900">{a.body}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* ---------------- Grading ---------------- */
+
+function Grading({ course, batch, outline, onSaved }: { course: Course; batch: string; outline: RunOutline; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const hand = useHandIns();
+  const list = assignmentsFor(course, outline);
+  const [pick, setPick] = useState(list[0]?.id);
+  const a = list.find((x) => x.id === pick) ?? list[0];
+  const results = resultsFor(course);
+  const roster = rosterFor(batch);
+  if (!a) return <p className="text-sm text-heather-600">No assignments yet.</p>;
+  const ai = list.indexOf(a);
+  const due = Date.parse(a.due) < Date.parse(SAMPLE_TODAY);
+  const percent = (a.graded ?? "percent") === "percent";
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Assignment to grade">
+        {list.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={x.id === a.id}
+            onClick={() => setPick(x.id)}
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold ${x.id === a.id ? "bg-aub-950 text-white" : "bg-white text-aub-900 ring-1 ring-heather-200 hover:bg-heather-50"}`}
+          >
+            {x.title}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-heather-700">
+        {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}.`}{" "}
+        {course.status === "upcoming" && "The course hasn't opened, so nothing is handed in yet. "}
+        Only <strong>Sample Student</strong> is a real prototype student: their grade and feedback show on their Grades page. The numbered students are
+        placeholders.
+      </p>
+      <div className="overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
+        <ul className="divide-y divide-heather-100">
+          {roster.map((st, si) => {
+            const mine = st.sample ? hand[`${course.id}/${a.id}`] : undefined;
+            const earlier = st.sample ? results[a.id]?.file : undefined;
+            const file = mine ? { name: mine.name, at: mine.at } : earlier;
+            const placeholder = !st.sample && a.handIn !== false && course.status !== "upcoming" && (due || course.status === "past") && placeholderHandedIn(si, ai);
+            const saved = edits?.grades?.[a.id]?.[st.id];
+            const prior = st.sample ? results[a.id] : undefined;
+            return (
+              <GradeRow
+                key={`${a.id}-${st.id}`}
+                label={st.label}
+                sample={st.sample}
+                percent={percent}
+                status={
+                  a.handIn === false
+                    ? "Nothing to upload"
+                    : file
+                      ? `Handed in: ${file.name} · ${dayMonth(file.at)}`
+                      : placeholder
+                        ? "Handed in (placeholder)"
+                        : course.status === "upcoming" || !due
+                          ? "Not handed in yet"
+                          : "Missing"
+                }
+                handed={!!file || !!placeholder}
+                initial={{ score: saved?.score ?? prior?.score, complete: saved?.complete ?? prior?.complete, feedback: saved?.feedback ?? prior?.feedback ?? "" }}
+                graded={!!saved || prior?.score != null || !!prior?.complete}
+                onSave={(g) => {
+                  saveEdits(course.id, (e) => ({
+                    ...e,
+                    grades: { ...e.grades, [a.id]: { ...(e.grades?.[a.id] ?? {}), [st.id]: { ...g, by: "Teaching Assistant (TA)", returned: nowIso() } } },
+                  }));
+                  onSaved(st.sample ? "Grade saved: Sample Student can see it" : "Grade saved");
+                }}
+              />
+            );
+          })}
+        </ul>
+      </div>
+      <p className="text-xs text-heather-500">Real class lists come with logins (to confirm).</p>
+    </div>
+  );
+}
+
+function GradeRow({
+  label,
+  sample,
+  percent,
+  status,
+  handed,
+  initial,
+  graded,
+  onSave,
+}: {
+  label: string;
+  sample: boolean;
+  percent: boolean;
+  status: string;
+  handed: boolean;
+  initial: { score?: number; complete?: boolean; feedback: string };
+  graded: boolean;
+  onSave: (g: { score?: number; complete?: boolean; feedback?: string }) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [score, setScore] = useState(initial.score != null ? String(initial.score) : "");
+  const [complete, setComplete] = useState(!!initial.complete);
+  const [feedback, setFeedback] = useState(initial.feedback);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <li className={sample ? "bg-rose-50/40" : ""}>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">
+            {label} {sample && <span className="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs text-rose-700">prototype student</span>}
+          </p>
+          <p className={`text-xs ${handed ? "text-ok-700" : status === "Missing" ? "text-due-600" : "text-heather-600"}`}>{status}</p>
+        </div>
+        <span className="font-display text-lg font-semibold">{initial.score != null ? `${initial.score}%` : initial.complete ? "Complete" : graded ? "Graded" : "–"}</span>
+        <Btn kind={open ? "plain" : graded ? "plain" : "primary"} onClick={() => setOpen((o) => !o)}>
+          {open ? "Close" : graded ? "Change" : "Grade"}
+        </Btn>
+      </div>
+      {open && (
+        <form
+          className="grid gap-3 border-t border-heather-100 bg-cream-50 px-4 py-4 md:grid-cols-[10rem_1fr_auto] md:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (percent) {
+              const n = Number(score);
+              if (score === "" || !Number.isFinite(n) || n < 0 || n > 100) {
+                setErr("Enter a grade from 0 to 100.");
+                return;
+              }
+              setErr(null);
+              onSave({ score: Math.round(n), feedback: feedback.trim() || undefined });
+            } else onSave({ complete, feedback: feedback.trim() || undefined });
+            setOpen(false);
+          }}
+        >
+          {percent ? (
+            <Field label="Grade %">
+              <input type="number" min={0} max={100} className={inputCls} value={score} onChange={(e) => setScore(e.target.value)} />
+            </Field>
+          ) : (
+            <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
+              <input type="checkbox" checked={complete} onChange={(e) => setComplete(e.target.checked)} className="h-4 w-4 accent-aub-950" />
+              Complete
+            </label>
+          )}
+          <Field label="Feedback to the student">
+            <textarea className={inputCls} rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="What went well, and one thing to work on" />
+          </Field>
+          <Btn type="submit" icon={<Save className="h-4 w-4" />}>
+            Save grade
+          </Btn>
+          {err && (
+            <p role="alert" className="text-sm font-semibold text-due-600 md:col-span-3">
+              {err}
+            </p>
+          )}
+        </form>
+      )}
+    </li>
+  );
+}

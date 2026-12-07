@@ -1,4 +1,6 @@
-// The pages of a regular (credit) course: Home, Sessions, Syllabus, Teaching Team.
+"use client";
+// The pages of a regular (credit) course: Home, Sessions, Syllabus, Readings, Assignments, Grades, Teaching Team.
+// Client components: they show the teaching team's edits made in the TA view (lib/edits.ts) on this device.
 // Order follows the HGSE pattern (docs/REFERENCE-HGSE.md §6) in KBU's words.
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -11,7 +13,9 @@ import {
   Clock,
   Download,
   FileText,
+  ExternalLink,
   Laptop,
+  Megaphone,
   LifeBuoy,
   Lock,
   MapPin,
@@ -23,7 +27,8 @@ import {
   Users,
 } from "lucide-react";
 import type { Course, StudentData } from "@/lib/types";
-import { DEFAULT_TEAM, assignmentsFor, outlineFor, resultsFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
+import { DEFAULT_TEAM, assignmentsFor, flagFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type Result, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
+import { useRun } from "@/lib/edits";
 import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
@@ -34,6 +39,11 @@ import ExpandAll from "./ExpandAll";
 import { Card, Pill, SectionTitle, ToConfirmFlag } from "./ui";
 
 /* ---------------- small pieces ---------------- */
+
+/** A "To confirm" flag, or nothing when that part of the course is real KBU information. */
+function Flag({ id }: { id?: string }) {
+  return id ? <ToConfirmFlag id={id} /> : null;
+}
 
 function Banner({ course, data, outline }: { course: Course; data: StudentData; outline?: Outline }) {
   return (
@@ -78,7 +88,11 @@ function StatusPill({ course, outline }: { course: Course; outline?: Outline }) 
 function ModePill({ s }: { s: DatedSession }) {
   return s.mode === "in-person" ? (
     <span className="inline-flex items-center gap-1 text-rose-700">
-      <MapPin className="h-3.5 w-3.5" /> In person at KBU
+      <MapPin className="h-3.5 w-3.5" /> {s.place ?? "In person at KBU"}
+    </span>
+  ) : s.place ? (
+    <span className="inline-flex items-center gap-1">
+      <Laptop className="h-3.5 w-3.5" /> {s.place}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1">
@@ -90,7 +104,13 @@ function ModePill({ s }: { s: DatedSession }) {
 function When({ s }: { s: DatedSession }) {
   return (
     <>
-      {weekdayDate(s.when)} · {time(s.when)} – {time(s.ends)}
+      {weekdayDate(s.when)}
+      {!s.ownTime && (
+        <>
+          {" "}
+          · {time(s.when)} – {time(s.ends)}
+        </>
+      )}
     </>
   );
 }
@@ -107,6 +127,28 @@ function Later({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
       {children}
     </span>
   );
+}
+
+/** Open a reading: its link, or the file the teaching team uploaded. */
+function OpenReading({ r, small }: { r: { link?: string; file?: string }; small?: boolean }) {
+  if (r.link)
+    return (
+      <a
+        href={r.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`inline-flex items-center gap-1 font-semibold text-heather-700 underline ${small ? "" : "rounded-lg border border-heather-200 bg-white px-3 py-1.5 text-sm no-underline hover:bg-heather-50"}`}
+      >
+        <ExternalLink className={small ? "h-3 w-3" : "h-4 w-4"} /> Open
+      </a>
+    );
+  if (r.file)
+    return (
+      <span title="Prototype: the file itself isn't stored" className={`inline-flex items-center gap-1 font-semibold text-heather-700 ${small ? "" : "rounded-lg border border-heather-200 bg-white px-3 py-1.5 text-sm"}`}>
+        <FileText className={small ? "h-3 w-3" : "h-4 w-4"} /> {r.file}
+      </span>
+    );
+  return small ? null : <Later icon={<Download className="h-4 w-4" />}>Open</Later>;
 }
 
 function Avatar({ m, size = "md" }: { m: TeamMember; size?: "md" | "lg" }) {
@@ -129,7 +171,7 @@ function NoOutline({ what }: { what: string }) {
 /* ---------------- Home ---------------- */
 
 export function CourseHome({ course, data }: { course: Course; data: StudentData }) {
-  const outline = outlineFor(course);
+  const { outline, announcements } = useRun(course);
   const sessions = outline ? sessionsFor(course, outline) : [];
   const assignments = outline ? assignmentsFor(course, outline) : [];
   const team = outline?.team ?? DEFAULT_TEAM;
@@ -143,7 +185,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
     <>
       {sessions.length > 0 && (
         <Card className="p-4">
-          <SectionTitle icon={<CalendarClock className="h-4 w-4 text-rose-500" />} action={<ToConfirmFlag id="course-schedule" />}>
+          <SectionTitle icon={<CalendarClock className="h-4 w-4 text-rose-500" />} action={outline && <Flag id={flagFor(outline, "schedule")} />}>
             {next ? (course.status === "upcoming" ? "First session" : "Next session") : "Last session"}
           </SectionTitle>
           {(() => {
@@ -176,7 +218,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
       )}
       {assignments.length > 0 && (
         <Card className="p-4">
-          <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={<ToConfirmFlag id="assessment" />}>
+          <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={outline && <Flag id={flagFor(outline, "assessment")} />}>
             Assessed work
           </SectionTitle>
           <ul className="space-y-2.5">
@@ -188,7 +230,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
                     {a.id === "journal" || a.handIn === false ? "Throughout the course" : `${past ? "Was due" : "Due"} ${weekdayDate(a.due)}`}
                   </span>
                 </span>
-                <Pill tone={a.state === "done" ? "ok" : "cream"}>{a.graded === "complete" ? "Complete" : `${a.weight}%`}</Pill>
+                <Pill tone={a.state === "done" ? "ok" : "cream"}>{a.graded === "complete" ? "Complete" : a.weightTbd ? "Weight TBD" : `${a.weight}%`}</Pill>
               </li>
             ))}
           </ul>
@@ -230,6 +272,23 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
             This course finished on {shortDate(last.when)}. Everything stays open to read, but nothing can be changed or handed in.
             <ToConfirmFlag id="batch1-dates-2026" />
           </p>
+        )}
+
+        {announcements.length > 0 && (
+          <Card className="p-5">
+            <SectionTitle icon={<Megaphone className="h-4 w-4 text-rose-500" />}>Announcements</SectionTitle>
+            <ul className="space-y-3">
+              {announcements.slice(0, 3).map((a) => (
+                <li key={a.id} className="rounded-lg bg-cream-100 p-3">
+                  <p className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-semibold">{a.title}</span>
+                    <span className="text-xs text-heather-600">Teaching Assistant (TA) · {dayMonth(a.at)}</span>
+                  </p>
+                  {a.body && <p className="mt-1 whitespace-pre-line text-sm text-aub-900">{a.body}</p>}
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
 
         {/* Course information + preview video */}
@@ -288,8 +347,21 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
         {outline && (
           <section>
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-              How the course runs <ToConfirmFlag id="course-outline" />
+              {outline.themes.length ? "How the course runs" : "Week by week"} <Flag id={flagFor(outline, "outline")} />
             </h2>
+            {outline.themes.length === 0 && (
+              <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from(new Set(sessions.map((s) => s.week))).map((w) => {
+                  const first = sessions.find((s) => s.week === w && s.mode === "online" && !s.ownTime) ?? sessions.find((s) => s.week === w)!;
+                  return (
+                    <li key={w} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+                      <span className="text-xs font-bold uppercase tracking-wider text-rose-700">{w === 0 ? "Before Week 1" : `Week ${w}`}</span>
+                      <p className="mt-1 font-semibold leading-snug">{first.title.replace(/ \(continued\)$/, "")}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
             <ol className="grid gap-4 md:grid-cols-3">
               {outline.themes.map((t, i) => (
                 <li key={t.title} className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
@@ -321,7 +393,7 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold">Syllabus</h2>
             <p className="text-sm text-heather-700">
-              {outline ? <>What you will learn, the sessions, how you are assessed and course policies. Last updated {shortDate(outline.syllabusUpdated)}; may change.</> : "Added with the course outline."}
+              {outline ? <>What you will learn, the sessions and how you are assessed. {outline.version ?? (outline.syllabusUpdated && `Last updated ${shortDate(outline.syllabusUpdated)}`)}; may change.</> : "Added with the course outline."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -428,7 +500,7 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
         </span>
       </summary>
       <div className="border-t border-heather-100 px-4 pb-5 pt-4 sm:pl-[4.5rem]">
-        <p className="mb-4 font-display text-lg italic text-heather-700">“{s.question}”</p>
+        {s.question && <p className="mb-4 font-display text-lg italic text-heather-700">“{s.question}”</p>}
         <div className="grid gap-5 lg:grid-cols-3">
           <div>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
@@ -436,15 +508,18 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
             </h4>
             {s.before.readings.length === 0 && s.before.tasks.length === 0 && <p className="text-sm text-heather-600">Nothing to prepare.</p>}
             <ul className="space-y-2">
-              {s.before.readings.map((r) => (
-                <li key={r.title} className="rounded-lg bg-cream-100 p-2.5 text-sm">
+              {s.before.readings.map((r, i) => (
+                <li key={r.title + i} className="rounded-lg bg-cream-100 p-2.5 text-sm">
                   <span className="block font-semibold leading-snug">{r.title}</span>
                   <span className="block text-xs text-heather-700">{r.source}</span>
-                  <span className="mt-1 flex items-center gap-2 text-xs text-heather-600">
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-heather-600">
                     <Pill>{r.kind}</Pill>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" /> about {r.minutes} min
-                    </span>
+                    {r.minutes ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" /> about {r.minutes} min
+                      </span>
+                    ) : null}
+                    <OpenReading r={r} small />
                   </span>
                 </li>
               ))}
@@ -456,7 +531,7 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
               ))}
             </ul>
           </div>
-          <div>
+          <div className={s.inClass.length ? "" : "hidden"}>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
               <Users className="h-4 w-4 text-rose-500" /> In class
             </h4>
@@ -469,7 +544,7 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
               ))}
             </ul>
           </div>
-          <div>
+          <div className={s.after ? "" : "hidden"}>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-aub-950">
               <NotebookPen className="h-4 w-4 text-rose-500" /> After class: journal
             </h4>
@@ -482,7 +557,7 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
 }
 
 export function SessionsView({ course, data }: { course: Course; data: StudentData }) {
-  const outline = outlineFor(course);
+  const { outline } = useRun(course);
   return (
     <CourseShell course={course} active="sessions" pageLabel="Sessions">
       {!outline ? (
@@ -497,10 +572,10 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h1 className="flex items-center gap-2 text-3xl font-semibold">
-                    Sessions <ToConfirmFlag id="course-outline" />
+                    Sessions <Flag id={flagFor(outline, "outline")} />
                   </h1>
                   <p className="mt-1 text-sm text-heather-700">
-                    One part per class: what to read before, what happens in class, and a journal prompt for after. {outline.meets}.
+                    One part per class: what to prepare before, and what happens in class. {outline.meets}.
                   </p>
                 </div>
                 <ExpandAll target="session-list" />
@@ -512,7 +587,7 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
                   return (
                     <section key={w}>
                       <h2 className="mb-2.5 flex flex-wrap items-baseline gap-x-3 text-lg font-semibold">
-                        Week {w}
+                        {w === 0 ? "Before Week 1" : `Week ${w}`}
                         <span className="font-sans text-sm font-normal text-heather-600">
                           {dayMonth(r.from)} – {dayMonth(r.to)}
                           {theme && <> · {theme.title}</>}
@@ -540,7 +615,7 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
 /* ---------------- Syllabus ---------------- */
 
 export function SyllabusView({ course }: { course: Course }) {
-  const outline = outlineFor(course);
+  const { outline } = useRun(course);
   if (!outline)
     return (
       <CourseShell course={course} active="syllabus" pageLabel="Syllabus">
@@ -564,15 +639,19 @@ export function SyllabusView({ course }: { course: Course }) {
               {course.code} · {course.termLabel}
             </p>
             <h1 className="text-3xl font-semibold">Syllabus</h1>
-            <p className="mt-1 text-sm text-heather-700">Last updated {shortDate(outline.syllabusUpdated)}. The teaching team may change it; changes are announced in class.</p>
+            <p className="mt-1 text-sm text-heather-700">
+              {outline.version ?? (outline.syllabusUpdated && `Last updated ${shortDate(outline.syllabusUpdated)}`)}. The teaching team may change it; changes are announced in class.
+            </p>
           </div>
           <Later icon={<Download className="h-4 w-4" />}>Download PDF</Later>
         </div>
 
         <Card className="p-6">
-          <H>About the course</H>
+          <H>
+            About the course <Flag id={flagFor(outline, "outline")} />
+          </H>
           <p className="text-[15px] leading-relaxed">{outline.description}</p>
-          <h3 className="mb-2 mt-5 font-semibold">By the end, you will be able to</h3>
+          <h3 className="mb-2 mt-5 font-semibold">{outline.outcomesTitle ?? "By the end, you will be able to"}</h3>
           <ol className="list-decimal space-y-1.5 pl-5 text-[15px] marker:font-semibold marker:text-rose-700">
             {outline.outcomes.map((o) => (
               <li key={o}>{o}</li>
@@ -582,7 +661,7 @@ export function SyllabusView({ course }: { course: Course }) {
 
         <Card className="p-6">
           <H>
-            Schedule <ToConfirmFlag id="course-schedule" />
+            Schedule <Flag id={flagFor(outline, "schedule")} />
           </H>
           <p className="mb-3 text-sm text-heather-700">{outline.meets}.</p>
           <div className="overflow-x-auto">
@@ -617,7 +696,7 @@ export function SyllabusView({ course }: { course: Course }) {
 
         <Card className="p-6">
           <H id="assessment">
-            How you are assessed <ToConfirmFlag id="assessment" />
+            How you are assessed <Flag id={flagFor(outline, "assessment")} />
           </H>
           <div className={`mb-4 h-3 overflow-hidden rounded-full ${total > 0 ? "flex" : "hidden"}`} aria-hidden="true">
             {assignments.map((a, i) => (
@@ -637,16 +716,16 @@ export function SyllabusView({ course }: { course: Course }) {
                     {a.id === "journal" || a.handIn === false ? "Throughout the course" : `Due ${weekdayDate(a.due)}, 11:59 pm`}
                   </p>
                 </div>
-                <span className="font-display text-2xl font-semibold text-aub-950">{a.graded === "complete" ? "Complete" : `${a.weight}%`}</span>
+                <span className="whitespace-nowrap font-display text-2xl font-semibold text-aub-950">{a.graded === "complete" ? "Complete" : a.weightTbd ? "TBD" : `${a.weight}%`}</span>
               </li>
             ))}
           </ul>
           {total > 0 && <p className="mt-2 border-t border-heather-200 pt-2 text-right text-sm font-semibold">Total {total}%</p>}
         </Card>
 
-        <Card className="p-6">
+        <Card className={`p-6 ${outline.policies.length ? "" : "hidden"}`}>
           <H>
-            Course policies <ToConfirmFlag id="course-policies" />
+            Course policies <Flag id={flagFor(outline, "policies")} />
           </H>
           <dl className="grid gap-4 sm:grid-cols-2">
             {outline.policies.map((p) => (
@@ -672,7 +751,7 @@ const WHO_TO_ASK = [
 ];
 
 export function TeamView({ course, data }: { course: Course; data: StudentData }) {
-  const team = outlineFor(course)?.team ?? DEFAULT_TEAM;
+  const team = useRun(course).outline?.team ?? DEFAULT_TEAM;
   return (
     <CourseShell course={course} active="teaching-team" pageLabel="Teaching Team">
       <div className="space-y-6">
@@ -736,12 +815,12 @@ export function TeamView({ course, data }: { course: Course; data: StudentData }
 
 /* ---------------- Assignments, Readings, Grades ---------------- */
 
-function workItems(course: Course, outline: RunOutline): WorkItem[] {
-  const results = resultsFor(course);
+function workItems(course: Course, outline: RunOutline, results: Record<string, Result>): WorkItem[] {
   return assignmentsFor(course, outline).map((a: DatedAssignment) => ({
     id: a.id,
     title: a.title,
     weight: a.weight,
+    weightTbd: !!a.weightTbd,
     due: a.due,
     graded: a.graded ?? "percent",
     handIn: a.handIn !== false,
@@ -763,17 +842,17 @@ function PageHead({ title, flag, children }: { title: string; flag?: string; chi
 }
 
 export function AssignmentsView({ course, data }: { course: Course; data: StudentData }) {
-  const outline = outlineFor(course);
+  const { outline, results } = useRun(course);
   return (
     <CourseShell course={course} active="assignments" pageLabel="Assignments">
       {!outline ? (
         <NoOutline what="Assignments" />
       ) : (
         <div className="space-y-5">
-          <PageHead title="Assignments" flag="assessment">
+          <PageHead title="Assignments" flag={flagFor(outline, "assessment")}>
             Everything you hand in for this course. Open one to read what to do and upload your file.
           </PageHead>
-          <AssignmentList courseId={course.id} items={workItems(course, outline)} course={course.status} today={SAMPLE_TODAY} batch={data.student.batch} />
+          <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} batch={data.student.batch} />
         </div>
       )}
     </CourseShell>
@@ -781,10 +860,15 @@ export function AssignmentsView({ course, data }: { course: Course; data: Studen
 }
 
 export function AssignmentView({ course, data, assignmentId }: { course: Course; data: StudentData; assignmentId: string }) {
-  const outline = outlineFor(course);
+  const { outline, results } = useRun(course);
   const a = outline && assignmentsFor(course, outline).find((x) => x.id === assignmentId);
-  if (!outline || !a) return null;
-  const result = resultsFor(course)[a.id] ?? {};
+  if (!outline || !a)
+    return (
+      <CourseShell course={course} active="assignments" pageLabel="Assignment">
+        <NoOutline what="This assignment" />
+      </CourseShell>
+    );
+  const result = results[a.id] ?? {};
   const percent = (a.graded ?? "percent") === "percent";
   const throughout = a.handIn === false || a.id === "journal";
   const state = course.status === "upcoming" ? "notYet" : a.state === "done" ? "closed" : "open";
@@ -800,9 +884,9 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
             <h1 className="text-3xl font-semibold">{a.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-heather-700">
               <span>{throughout ? "Throughout the course" : `${course.status === "past" ? "Was due" : "Due"} ${weekdayDate(a.due)}, 11:59 pm`}</span>
-              <span>· {percent ? `${a.weight}% of the course grade` : "Marked Complete / Not yet"}</span>
+              <span>· {!percent ? "Marked Complete / Not yet" : a.weightTbd ? "Weight to be decided" : `${a.weight}% of the course grade`}</span>
               {a.length && <span>· {a.length}</span>}
-              <ToConfirmFlag id="assessment" />
+              <Flag id={flagFor(outline, "assessment")} />
               {changed && <Pill tone="rose">Changed for {data.student.batch}</Pill>}
             </p>
           </div>
@@ -862,7 +946,7 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
 }
 
 export function ReadingsView({ course, data }: { course: Course; data: StudentData }) {
-  const outline = outlineFor(course);
+  const { outline } = useRun(course);
   if (!outline)
     return (
       <CourseShell course={course} active="readings" pageLabel="Readings">
@@ -870,13 +954,13 @@ export function ReadingsView({ course, data }: { course: Course; data: StudentDa
       </CourseShell>
     );
   const sessions = sessionsFor(course, outline).filter((s) => s.before.readings.length);
-  const total = sessions.reduce((n, s) => n + s.before.readings.reduce((m, r) => m + r.minutes, 0), 0);
+  const total = sessions.reduce((n, s) => n + s.before.readings.reduce((m, r) => m + (r.minutes ?? 0), 0), 0);
   const count = sessions.reduce((n, s) => n + s.before.readings.length, 0);
   return (
     <CourseShell course={course} active="readings" pageLabel="Readings">
       <div className="space-y-5">
-        <PageHead title="Readings" flag="course-outline">
-          {count} readings, about {Math.round(total / 60)} hours in all. Read each one before its session.
+        <PageHead title="Readings" flag={flagFor(outline, "outline")}>
+          {count} readings and videos{total ? `, about ${Math.round(total / 60)} hours in all` : ""}. Read or watch each one before its session.
         </PageHead>
         <ol className="space-y-4">
           {sessions.map((s) => (
@@ -894,15 +978,16 @@ export function ReadingsView({ course, data }: { course: Course; data: StudentDa
                 </div>
                 <ul className="space-y-2">
                   {s.before.readings.map((r) => (
-                    <li key={r.title} className="flex flex-wrap items-center gap-3 rounded-lg bg-cream-100 p-3">
+                    <li key={r.title + r.source} className="flex flex-wrap items-center gap-3 rounded-lg bg-cream-100 p-3">
                       <BookOpen className="h-5 w-5 shrink-0 text-heather-600" />
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold leading-snug">{r.title}</p>
                         <p className="text-xs text-heather-700">
-                          {r.source} · {r.kind} · about {r.minutes} min
+                          {r.source} · {r.kind}
+                          {r.minutes ? ` · about ${r.minutes} min` : ""}
                         </p>
                       </div>
-                      <Later icon={<Download className="h-4 w-4" />}>Open</Later>
+                      <OpenReading r={r} />
                     </li>
                   ))}
                 </ul>
@@ -917,17 +1002,17 @@ export function ReadingsView({ course, data }: { course: Course; data: StudentDa
 }
 
 export function GradesView({ course }: { course: Course }) {
-  const outline = outlineFor(course);
+  const { outline, results } = useRun(course);
   return (
     <CourseShell course={course} active="grades" pageLabel="Grades">
       {!outline ? (
         <NoOutline what="Grades" />
       ) : (
         <div className="space-y-5">
-          <PageHead title="Grades" flag="assessment">
+          <PageHead title="Grades" flag={flagFor(outline, "assessment")}>
             Your grades and feedback for this course. Only you and your teaching team can see them.
           </PageHead>
-          <GradesTable courseId={course.id} items={workItems(course, outline)} course={course.status} today={SAMPLE_TODAY} />
+          <GradesTable courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} />
         </div>
       )}
     </CourseShell>

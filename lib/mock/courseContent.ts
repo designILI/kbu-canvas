@@ -1,6 +1,7 @@
 // Course outlines: what a course is about, its sessions, assessed work and teaching team.
 // An outline is shared by every batch that takes the course; dates come from the course's
-// `starts` (lib/mock/data.ts). ALL of this is placeholder content, flagged "To confirm".
+// `starts` (lib/mock/data.ts). Context of Education and End Term are placeholders (flagged "To confirm");
+// How Children Learn and Leading Through Cases come from KBU's own syllabi (missing parts flagged).
 import type { Course } from "../types";
 import { SAMPLE_TODAY } from "./data";
 
@@ -9,17 +10,24 @@ export type Mode = "online" | "in-person";
 export type Reading = {
   title: string;
   source: string; // author / publisher, year
-  kind: "Policy" | "Report" | "Book chapter" | "Essay" | "Data" | "Website";
-  minutes: number; // about how long it takes
+  kind: "Policy" | "Report" | "Book chapter" | "Essay" | "Data" | "Website" | "Article" | "Video" | "Case" | "Note" | "Poem";
+  minutes?: number; // about how long it takes
+  link?: string; // added by the teaching team
+  file?: string; // a file the teaching team uploaded (prototype: its name only)
 };
 
 export type SessionPlan = {
   n: number;
-  week: number; // 1–6
-  day: 0 | 3 | 5; // days after the week's Monday: Mon, Thu, Sat
+  week: number; // 1–6 (0 = before the course starts)
+  day: number; // days after the week's Monday: 0 Mon, 1 Tue, 3 Thu, 5 Sat
   mode: Mode;
+  date?: string; // YYYY-MM-DD: the teaching team moved it to this day
+  from?: string; // "18:00"
+  to?: string; // "19:30"
+  place?: string; // instead of the usual "Online (Zoom)" / "In person at KBU"
+  ownTime?: boolean; // no fixed time (e.g. subgroups meet when they agree, or an online module)
   title: string;
-  question: string; // the question the session explores
+  question?: string; // the question the session explores
   before: { readings: Reading[]; tasks: string[] };
   inClass: string[];
   after: string; // journal prompt
@@ -31,6 +39,8 @@ export type Assignment = {
   weight: number; // % of the course grade (0 = not counted)
   dueWeek: number; // due on the Sunday at the end of this week
   dueOffset?: number; // or: due this many days after the course starts
+  dueDate?: string; // or: the teaching team set this date (YYYY-MM-DD)
+  weightTbd?: boolean; // the syllabus hasn't set a weight yet
   what: string;
   length?: string;
   handIn?: false; // false = nothing to upload (e.g. participation)
@@ -52,13 +62,16 @@ export type Outline = {
   credits: { kbu: number; ugc: number };
   description: string;
   outcomes: string[];
+  outcomesTitle?: string; // default "By the end, you will be able to"
   themes: { from: number; to: number; title: string; text: string }[];
   meets: string;
   sessions: SessionPlan[];
   assignments: Assignment[];
   policies: { title: string; text: string }[];
   team: TeamMember[];
-  syllabusUpdated: string; // ISO date
+  syllabusUpdated?: string; // ISO date
+  version?: string; // e.g. "Summer/Fall 2026"
+  flags?: Partial<Record<"outline" | "schedule" | "assessment" | "policies", string>>; // which parts are placeholders
 };
 
 const TEAM: TeamMember[] = [
@@ -284,7 +297,169 @@ const END_TERM: Outline = {
   team: TEAM,
 };
 
-const OUTLINES: Record<string, Outline> = { [CONTEXT.id]: CONTEXT, [END_TERM.id]: END_TERM };
+/* ---- How Children Learn (MEL 703): from KBU's syllabus, Summer/Fall 2026 ---- */
+
+const r = (title: string, source: string, kind: Reading["kind"] = "Article"): Reading => ({ title, source, kind });
+const v = (title: string): Reading => ({ title, source: "Video", kind: "Video" });
+const examples = "Bring examples to share of learning, or struggles to learn, from students in the classroom, in your families and communities, or in your own life.";
+
+const hclWeek = (week: number, title: string, readings: Reading[], videos: Reading[]): SessionPlan[] => [
+  { n: week * 2 - 1, week, day: 1, mode: "online", title, before: { readings, tasks: [examples] }, inClass: [], after: "" },
+  { n: week * 2, week, day: 3, mode: "online", title: `${title} (continued)`, before: { readings: videos, tasks: [] }, inClass: [], after: "" },
+];
+
+const HOW_CHILDREN_LEARN: Outline = {
+  id: "how-children-learn",
+  version: "Summer/Fall 2026",
+  flags: { schedule: "hcl-details", assessment: "hcl-details" },
+  requirement: "Year 1 course",
+  credits: { kbu: 6, ugc: 6.8 },
+  description:
+    "People, including children, are learning all of the time. They might not always be learning what we expect them to learn and there are always reasons for that. We will study how children learn by exploring our own childhood learning, our experiences as teachers, and by watching children learn, or struggle to learn. By using theories, experiences, and our own intuitions, we will lean into linking learning theories with our teaching so that we can enhance children's learning in our classrooms, on the playground, at lunch, and at home.",
+  outcomesTitle: "The themes we will explore over six weeks",
+  outcomes: [
+    "Learning as children's rights",
+    "Learning as psychological development",
+    "Learning as social and cultural development",
+    "Learning as acquisition of facts, knowledge, and skills",
+    "Learning as situated practice, participation, and apprenticeship",
+    "Teaching to take advantage of what we know about children's development",
+    "Learning through our bodies and “from the inside”",
+    "Learning as becoming, learning as identity",
+    "Learning as agency and social justice",
+  ],
+  themes: [],
+  meets: "Tuesdays and Thursdays, 6:00 – 7:30 pm, online (Zoom)",
+  sessions: [
+    ...hclWeek(1, "Children's right to learn and early learning developmental stages", [r("Reading", "Aukerman, 2026"), r("Reading", "Piaget"), r("Reading", "Erikson"), r("Reading", "Muhammad")], [v("Piaget's Theory of Cognitive Development"), v("Erikson's 8 Stages of Psychosocial Development Explained")]),
+    ...hclWeek(2, "Learning in the Zone of Proximal Development", [r("Reading", "Vygotsky"), r("Reading", "Freire"), r("Reading", "Aukerman, 2007")], [v("Vygotsky video"), v("Paulo Freire's Philosophy of Education: Key Concepts")]),
+    ...hclWeek(
+      3,
+      "Situated learning and acquisition/participation",
+      [r("Situated Learning, Ch. 3: Midwives, Tailors, etc.", "Lave & Wenger", "Book chapter"), r("Reading", "Sfard"), r("Communities of Practice", "Wenger, 1998", "Book chapter")],
+      [v("Vygotsky's Theory of Cognitive Development in Social Relationships"), v("Street Math in Brazil (1989)"), v("Jamila Lyiscott: 3 ways to speak English (TED)")],
+    ),
+    ...hclWeek(
+      4,
+      "Scaffolds, spirals, communities, Blooming, and other strategies",
+      [r("Reading", "Aukerman, 2007"), r("Reading", "Bruner"), r("Reading", "Bloom"), r("Communities of Practice", "Wenger, 1998", "Book chapter")],
+      [v("Bruner's 3 Steps of Learning in a Spiral Curriculum"), v("What is Understanding by Design? Jay McTighe explains"), v("Grant Wiggins: Understanding by Design (1 of 2)"), v("Bloom's Taxonomy: Structuring the Learning Journey")],
+    ),
+    ...hclWeek(5, "Embodied learning", [r("The Extended Mind, Introduction", "Annie Murphy Paul", "Book chapter"), r("Introduction", "Ingold", "Book chapter")], [v("The Extended Mind by Annie Murphy Paul: A Visual Summary")]),
+    ...hclWeek(
+      6,
+      "Learning as identities and possible selves",
+      [r("Situated Learning, Ch. 3 (review)", "Lave & Wenger", "Book chapter"), r("Possible Selves", "Markus & Nurius"), r("Rules for Teachers", "Corita Kent", "Note"), r("Small Kindnesses", "New York Times Magazine, 2019", "Poem")],
+      [v("Jacqueline Woodson TED talk")],
+    ),
+  ],
+  assignments: [
+    { id: "participation", title: "Attendance & participation", weight: 10, dueWeek: 6, handIn: false, what: "Come to class and take part in the discussions." },
+    { id: "examples", title: "Weekly examples of learning", weight: 10, dueWeek: 6, handIn: false, what: examples.replace("Bring", "Come to class every week with") },
+    { id: "reflection", title: "Learning / Not Learning reflection", weight: 20, dueWeek: 2, what: "Write about one of your successful learning experiences and one of struggle." },
+    { id: "child-review", title: "Descriptive review of a child", weight: 30, dueWeek: 4, what: "Write a descriptive review of a child in your class." },
+    { id: "curriculum", title: "Curriculum", weight: 30, dueWeek: 6, what: "Write a curriculum to use in your classroom that shows evidence of the things you have learned in the course." },
+  ],
+  policies: [],
+  team: TEAM,
+};
+
+/* ---- Leading through cases: from the draft case-method syllabus (v1.0, Oct 2026) ---- */
+
+const subgroup = (n: number, week: number, what: string, readings: Reading[]): SessionPlan => ({
+  n,
+  week,
+  day: 1,
+  mode: "in-person",
+  ownTime: true,
+  place: "With your subgroup (3–4 people), when you agree",
+  title: `Subgroup: ${what}`,
+  before: { readings, tasks: readings.length ? ["Prepare the assigned discussion questions."] : [] },
+  inClass: ["Peer discussion", "Case preparation", "Reflection exercises"],
+  after: "",
+});
+const caseDay = (n: number, week: number, title: string, theme: string, questions: string[], tasks: string[] = []): SessionPlan => ({
+  n,
+  week,
+  day: 3,
+  mode: "online",
+  title,
+  question: questions[0],
+  before: { readings: [], tasks },
+  inClass: [`Theme: ${theme}`, ...questions.slice(1).map((q) => `Key question: ${q}`), "Case discussion, conceptual framing and debrief (full cohort)"],
+  after: "",
+});
+const caseRead = (n: number, about: string): Reading => ({ title: `Case ${n}: to be chosen (${about})`, source: "Published or written for the course", kind: "Case" });
+
+const LEADING_THROUGH_CASES: Outline = {
+  id: "leading-through-cases",
+  version: "Draft v1.0, October 2026",
+  flags: { outline: "case-course", schedule: "case-course", assessment: "case-course", policies: "case-course" },
+  requirement: "Leadership course · case method · hybrid",
+  credits: { kbu: 6, ugc: 6.8 },
+  description:
+    "This course is built on a single conviction: that leadership is not a position, it is a practice. And like any practice, it is best developed by doing, reflecting, and doing again. Through the case method, you will step into the shoes of real leaders navigating real uncertainty: leading change without full authority, building culture, leading under pressure, and making decisions with incomplete information. The goal is not to arrive at the right answer. The goal is to become more comfortable not having one, and to lead anyway.",
+  outcomesTitle: "By the end of this course, you will",
+  outcomes: [
+    "Be able to diagnose complex leadership challenges using multiple lenses: individual, team, system, and self.",
+    "Develop a working vocabulary for leading change, building culture, and exercising influence without formal authority.",
+    "Practise the case method as both a learner and, eventually, a facilitator, experiencing what it demands of a room.",
+    "Grow more comfortable sitting with uncertainty, ambiguity, and the discomfort of not yet knowing.",
+  ],
+  themes: [],
+  meets: "Each week: pre-work, then an in-person subgroup session (3–4 people) and an online case discussion with the instructor (about 90 minutes each)",
+  sessions: [
+    {
+      n: 1, week: 0, day: 0, mode: "online", ownTime: true, place: "Online module, before Week 1",
+      title: "Onboarding: What is the case method?",
+      question: "What does it mean to learn by doing rather than by being told?",
+      before: { readings: [{ title: "Learning by the Case Method", source: "Short introductory video", kind: "Video" }, { title: "How to prepare a case", source: "Brief note", kind: "Note" }], tasks: [] },
+      inClass: ["Key question: What does a good case discussion look like, and what does it ask of you?"],
+      after: "What is one leadership situation from your career you are still not sure you handled well?",
+    },
+    subgroup(2, 1, "prepare Case 1", [caseRead(1, "an education leader in an unfamiliar context")]),
+    caseDay(3, 1, "What is leadership?", "Challenging assumptions: leadership as behaviour, not title", ["What does it actually mean to lead? Is it different from managing?", "What assumptions do you carry about what a leader should look like?", "Where have you led, and where have you held back?"]),
+    subgroup(4, 2, "prepare Case 2", [caseRead(2, "a middle leader navigating upward and sideways")]),
+    caseDay(5, 2, "Responsibility without authority", "Leading from the middle: influence, trust, and working upward", ["How do you lead when you do not have the final say?", "What does it mean to manage up, and what stops most people from doing it?"]),
+    subgroup(6, 3, "prepare Case 3", [caseRead(3, "a team or school culture under pressure")]),
+    caseDay(7, 3, "Building culture", "What culture is, where it comes from, and how leaders shape it", ["What does the culture of your school or team actually reward?", "How does culture form, and how hard is it to change?", "What is your role in the culture you work inside?"]),
+    subgroup(8, 4, "prepare Case 4", [caseRead(4, "a turnaround or change initiative in an education or social context")]),
+    caseDay(9, 4, "Leading change", "Diagnosing resistance, designing action, sustaining momentum", ["Why do good ideas fail to take hold?", "What is the difference between a technical problem and an adaptive challenge?"]),
+    subgroup(10, 5, "prepare Case 5", [caseRead(5, "an entrepreneurial leader in education or a proximate sector")]),
+    caseDay(11, 5, "Entrepreneurial leadership", "Opportunity in constraint: leading with limited resources and high uncertainty", ["What does it mean to be entrepreneurial inside an institution you did not found?", "How do you take calculated risks when the stakes involve other people?", "What separates leaders who experiment from those who wait for permission?"]),
+    subgroup(12, 6, "your insight and commitment", []),
+    caseDay(13, 6, "Your leadership: now what?", "Synthesis, self-reflection, and a personal theory of leadership", ["What has shifted in how you think about leadership over these six weeks?", "What kind of leader do you want to be, and what is in your way?", "What will you do differently starting Monday?"], ["Come prepared to share one insight and one commitment with the cohort.", "Optional: facilitate a short segment of the final discussion."]),
+  ],
+  assignments: [
+    { id: "pre-work", title: "Weekly pre-work", weight: 0, weightTbd: true, dueWeek: 6, handIn: false, what: "Each week: read the case, prepare the assigned discussion questions, and write a brief reflection." },
+    { id: "participation", title: "Case discussions", weight: 0, weightTbd: true, dueWeek: 6, handIn: false, what: "Taking part in the subgroup sessions and the online case discussions." },
+    { id: "final-reflection", title: "Final reflection paper", weight: 0, weightTbd: true, dueWeek: 6, what: "Your synthesis and self-reflection: a personal theory of leadership." },
+  ],
+  policies: [
+    { title: "Assessment and grading", text: "To be decided." },
+    { title: "A note on generative AI", text: "To be decided." },
+    { title: "A note from the instructor", text: "To come." },
+  ],
+  team: TEAM,
+};
+
+const OUTLINES: Record<string, Outline> = {
+  [CONTEXT.id]: CONTEXT,
+  [END_TERM.id]: END_TERM,
+  [HOW_CHILDREN_LEARN.id]: HOW_CHILDREN_LEARN,
+  [LEADING_THROUGH_CASES.id]: LEADING_THROUGH_CASES,
+};
+
+type FlagKey = "outline" | "schedule" | "assessment" | "policies";
+const DEFAULT_FLAGS: Record<FlagKey, string> = { outline: "course-outline", schedule: "course-schedule", assessment: "assessment", policies: "course-policies" };
+
+/** The "To confirm" item for one part of a course (undefined = the information is real). */
+export function flagFor(outline: Outline, key: FlagKey): string | undefined {
+  if (outline.flags) return outline.flags[key];
+  if (outline.id === "end-term") return "batch1-endterm";
+  return DEFAULT_FLAGS[key];
+}
+
 
 /* -------- each batch's run of a course -------- */
 
@@ -374,26 +549,31 @@ export type DatedAssignment = Assignment & { due: string; state: "done" | "open"
 export function sessionsFor(course: Course, outline: Outline, today = SAMPLE_TODAY): DatedSession[] {
   const start = course.starts ?? "2027-01-04";
   let nextGiven = false;
-  return outline.sessions.map((s) => {
-    const day = addDays(start, (s.week - 1) * 7 + s.day);
-    const [from, to] = s.mode === "in-person" ? ["10:30", "13:30"] : ["18:00", "19:30"];
-    const when = `${day}T${from}:00+05:30`;
-    const ends = `${day}T${to}:00+05:30`;
-    let state: DatedSession["state"] = "later";
-    if (Date.parse(ends) < Date.parse(today)) state = "done";
-    else if (!nextGiven) {
-      state = "next";
-      nextGiven = true;
-    }
-    return { ...s, when, ends, state };
-  });
+  return outline.sessions
+    .map((s) => {
+      const day = s.date ?? addDays(start, (s.week - 1) * 7 + s.day);
+      const [dFrom, dTo] = s.ownTime ? ["00:00", "23:59"] : s.mode === "in-person" ? ["10:30", "13:30"] : ["18:00", "19:30"];
+      const when = `${day}T${s.from ?? dFrom}:00+05:30`;
+      const ends = `${day}T${s.to ?? dTo}:00+05:30`;
+      return { ...s, when, ends, state: "later" as DatedSession["state"] };
+    })
+    .sort((a, b) => a.when.localeCompare(b.when) || a.n - b.n)
+    .map((s) => {
+      let state: DatedSession["state"] = "later";
+      if (Date.parse(s.ends) < Date.parse(today)) state = "done";
+      else if (!nextGiven) {
+        state = "next";
+        nextGiven = true;
+      }
+      return { ...s, state };
+    });
 }
 
 export function assignmentsFor(course: Course, outline: Outline, today = SAMPLE_TODAY): DatedAssignment[] {
   const start = course.starts ?? "2027-01-04";
   return outline.assignments
     .map((a) => {
-      const due = `${addDays(start, a.dueOffset ?? a.dueWeek * 7 - 1)}T23:59:00+05:30`;
+      const due = `${a.dueDate ?? addDays(start, a.dueOffset ?? a.dueWeek * 7 - 1)}T23:59:00+05:30`;
       return { ...a, due, state: (Date.parse(due) < Date.parse(today) ? "done" : "open") as DatedAssignment["state"] };
     })
     .sort((a, b) => a.due.localeCompare(b.due));
@@ -402,4 +582,63 @@ export function assignmentsFor(course: Course, outline: Outline, today = SAMPLE_
 export function weekRange(course: Course, week: number): { from: string; to: string } {
   const start = course.starts ?? "2027-01-04";
   return { from: addDays(start, (week - 1) * 7), to: addDays(start, (week - 1) * 7 + 6) };
+}
+
+/* -------- the teaching team's edits to a run (made in the TA view) -------- */
+
+export type SessionEdit = Partial<SessionPlan> & { hidden?: boolean; added?: boolean };
+export type AssignmentEdit = Partial<Assignment> & { hidden?: boolean; added?: boolean };
+export type Grade = { score?: number; complete?: boolean; feedback?: string; by: TeamMember["role"]; returned: string };
+export type Announcement = { id: string; title: string; body: string; at: string };
+
+/** Everything the teaching team changed in one batch's run of a course. */
+export type RunEdits = {
+  note?: string;
+  sessions?: Record<string, SessionEdit>; // key: session number
+  assignments?: Record<string, AssignmentEdit>; // key: assignment id
+  announcements?: Announcement[];
+  grades?: Record<string, Record<string, Grade>>; // assignment id → student id → grade
+};
+
+/** The sample student's id in rosters and grades. */
+export const ME = "me";
+
+/** The run's outline with the teaching team's edits on top. */
+export function applyEdits(outline: RunOutline, e?: RunEdits): RunOutline {
+  if (!e) return outline;
+  const se = e.sessions ?? {};
+  const ae = e.assignments ?? {};
+  const known = new Set(outline.sessions.map((s) => s.n));
+  const knownA = new Set(outline.assignments.map((a) => a.id));
+  const sessions = [
+    ...outline.sessions.map((s) => (se[s.n] ? { ...s, ...se[s.n] } : s)),
+    ...Object.entries(se)
+      .filter(([n, x]) => !known.has(Number(n)) && x.added)
+      .map(([n, x]) => ({ before: { readings: [], tasks: [] }, inClass: [], after: "", title: "New session", week: 1, day: 0, mode: "online" as Mode, ...x, n: Number(n) })),
+  ].filter((s) => !(s as SessionEdit).hidden);
+  const assignments = [
+    ...outline.assignments.map((a) => (ae[a.id] ? { ...a, ...ae[a.id] } : a)),
+    ...Object.entries(ae)
+      .filter(([id, x]) => !knownA.has(id) && x.added)
+      .map(([id, x]) => ({ title: "New assignment", weight: 0, dueWeek: 6, what: "", ...x, id })),
+  ].filter((a) => !(a as AssignmentEdit).hidden);
+  const changes = e.note ? { ...(outline.changes ?? {}), note: e.note } : outline.changes;
+  return {
+    ...outline,
+    sessions,
+    assignments,
+    changes,
+    changedSessions: [...new Set([...outline.changedSessions, ...Object.keys(se).map(Number)])],
+    changedAssignments: [...new Set([...outline.changedAssignments, ...Object.keys(ae)])],
+  };
+}
+
+/** The sample student's results, with any grades the teaching team gave in the TA view. */
+export function applyGrades(results: Record<string, Result>, e?: RunEdits): Record<string, Result> {
+  const out = { ...results };
+  for (const [aid, byStudent] of Object.entries(e?.grades ?? {})) {
+    const g = byStudent[ME];
+    if (g) out[aid] = { ...out[aid], score: g.score, complete: g.complete, feedback: g.feedback, by: g.by, returned: g.returned };
+  }
+  return out;
 }

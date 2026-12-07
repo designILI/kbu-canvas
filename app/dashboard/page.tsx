@@ -8,13 +8,15 @@ import TaskList from "@/components/TaskList";
 import { OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
 import { SAMPLE_TODAY, programme } from "@/lib/mock/data";
-import { current } from "@/lib/currentStudent";
+import { current, currentView } from "@/lib/currentStudent";
+import { redirect } from "next/navigation";
 import { outlineFor, resultsFor } from "@/lib/mock/courseContent";
 import { dayMonth, daysUntil, greeting } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
+  if ((await currentView()) === "ta") redirect("/ta");
   const today = SAMPLE_TODAY;
   const { student, courses, tasks, events, highlight, onboardingId } = await current();
   const onboardingCourse = courses.find((c) => c.id === onboardingId);

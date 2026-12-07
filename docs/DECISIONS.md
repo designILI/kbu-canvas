@@ -61,3 +61,9 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
   their own side of Canvas: sessions, readings and files, assignments, dates, announcements, and grades + feedback.
   This needs logins and a database (the next big step).
 - The owner has a real syllabus to try in this format.
+
+## 7 Dec 2026 (Step 7)
+- Owner shared KBU's 2027 course plan for both batches, the MEL 703 "How Children Learn" syllabus and a draft
+  case-method leadership syllabus. Course codes MEL 701 and MEL 703 are real. Instructor names in these documents
+  are **not** shown until the owner confirms.
+- **TA view first as a prototype** (saved on the device), before real logins and a database.

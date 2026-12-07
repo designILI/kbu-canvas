@@ -47,9 +47,12 @@ export const orientation2027 = { starts: "2027-01-27", ends: "2027-02-05" };
 const b2Courses: Course[] = [
   { id: "mel-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2027", kind: "onboarding", status: "current", termLabel: "Ongoing", palette: 0 },
   { id: "journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "upcoming", termLabel: "Whole programme", opens: orientation2027.starts, palette: 3, confirm: "portfolio" },
-  { id: "course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", starts: "2027-02-08", content: "context-of-education", palette: 1, confirm: "course-codes" },
-  { id: "course-2", code: "Course 2", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 2, confirm: "course-codes" },
-  { id: "course-3", code: "Course 3", title: "Progressive Pedagogies", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 4, confirm: "course-codes" },
+  { id: "course-1", code: "MEL 701", title: "Education in Local, National and Global Perspectives", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", starts: "2027-02-08", content: "context-of-education", palette: 1 },
+  { id: "course-2", code: "Term 2", title: "School Leadership 1: Building a Leadership Team", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", starts: "2027-03-29", content: "leading-through-cases", palette: 2, confirm: "case-course" },
+  { id: "course-3", code: "Term 3", title: "School Leadership 2: Schools and Families", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 4, confirm: "year-plan-2027" },
+  { id: "course-4", code: "Term 4", title: "Instructional and School Leadership: Using Data to Improve Instruction and Learning", kind: "credit", status: "upcoming", termLabel: "2027 · Term 4 · Harvard Data Wise", opens: "2027-07-05", palette: 5, confirm: "year-plan-2027" },
+  { id: "course-5", code: "Term 5", title: "Instructional Leadership: Mentoring", kind: "credit", status: "upcoming", termLabel: "2027 · Term 5 · 4 weeks", opens: "2027-08-23", palette: 0, confirm: "year-plan-2027" },
+  { id: "course-6", code: "Term 6", title: "MEL 702 or MEL 703 (to be decided)", kind: "credit", status: "upcoming", termLabel: "2027 · Term 6", opens: "2027-10-11", palette: 3, confirm: "year-plan-2027" },
 ];
 
 const ob = (t: Omit<Task, "courseId" | "season"> & { courseId?: string }): Task => ({ courseId: "mel-onboarding", season: "onboarding", ...t });
@@ -80,7 +83,7 @@ const b2Events: CalendarEvent[] = [
   { id: "o4", courseId: "mel-onboarding", title: "Orientation Day 4: Read and discuss an article · Portfolios", when: "2027-02-02T18:00:00+05:30", where: online, confirm: "orientation-2027" },
   { id: "o5", courseId: "mel-onboarding", title: "Orientation Day 5: How to succeed · Reading, writing, AI", when: "2027-02-04T18:00:00+05:30", where: online, confirm: "orientation-2027" },
   { id: "o6", courseId: "mel-onboarding", title: "Orientation Day 6: Building a cohort · Work/life balance", when: "2027-02-05T10:30:00+05:30", where: inPerson, confirm: "orientation-2027" },
-  { id: "e1", courseId: "course-1", title: "Term 1 begins · Course 1 starts", when: "2027-02-08T18:00:00+05:30", where: "Context of Education" },
+  { id: "e1", courseId: "course-1", title: "Term 1 begins · Course 1 starts", when: "2027-02-08T18:00:00+05:30", where: "MEL 701: Education in Local, National and Global Perspectives" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -93,13 +96,18 @@ const b1Courses: Course[] = [
   { id: "b1-endterm", code: "End Term", title: "End Term: Reading & Reflection", kind: "resource", status: "current", termLabel: "2026 · End Term (optional)", starts: "2026-11-30", content: "end-term", palette: 5, confirm: "batch1-endterm" },
   { id: "b1-journal", code: "Journal", title: "Reflection Journal & Portfolio", kind: "wil", status: "current", termLabel: "Whole programme", palette: 3, confirm: "portfolio" },
   { id: "b1-jterm", code: "J Term", title: "J Term: Reading, Reflection & Portfolio", kind: "resource", status: "upcoming", termLabel: "2027 · J Term (optional)", opens: "2027-01-04", palette: 2, confirm: "batch1-endterm" },
-  { id: "b1-course-6", code: "Course 6", title: "Online Leadership Course", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "batch1-course6" },
-  { id: "b1-course-7", code: "Course 7", title: "School Leadership", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", palette: 4, confirm: "course-codes" },
+  { id: "b1-course-6", code: "Term 1", title: "Harvard Leadership for Learning · Introduction to the Leadership Project", kind: "credit", status: "upcoming", termLabel: "2027 · Term 1", opens: "2027-02-08", palette: 1, confirm: "year-plan-2027" },
+  { id: "b1-course-7", code: "Term 2", title: "School Leadership 1: Building a Leadership Team", kind: "credit", status: "upcoming", termLabel: "2027 · Term 2", opens: "2027-03-29", starts: "2027-03-29", content: "leading-through-cases", palette: 4, confirm: "case-course" },
+  { id: "b1-course-8", code: "Term 3", title: "School Leadership 2: Schools and Families", kind: "credit", status: "upcoming", termLabel: "2027 · Term 3", opens: "2027-05-17", palette: 0, confirm: "year-plan-2027" },
+  { id: "b1-course-9", code: "Term 4", title: "Instructional and School Leadership: Using Data to Improve Instruction and Learning", kind: "credit", status: "upcoming", termLabel: "2027 · Term 4 · Harvard Data Wise", opens: "2027-07-05", palette: 5, confirm: "year-plan-2027" },
+  { id: "b1-course-10", code: "Term 5", title: "Instructional Leadership: Mentoring", kind: "credit", status: "upcoming", termLabel: "2027 · Term 5 · 4 weeks", opens: "2027-08-23", palette: 3, confirm: "year-plan-2027" },
+  { id: "b1-course-11", code: "Term 5", title: "Leadership in Higher Education", kind: "credit", status: "upcoming", termLabel: "2027 · Term 5 · 2 weeks", opens: "2027-09-20", palette: 2, confirm: "year-plan-2027" },
+  { id: "b1-course-12", code: "Term 6", title: "Leadership Project and Portfolio: Completion and Presentation", kind: "credit", status: "upcoming", termLabel: "2027 · Term 6 · double credit", opens: "2027-10-11", palette: 1, confirm: "year-plan-2027" },
   { id: "b1-course-5", code: "Course 5", title: "Year End Reflections & Portfolio", kind: "credit", status: "past", termLabel: "2026 · Term 6", palette: 0, confirm: "course-codes" },
   { id: "b1-course-4", code: "Course 4", title: "Integrated Learning", kind: "credit", status: "past", termLabel: "2026 · Term 6", palette: 5, confirm: "course-codes" },
-  { id: "b1-course-3", code: "Course 3", title: "How Children Learn", kind: "credit", status: "past", termLabel: "2026 · Term 5", palette: 2, confirm: "course-codes" },
+  { id: "b1-course-3", code: "MEL 703", title: "How Children Learn", kind: "credit", status: "past", termLabel: "2026 · Term 5", starts: "2026-08-17", content: "how-children-learn", palette: 2 },
   { id: "b1-course-2", code: "Course 2", title: "Progressive Pedagogies", kind: "credit", status: "past", termLabel: "2026 · Term 4", palette: 4, confirm: "course-codes" },
-  { id: "b1-course-1", code: "Course 1", title: "Context of Education: Local, National, Global", kind: "credit", status: "past", termLabel: "2026 · Term 3", starts: "2026-05-18", content: "context-of-education", palette: 1, confirm: "course-codes" },
+  { id: "b1-course-1", code: "MEL 701", title: "Education in Local, National and Global Perspectives", kind: "credit", status: "past", termLabel: "2026 · Term 3", starts: "2026-05-18", content: "context-of-education", palette: 1 },
   { id: "b1-onboarding", code: "MEL Onboarding", title: "MEL Onboarding 2026", kind: "onboarding", status: "past", termLabel: "Apr – May 2026", palette: 0 },
 ];
 
@@ -127,7 +135,7 @@ const b1Events: CalendarEvent[] = [
   { id: "b1-x1", courseId: "b1-endterm", title: "End Term reading circle", when: "2026-12-10T18:00:00+05:30", where: online, confirm: "batch1-endterm" },
   { id: "b1-x2", courseId: "b1-journal", title: "Portfolio conversations", when: "2026-12-17T18:00:00+05:30", where: online, confirm: "batch1-endterm" },
   { id: "b1-x3", courseId: "b1-jterm", title: "J Term begins (optional)", when: "2027-01-04T18:00:00+05:30", where: "Reading, reflection & portfolio" },
-  { id: "b1-x4", courseId: "b1-course-6", title: "Term 1 begins · Course 6 starts", when: "2027-02-08T18:00:00+05:30", where: "Online Leadership Course", confirm: "batch1-course6" },
+  { id: "b1-x4", courseId: "b1-course-6", title: "Term 1 begins · Year 2", when: "2027-02-08T18:00:00+05:30", where: "Harvard Leadership for Learning", confirm: "year-plan-2027" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -174,4 +182,9 @@ export function dataFor(id: StudentId): StudentData {
 /** Any course, whichever student it belongs to (for labels in shared lists). */
 export function courseById(id: string): Course | undefined {
   return [...b2Courses, ...b1Courses].find((c) => c.id === id);
+}
+
+/** Every course with its batch (for the TA view, which works across batches). */
+export function allCourses(): { course: Course; batch: string }[] {
+  return [...b2Courses.map((course) => ({ course, batch: "Batch 2" })), ...b1Courses.map((course) => ({ course, batch: "Batch 1" }))];
 }

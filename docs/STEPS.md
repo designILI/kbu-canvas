@@ -90,3 +90,26 @@
 - **Batch 1 End Term** is now a live course in the same format (4 Thursday sessions, two Complete / Not yet hand-ins),
   so uploading can be tried today.
 - New TO CONFIRM item: handing in (file types, size, late work). 24 in all.
+
+## Step 7: Real syllabi, 2027 plan, and the Teaching Assistant view (done)
+- **2027 plan** (from "Batch 1 year 2 courses and Batch 2 year 1 courses 2027"): both batches' course lists updated;
+  MEL 701 = Education in Local, National and Global Perspectives (Batch 2 Term 1; Batch 1 took it in 2026);
+  MEL 703 = How Children Learn. Open questions flagged (`year-plan-2027`).
+- **How Children Learn (MEL 703)**, Batch 1, 2026 Term 5: from the real syllabus: description, nine themes, weekly
+  topics (18 Aug – 24 Sep, Tue/Thu), 33 readings and videos, five assignments with real weights. Class times and due
+  dates aren't in the syllabus, so they are flagged (`hcl-details`). Reading links are left for the TA to add.
+- **Case-method leadership course** (draft v1.0): shown as School Leadership 1 (Term 2 2027) for both batches:
+  Week 0 onboarding, then each week an in-person subgroup session and an online case discussion; key questions as
+  given; cases, assessment and AI note "to be decided" (`case-course` asks which course this really is).
+- Same format for every course: real syllabi fit the same pages; parts a syllabus doesn't have are simply not shown
+  (e.g. no journal prompts, no policies).
+- **Teaching Assistant view** (prototype; third switch at the top, `/ta`): the TA's courses (running now / coming next
+  / finished) with next session, hand-ins to grade and changes made. Each course has five tabs:
+  Overview (note to students about this run, preview as student, undo all), Sessions & readings (edit date, time,
+  place, question, readings with link or file, tasks, in-class plan, journal prompt; add, hide, undo),
+  Assignments (title, instructions, due date, % or Complete, weight, upload or not, criteria; warns if weights
+  don't add to 100%), Announcements (shown on the course Home), Grading (class list, hand-ins, grade + feedback).
+- Edits are saved on the device (`lib/edits.ts`) and applied on top of the run's outline (`applyEdits`,
+  `applyGrades` in `lib/mock/courseContent.ts`); the student pages became client components to show them.
+  Only "Sample Student" is a real prototype student; the class list is numbered placeholders.
+- 26 TO CONFIRM items.

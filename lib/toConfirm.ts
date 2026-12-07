@@ -97,17 +97,32 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     where: "lib/mock/data.ts (batch1 courses, tasks, events)",
   },
   {
-    id: "batch1-course6",
-    topic: "Batch 1 Term 1 2027 course",
-    placeholder: "Called \"Online Leadership Course\" (the calendar names an external online leadership course).",
-    ask: "The course's name as students should see it.",
-    where: "lib/mock/data.ts (batch1 courses)",
+    id: "year-plan-2027",
+    topic: "2027 courses for both batches",
+    placeholder: "From \"Batch 1 year 2 courses and Batch 2 year 1 courses 2027\": Batch 1: Harvard Leadership for Learning + Introduction to the Leadership Project (T1), School Leadership 1 (T2), School Leadership 2 (T3), Data Wise (T4), Mentoring (T5, 4 weeks) + Leadership in Higher Education (T5, 2 weeks), Leadership Project and Portfolio (T6, double credit). Batch 2: MEL 701 (T1), then the same T2–T5 courses; Term 6 shown as \"MEL 702 or MEL 703\".",
+    ask: "Batch 2's Term 5 second course (\"??\" in the plan) and Term 6 course; whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.",
+    where: "lib/mock/data.ts (courses for both batches)",
   },
+  {
+    id: "case-course",
+    topic: "Case-method leadership syllabus: which course?",
+    placeholder: "The draft case-method syllabus (v1.0, Oct 2026) is shown as School Leadership 1: Building a Leadership Team (Term 2 2027, both batches). Its own dates (5 Jul – 15 Aug) match Term 4. Cases 1–5, assessment and the note on AI are still \"TBD\" in the draft, and so shown as to be decided.",
+    ask: "Which course this syllabus belongs to and when it runs; the cases; assessment and weights; the AI note.",
+    where: "lib/mock/data.ts (course-2, b1-course-7), lib/mock/courseContent.ts (leading-through-cases)",
+  },
+  {
+    id: "hcl-details",
+    topic: "How Children Learn (MEL 703): missing details",
+    placeholder: "From the real syllabus (Summer/Fall 2026, weeks of 18 Aug – 24 Sep, Tuesdays and Thursdays). Not in the syllabus, so assumed: class time 6:00 – 7:30 pm online, and due dates for the reflection (end of Week 2), the descriptive review (Week 4) and the curriculum (Week 6). Reading links are not copied in: the TA adds them.",
+    ask: "Class times, assignment due dates, and the reading files or links KBU is allowed to share.",
+    where: "lib/mock/courseContent.ts (how-children-learn)",
+  },
+
   {
     id: "course-codes",
     topic: "Course codes",
-    placeholder: "Courses are shown as \"Course 1\", \"Course 2\"… in the order of the calendar.",
-    ask: "Does KBU use course codes (e.g. MEL 501)?",
+    placeholder: "MEL 701 (Education in Local, National and Global Perspectives) and MEL 703 (How Children Learn) come from KBU documents. Batch 1's other 2026 courses still show \"Course 2\", \"Course 4\"…; new 2027 courses show their term (\"Term 2\").",
+    ask: "The codes for the other courses (is MEL 702 Progressive Pedagogies?).",
     where: "lib/mock/data.ts (courses)",
   },
   {
@@ -155,7 +170,7 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "teaching-team",
     topic: "Teaching team names and office hours",
-    placeholder: "Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. No names, photos or emails.",
+    placeholder: "Roles only: Course Faculty, Teaching Assistant (TA), Visiting Resource Person. Office hours on Saturdays online. KBU's planning documents name instructors, but no names are shown until the owner confirms.",
     ask: "Names, short bios, photos (with consent), contact and office hours for each course's teaching team.",
     where: "lib/mock/courseContent.ts (team)",
   },
