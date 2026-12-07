@@ -62,8 +62,10 @@ Running `setup.sql` again later (after an update) is safe: it keeps everything a
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | the Publishable key   |
 
    Type the name in the **Key** box and the value in the **Value** box (not "Name"/"Value" as the key).
-   Environments: tick all three. Save.
-3. **Deployments** → the newest one → **⋯ → Redeploy**. When it finishes, opening the site shows **Sign in**.
+   Type: **Config** (not Secret; Vercel warns about the `NEXT_PUBLIC_` prefix, keep it: these two are public by
+   design). Paste the **whole** key (about 46 characters, no "…"). Environments: Production and Preview. Save.
+3. **Deployments** → the newest one → **⋯ → Redeploy**, untick "Use existing Build Cache". When it says Ready,
+   opening the site shows **Sign in**. After changing a variable, always redeploy: the values are built into the site.
 
 ## Part 5: Add people
 1. Open the site, sign in with your email (you get a link by email; open it in the same browser).

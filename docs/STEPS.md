@@ -163,3 +163,11 @@
 - Get to Know KBU now also uses kbu.edu.in's About, Governance, Campus and Contact pages: vision and mission, the
   Chancellor and Vice Chancellor, the founding team, the first Board of Governors, the campus and KBU's contacts.
   Photos are still to come (the site's image server can't be reached from the build sandbox).
+
+## Step 12: Live with logins (7 Dec 2026)
+- Supabase project kbu-canvas cleared of the leftover tournament tables and built from `setup.sql`; Vercel has the
+  URL and publishable key (type **Config**, not Secret: `NEXT_PUBLIC_` values are public by design). Redeployed.
+- Checked live as the Admin: sign-in, every page on computer and phone, course edits saved and undone, a course file
+  uploaded, opened by a short-lived link and deleted, a person invited and removed. All test data removed.
+- Not yet tested: a student's hand-in and its grade (needs a second login), emails to people outside the Supabase
+  team (needs an email sender), Google sign-in (not switched on in Supabase).
