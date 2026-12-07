@@ -289,6 +289,14 @@ select tests.expect_error($$update public.profiles set course_order = array['x']
 select tests.expect_error($$update public.profiles set course_order = array_fill('course-1'::text, array[300]) where id = auth.uid()$$, 'check', 'and the list has a sensible size');
 reset role;
 
+-- ---------------- opt-in deadline reminders (0008) ----------------
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select reminder_courses from public.profiles where id = auth.uid()) = '{}', 'reminders are off until a student turns them on');
+update public.profiles set reminder_courses = array['course-1'] where id = auth.uid();
+select tests.ok((select reminder_courses from public.profiles where id = auth.uid()) = array['course-1'], 'a student turns on reminders for a course');
+select tests.expect_error($$update public.profiles set reminder_courses = array['course-1'] where id = tests.id('other.b2')$$, '0 rows', 'but not for someone else');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

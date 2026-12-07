@@ -42,6 +42,7 @@ import CourseShell from "./CourseShell";
 import CourseImage from "./CourseImage";
 import { shownTeam, useCourseTeam } from "@/lib/team";
 import ExpandAll from "./ExpandAll";
+import ReminderToggle from "./ReminderToggle";
 import { Card, Pill, SectionTitle, ToConfirmFlag } from "./ui";
 
 /* ---------------- small pieces ---------------- */
@@ -294,6 +295,9 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           <Link href={`${base}/assignments`} className="mt-2 inline-block text-sm font-semibold text-heather-700 hover:underline">
             All assignments
           </Link>
+          <div className="mt-4 border-t border-heather-100 pt-4">
+            <ReminderToggle course={course} compact />
+          </div>
         </Card>
       )}
     </>
@@ -831,6 +835,7 @@ export function AssignmentsView({ course, data }: { course: Course; data: Studen
           <PageHead title="Assignments" flag={flagFor(outline, "assessment")}>
             Everything you hand in for this course. Open one to read what to do and upload your file.
           </PageHead>
+          <ReminderToggle course={course} />
           <AssignmentList courseId={course.id} items={workItems(course, outline, results)} course={course.status} today={SAMPLE_TODAY} batch={runLabel(data)} />
         </div>
       )}

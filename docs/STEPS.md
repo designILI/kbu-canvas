@@ -231,3 +231,11 @@
   puts it back; **Done** ends arranging. `components/CourseGrid.tsx`, `lib/courseOrder.ts`.
 - Saved with the person's profile (`0007_course_order.sql`: `profiles.course_order`, only their own), so the order is
   the same on every device. Prototype: on this device. 106 database checks.
+
+## Step 17: Deadline reminders are opt-in, per course (7 Dec 2026)
+- Reminders are **off** until a student turns them on for a course: a switch on the course Home (Coming up card),
+  on the Assignments page, and a **Deadline reminders** card on the Calendar with one switch per course
+  (`components/ReminderToggle.tsx`, `lib/reminders.ts`).
+- Only turned-on courses get the red "due in 30 minutes" bar and the 30-minute alarm in the Calendar download.
+- Saved with the person's profile (`0008_reminder_courses.sql`: `profiles.reminder_courses`, only their own), so the
+  choice is the same on every device. Prototype: on this device. 109 database checks.

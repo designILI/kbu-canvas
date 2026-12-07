@@ -4,10 +4,13 @@
 // a list on phones; "Add to my calendar" downloads everything as an .ics file (Google, Outlook, Apple).
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, FileText, MapPin, Sparkles, Video } from "lucide-react";
+import { Bell, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, FileText, MapPin, Sparkles, Video } from "lucide-react";
 import type { CalendarEvent, Course, Term } from "@/lib/types";
 import { applyEdits, assignmentsFor, outlineFor, sessionsFor } from "@/lib/mock/courseContent";
 import { useAllEdits } from "@/lib/edits";
+import { useReminderCourses } from "@/lib/reminders";
+import { useSession } from "./Session";
+import ReminderToggle, { canRemind } from "./ReminderToggle";
 import { time } from "@/lib/format";
 
 type Kind = "session" | "due" | "event";
@@ -54,7 +57,7 @@ function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnTyp
 /* -------- .ics for Google / Outlook / Apple calendars -------- */
 const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
-function toIcs(items: Item[]): string {
+function toIcs(items: Item[], remind: string[]): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KBU Canvas//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:KBU Canvas", "X-WR-TIMEZONE:Asia/Kolkata"];
   const stamp = icsTime(new Date().toISOString());
   for (const it of items) {
@@ -67,8 +70,8 @@ function toIcs(items: Item[]): string {
       ...(it.allDay ? [`DTSTART;VALUE=DATE:${ymd(it.start).replace(/-/g, "")}`] : [`DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`]),
       `SUMMARY:${icsText((it.course ? `[${it.course.code}] ` : "") + it.title)}`,
       ...(it.where ? [`LOCATION:${icsText(it.where)}`] : []),
-      // A deadline's entry starts 30 minutes before it; the alarm rings then.
-      ...(it.kind === "due" ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(`${it.title} in 30 minutes`)}`, "TRIGGER:PT0M", "END:VALARM"] : []),
+      // A deadline's entry starts 30 minutes before it; for courses with reminders on, an alarm rings then.
+      ...(it.kind === "due" && it.course && remind.includes(it.course.id) ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(`${it.title} in 30 minutes`)}`, "TRIGGER:PT0M", "END:VALARM"] : []),
       "END:VEVENT",
     );
   }
@@ -78,6 +81,8 @@ function toIcs(items: Item[]): string {
 
 export default function Calendar({ courses, events, terms, today }: { courses: Course[]; events: CalendarEvent[]; terms: Term[]; today: string }) {
   const edits = useAllEdits();
+  const remind = useReminderCourses();
+  const session = useSession();
   const all = useMemo(() => buildItems(courses, events, edits), [courses, events, edits]);
   const [hidden, setHidden] = useState<string[]>([]);
   const items = all.filter((it) => !(it.course && hidden.includes(it.course.id)));
@@ -111,7 +116,7 @@ export default function Calendar({ courses, events, terms, today }: { courses: C
   const withItems = courses.filter((c) => all.some((i) => i.course?.id === c.id));
 
   function download() {
-    const blob = new Blob([toIcs(items)], { type: "text/calendar" });
+    const blob = new Blob([toIcs(items, remind)], { type: "text/calendar" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "kbu-canvas.ics";
@@ -241,11 +246,28 @@ export default function Calendar({ courses, events, terms, today }: { courses: C
             </ul>
           </section>
         )}
+        {courses.some((c) => canRemind(c, session.auditing, session.preview) && all.some((i) => i.kind === "due" && i.course?.id === c.id)) && (
+          <section className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Bell className="h-4 w-4 text-rose-500" /> Deadline reminders
+            </h2>
+            <p className="mt-1 text-xs text-heather-600">A reminder 30 minutes before each deadline, for the courses you turn on.</p>
+            <ul className="mt-3 divide-y divide-heather-100">
+              {courses
+                .filter((c) => canRemind(c, session.auditing, session.preview) && all.some((i) => i.kind === "due" && i.course?.id === c.id))
+                .map((c) => (
+                  <li key={c.id} className="py-2.5">
+                    <ReminderToggle course={c} row />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
         <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-heather-100">
           <button type="button" onClick={download} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-aub-950 px-3 py-2 font-semibold text-white hover:bg-aub-800">
             <CalendarPlus className="h-4 w-4" /> Add to my calendar
           </button>
-          <p className="mt-2 text-xs text-heather-600">Downloads a file that Google Calendar, Outlook or your phone&apos;s calendar can import, with an alarm 30 minutes before each deadline. All times are India time (IST). Download it again when dates change.</p>
+          <p className="mt-2 text-xs text-heather-600">Downloads a file that Google Calendar, Outlook or your phone&apos;s calendar can import, with an alarm 30 minutes before each deadline in the courses you turned reminders on for. All times are India time (IST). Download it again when dates change.</p>
         </section>
       </aside>
     </div>

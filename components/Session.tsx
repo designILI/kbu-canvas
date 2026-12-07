@@ -7,6 +7,7 @@ import { startLiveHandIns } from "@/lib/submissions";
 import { startLiveMessages } from "@/lib/messages";
 import { startLiveMaterials } from "@/lib/materials";
 import { startLiveCourseOrder } from "@/lib/courseOrder";
+import { startLiveReminders } from "@/lib/reminders";
 
 export type SessionInfo = {
   live: boolean;
@@ -31,6 +32,7 @@ export function SessionProvider({ value, children }: { value: SessionInfo; child
     startLiveMessages(value.userId);
     startLiveMaterials(value.userId);
     startLiveCourseOrder(value.userId);
+    startLiveReminders(value.userId);
   }, [value.live, value.userId]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

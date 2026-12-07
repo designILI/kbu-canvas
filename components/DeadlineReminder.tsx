@@ -1,5 +1,6 @@
 "use client";
-// A reminder at the top of every page from 30 minutes before a deadline, for work the student hasn't handed in.
+// A reminder at the top of every page from 30 minutes before a deadline, for work the student hasn't handed in,
+// in the courses the student turned reminders on for (opt-in, components/ReminderToggle.tsx).
 // It uses the teaching team's latest dates and times, and the real clock. (Phone notifications when KBU Canvas
 // isn't open, and calendar alarms, are separate: see the Calendar's download.)
 import Link from "next/link";
@@ -9,6 +10,7 @@ import type { Course } from "@/lib/types";
 import { applyEdits, assignmentsFor, outlineFor } from "@/lib/mock/courseContent";
 import { useAllEdits } from "@/lib/edits";
 import { useHandIns } from "@/lib/submissions";
+import { useReminderCourses } from "@/lib/reminders";
 import { time, timeLeft } from "@/lib/format";
 import { useSession } from "./Session";
 
@@ -17,6 +19,7 @@ export const REMIND_MIN = 30;
 export default function DeadlineReminder({ courses }: { courses: Course[] }) {
   const edits = useAllEdits();
   const handed = useHandIns();
+  const wanted = useReminderCourses();
   const session = useSession();
   const [now, setNow] = useState<number | null>(null);
   const [closed, setClosed] = useState<string[]>([]);
@@ -32,7 +35,7 @@ export default function DeadlineReminder({ courses }: { courses: Course[] }) {
   if (now === null || session.preview) return null;
 
   const soon = courses
-    .filter((c) => c.kind !== "onboarding" && c.status === "current" && !session.auditing.includes(c.id))
+    .filter((c) => wanted.includes(c.id) && c.kind !== "onboarding" && c.status === "current" && !session.auditing.includes(c.id))
     .flatMap((c) => {
       const base = outlineFor(c);
       if (!base) return [];
