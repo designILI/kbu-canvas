@@ -171,3 +171,10 @@
   uploaded, opened by a short-lived link and deleted, a person invited and removed. All test data removed.
 - Not yet tested: a student's hand-in and its grade (needs a second login), emails to people outside the Supabase
   team (needs an email sender), Google sign-in (not switched on in Supabase).
+- Student test (7 Dec): test login `claudetest@` added on People as a Batch 2 student; signed in to Batch 2's
+  dashboard; hand-in stored privately; the Admin opened it, graded 85% with feedback; the student saw grade and
+  feedback; a class message reached the student's Inbox. Refused as they should be: a student editing a course,
+  grading themselves, or opening the People list. Test grade and hand-in removed; the test message stays (messages
+  can't be deleted from the site).
+- Found: a real student's onboarding checklist and To Do still show the prototype's sample ticks ("2 of 12 done",
+  "overdue"); they need saving per person.
