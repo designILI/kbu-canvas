@@ -32,6 +32,8 @@ import { assignmentsFor, teamFor, flagFor, sessionsFor, weekRange, type DatedAss
 import { useRun } from "@/lib/edits";
 import { openStored } from "@/lib/submissions";
 import { useSession } from "./Session";
+import { VideoFrame, WatchButton } from "./VideoPlayer";
+import { videoEmbed } from "@/lib/video";
 import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
 import { SAMPLE_TODAY } from "@/lib/mock/data";
@@ -133,7 +135,17 @@ function Later({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
 }
 
 /** Open a reading: its link, or the file the teaching team uploaded. */
-function OpenReading({ r, small }: { r: { link?: string; file?: string; filePath?: string }; small?: boolean }) {
+function OpenReading({ r, small }: { r: { link?: string; file?: string; filePath?: string; title?: string }; small?: boolean }) {
+  if (r.link && videoEmbed(r.link))
+    return (
+      <WatchButton
+        link={r.link}
+        title={r.title ?? "Video"}
+        className={`inline-flex items-center gap-1 font-semibold text-heather-700 underline ${small ? "" : "rounded-lg border border-heather-200 bg-white px-3 py-1.5 text-sm no-underline hover:bg-heather-50"}`}
+      >
+        <PlayCircle className={small ? "h-3 w-3" : "h-4 w-4"} /> Watch
+      </WatchButton>
+    );
   if (r.link)
     return (
       <a
@@ -187,7 +199,7 @@ function NoOutline({ what }: { what: string }) {
 /* ---------------- Home ---------------- */
 
 export function CourseHome({ course, data }: { course: Course; data: StudentData }) {
-  const { outline, announcements } = useRun(course);
+  const { outline, announcements, edits } = useRun(course);
   const sessions = outline ? sessionsFor(course, outline) : [];
   const assignments = outline ? assignmentsFor(course, outline) : [];
   const team = teamFor(course, outline);
@@ -345,18 +357,25 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               <p className="mt-4 border-t border-heather-100 pt-4 text-sm text-heather-700">The course description appears here once the faculty adds the outline.</p>
             )}
           </Card>
-          <Card className="self-start overflow-hidden">
-            <div className="relative grid aspect-video place-items-center bg-aub-900 text-cream-100">
-              <MountainBand palette={course.palette + 2} sky="#2a1838" className="absolute inset-0 h-full w-full opacity-40" />
-              <PlayCircle className="relative h-12 w-12" />
-            </div>
-            <div className="p-4">
-              <p className="flex items-center gap-2 font-semibold">
-                Watch: course preview <ToConfirmFlag id="course-video" />
-              </p>
-              <p className="mt-1 text-sm text-heather-700">A short welcome from the faculty, with captions and a transcript.</p>
-            </div>
-          </Card>
+          {edits?.video && videoEmbed(edits.video.link) ? (
+            <Card className="self-start overflow-hidden p-2">
+              <VideoFrame link={edits.video.link} title={edits.video.title || "Welcome to the course"} />
+              <p className="px-2 pb-1 pt-3 font-semibold">{edits.video.title || "Welcome to the course"}</p>
+            </Card>
+          ) : (
+            <Card className="self-start overflow-hidden">
+              <div className="relative grid aspect-video place-items-center bg-aub-900 text-cream-100">
+                <MountainBand palette={course.palette + 2} sky="#2a1838" className="absolute inset-0 h-full w-full opacity-40" />
+                <PlayCircle className="relative h-12 w-12" />
+              </div>
+              <div className="p-4">
+                <p className="flex items-center gap-2 font-semibold">
+                  Watch: course preview <ToConfirmFlag id="course-video" />
+                </p>
+                <p className="mt-1 text-sm text-heather-700">A short welcome from the Instructor, with captions and a transcript.</p>
+              </div>
+            </Card>
+          )}
         </div>
 
         {/* The course's arc */}

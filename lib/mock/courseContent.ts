@@ -613,6 +613,7 @@ export type Announcement = { id: string; title: string; body: string; at: string
 /** Everything the teaching team changed in one batch's run of a course. */
 export type RunEdits = {
   note?: string;
+  video?: { link: string; title?: string }; // welcome video on the course Home (Panopto, YouTube, Vimeo or Drive link)
   sessions?: Record<string, SessionEdit>; // key: session number
   assignments?: Record<string, AssignmentEdit>; // key: assignment id
   announcements?: Announcement[];

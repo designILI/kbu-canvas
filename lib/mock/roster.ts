@@ -6,7 +6,11 @@ export type RosterEntry = { id: string; label: string; sample: boolean; waiting?
 
 export function rosterFor(batch: string): RosterEntry[] {
   const size = batch === "Batch 1" ? 9 : 12; // placeholder class sizes (to confirm: "students")
-  return [{ id: ME, label: "Sample Student", sample: true }, ...Array.from({ length: size - 1 }, (_, i) => ({ id: `s${i + 2}`, label: `Student ${String(i + 2).padStart(2, "0")}`, sample: false }))];
+  return [
+    { id: ME, label: "Sample Student", sample: true },
+    ...Array.from({ length: size - 1 }, (_, i) => ({ id: `s${i + 2}`, label: `Student ${String(i + 2).padStart(2, "0")}`, sample: false })),
+    { id: "audit-1", label: "Sample Audit Student", sample: true, auditing: true },
+  ];
 }
 
 /** Placeholder: did a numbered student hand in? (Fixed pattern so the screens stay the same.) */

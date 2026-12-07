@@ -5,7 +5,7 @@ and changes are kept only on the computer where they are made. After them, every
 only their own work and grades, and the teaching team's changes reach every student.
 
 The database is a free **Supabase** project, separate from any other app (nothing else is touched).
-About 20 minutes. Copy-paste only, no code.
+About 20 minutes for Parts 1–5. Copy-paste only, no code. Part 6 (email) can wait.
 
 ## Part 1: Create the Supabase project
 1. Go to https://supabase.com and sign in (or **Start your project** → sign up with Google).
@@ -67,6 +67,20 @@ Running `setup.sql` again later (after an update) is safe: it keeps everything a
    - **Audit student** → one course (reads it; no hand-ins, no grades). Add again for each course they audit.
    - **Instructor** or **Teaching Assistant** → one course. A TA on several courses is added once per course.
    Someone who hasn't signed in yet shows "Waiting"; they get access the first time they sign in.
+
+## Part 6 (later): Email copies of messages
+Messages from Instructors and TAs always reach students' **Inbox** in KBU Canvas. To also send them by email:
+1. Sign up at https://resend.com (free for up to 3,000 emails a month).
+2. **Domains → Add domain**: KBU's email domain (for example `mel.kbu.edu`). Resend shows a few DNS records;
+   whoever manages KBU's domain adds them. Wait until the domain says **Verified**.
+3. **API Keys → Create API key** (Sending access). Copy it.
+4. Vercel → Settings → Environment Variables, add two (tick all environments, mark the key **Sensitive**):
+
+   | Key | Value |
+   |---|---|
+   | `RESEND_API_KEY` | the key from step 3 |
+   | `EMAIL_FROM` | `KBU Canvas <canvas@mel.kbu.edu>` (an address on the verified domain) |
+5. Redeploy. After sending, the Email students tab then says "Sent and emailed to N people".
 
 ## Turning it off again
 Delete the two variables in Vercel and Redeploy: the site goes back to the prototype. Nothing in Supabase is lost.

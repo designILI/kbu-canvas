@@ -203,6 +203,20 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     where: "app/login, supabase/migrations/0003_roles.sql (add_person)",
   },
   {
+    id: "video-platform",
+    topic: "Where course videos live",
+    placeholder: "Instructors and TAs upload videos to a video service and paste the link: Panopto, YouTube (Unlisted), Vimeo or Google Drive all play inside KBU Canvas.",
+    ask: "Which service KBU will use for course videos (Panopto needs a university licence; YouTube Unlisted and Google Drive are free), and who manages the account.",
+    where: "lib/video.ts",
+  },
+  {
+    id: "email-sender",
+    topic: "Emails from KBU Canvas",
+    placeholder: "Messages to students reach their KBU Canvas Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.",
+    ask: "The KBU address messages should come from (e.g. canvas@mel.kbu.edu), and who can add the email-sending records to KBU's domain.",
+    where: "app/messageActions.ts, docs/SETUP.md Part 6",
+  },
+  {
     id: "student-data",
     topic: "Student data: where it is kept and for how long",
     placeholder: "With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.",

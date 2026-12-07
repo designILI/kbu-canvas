@@ -140,3 +140,14 @@
   student with MEL 701 and MEL 703): dashboard with only the audited courses, no To Do / grades; assignments say
   "Auditing: no hand-in"; hand-in box and Grades page explain auditing. TA grading lists auditors separately, not graded.
   People page: Student (batch), Audit student / Instructor / TA (one course each).
+
+## Step 10: Email students, Inbox, videos (done)
+- `supabase/migrations/0004_messages.sql`: `course_messages`, `message_recipients`; `send_course_message()` (staff of
+  the course; whole class = batch students + audit students unless left out; or chosen people, who must be in the
+  course), `message_recipient_list()`, `mark_message_read()`, `mark_message_emailed()`. 76 checks.
+- `lib/messages.ts` (device in the prototype, database when on) and `app/messageActions.ts` (server: saves, then emails
+  through Resend when `RESEND_API_KEY` + `EMAIL_FROM` are set). TA tab **Email students**; `/inbox` (rail link) with
+  unread marks. The prototype class list now has a Sample Audit Student.
+- `lib/video.ts` (`npm run test:video`) turns Panopto / YouTube / Vimeo / Google Drive links into players:
+  `components/VideoPlayer.tsx`. Welcome video on the course Home (TA Overview → Welcome video); video links in
+  readings get a **Watch** button that plays over the page.

@@ -177,6 +177,30 @@ select tests.login('faculty'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 0 and (select count(*) from public.handins) = 0, 'faculty of another course see none of it');
 reset role;
 
+-- ---------------- messages ----------------
+select tests.login('ta'); set role authenticated;
+select set_config('tests.m1', public.send_course_message('course-1', 'Welcome', 'Read Session 1.', null, true)::text, false);
+select tests.ok((select count(*) from public.message_recipient_list(current_setting('tests.m1')::uuid)) = 3,
+  'a whole-class message goes to both students and the audit student');
+select set_config('tests.m2', public.send_course_message('course-1', 'Students only', 'Hand-in tips.', null, false)::text, false);
+select tests.ok((select count(*) from public.message_recipient_list(current_setting('tests.m2')::uuid)) = 2, 'the TA can leave audit students out');
+select set_config('tests.m3', public.send_course_message('course-1', 'Just you', 'See me.', array[tests.id('other.b2')], true)::text, false);
+select tests.ok((select string_agg(full_name, ',') from public.message_recipient_list(current_setting('tests.m3')::uuid)) = 'Other Two', 'or write to chosen people');
+select tests.expect_error($$select public.send_course_message('course-1', 'x', 'y', array[tests.id('student.b1')], true)$$, 'not in this course', 'but only people in the course');
+select tests.expect_error($$select public.send_course_message('b1-course-3', 'x', 'y', null, true)$$, 'Only the Instructor or a TA', 'and only in a course they teach');
+select tests.expect_error($$select public.send_course_message('course-1', ' ', 'y', null, true)$$, 'subject', 'a message needs a subject');
+select tests.ok((select count(*) from public.course_messages) = 3, 'the TA sees every message sent in their course');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select string_agg(subject, ',' order by subject) from public.course_messages) = 'Students only,Welcome', 'a student sees only the messages sent to them');
+select tests.expect_error($$select public.send_course_message('course-1', 'x', 'y', null, true)$$, 'Only the Instructor or a TA', 'a student cannot send to the class');
+select public.mark_message_read(current_setting('tests.m1')::uuid);
+select tests.ok((select read_at is not null from public.message_recipients where message_id = current_setting('tests.m1')::uuid and user_id = auth.uid()), 'and can mark one read');
+reset role;
+select tests.login('auditor'); set role authenticated;
+select tests.ok((select string_agg(subject, ',') from public.course_messages) = 'Welcome', 'the audit student got the whole-class message only');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

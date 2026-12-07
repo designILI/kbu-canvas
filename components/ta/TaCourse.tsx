@@ -19,6 +19,9 @@ import {
   Save,
   Trash2,
   Upload,
+  Video,
+  Mail,
+  Send,
 } from "lucide-react";
 import type { Course } from "@/lib/types";
 import {
@@ -43,15 +46,19 @@ import { resetEdits, saveEdits, useEditsError, useRunEdits } from "@/lib/edits";
 import { openStored, uploadCourseFile, useAllHandIns, useHandIns } from "@/lib/submissions";
 import { db } from "@/lib/supabase/client";
 import { useSession } from "../Session";
+import { VideoFrame } from "../VideoPlayer";
+import { sendMessage, useMessages } from "@/lib/messages";
+import { videoEmbed } from "@/lib/video";
 import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
 import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
 
-type Tab = "overview" | "sessions" | "assignments" | "announcements" | "grading";
+type Tab = "overview" | "sessions" | "assignments" | "announcements" | "messages" | "grading";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "overview", label: "Overview", icon: <LayoutList className="h-4 w-4" /> },
   { id: "sessions", label: "Sessions & readings", icon: <CalendarClock className="h-4 w-4" /> },
   { id: "assignments", label: "Assignments", icon: <FileText className="h-4 w-4" /> },
   { id: "announcements", label: "Announcements", icon: <Megaphone className="h-4 w-4" /> },
+  { id: "messages", label: "Email students", icon: <Mail className="h-4 w-4" /> },
   { id: "grading", label: "Grading", icon: <ClipboardCheck className="h-4 w-4" /> },
 ];
 
@@ -128,6 +135,7 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
       {tab === "sessions" && <Sessions course={course} base={base} outline={outline} onSaved={saved} />}
       {tab === "assignments" && <Assignments course={course} base={base} outline={outline} onSaved={saved} />}
       {tab === "announcements" && <Announcements course={course} onSaved={saved} />}
+      {tab === "messages" && <Messages course={course} batch={batch} onSaved={saved} />}
       {tab === "grading" && <Grading course={course} batch={batch} outline={outline} onSaved={saved} />}
     </div>
   );
@@ -165,6 +173,7 @@ function Overview({ course, batch, outline, onSaved }: { course: Course; batch: 
             </Btn>
           </div>
         </section>
+        <WelcomeVideo course={course} onSaved={onSaved} />
         <section className="grid gap-3 sm:grid-cols-3">
           {[
             ["Sessions", sessions.length, "#sessions"],
@@ -848,6 +857,198 @@ function Announcements({ course, onSaved }: { course: Course; onSaved: (m?: stri
         )}
       </section>
     </div>
+  );
+}
+
+/* ---------------- Email students ---------------- */
+
+function Messages({ course, batch, onSaved }: { course: Course; batch: string; onSaved: (m?: string) => void }) {
+  const session = useSession();
+  const roster = useRoster(course, batch);
+  const people = roster.list.filter((r) => !r.waiting);
+  const students = people.filter((r) => !r.auditing);
+  const auditors = people.filter((r) => r.auditing);
+  const waiting = roster.list.filter((r) => r.waiting).length;
+  const { messages } = useMessages();
+  const sent = messages.filter((m) => m.courseId === course.id);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [whole, setWhole] = useState(true);
+  const [withAuditors, setWithAuditors] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const role = session.teaches[course.id] === "instructor" || (session.admin && !session.teaches[course.id]) ? "instructor" : "ta";
+  const name = (id?: string) => people.find((p) => p.id === id)?.label ?? "someone";
+  const count = whole ? students.length + (withAuditors ? auditors.length : 0) : picked.length;
+
+  async function send() {
+    setBusy(true);
+    const r = await sendMessage(course.id, { subject, body, to: whole ? null : picked, includeAuditors: withAuditors, senderRole: role, senderName: role === "instructor" ? "Instructor" : "Teaching Assistant" });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setErr(null);
+    setSubject("");
+    setBody("");
+    setPicked([]);
+    onSaved(
+      r.emailed === "sent"
+        ? `Sent and emailed to ${r.count} ${r.count === 1 ? "person" : "people"}`
+        : r.emailed === "failed"
+          ? "Sent in the app, but the emails didn't go out"
+          : session.live
+            ? "Sent: they see it in their Inbox (email comes once it is set up)"
+            : "Sent (prototype: saved on this device)",
+    );
+  }
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <section className="space-y-4 rounded-xl bg-white p-5 ring-1 ring-heather-100">
+        <h2 className="font-semibold">Write to students</h2>
+        <fieldset>
+          <legend className="mb-1 text-xs font-bold uppercase tracking-wider text-heather-600">To</legend>
+          <div className="flex flex-wrap gap-2">
+            {[
+              [true, "Whole class"],
+              [false, "Choose people"],
+            ].map(([v, label]) => (
+              <label key={String(v)} className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${whole === v ? "bg-aub-950 text-white ring-aub-950" : "bg-white ring-heather-200 hover:bg-heather-50"}`}>
+                <input type="radio" name="to" className="sr-only" checked={whole === v} onChange={() => setWhole(v as boolean)} />
+                {label as string}
+              </label>
+            ))}
+          </div>
+          {whole ? (
+            <div className="mt-3 space-y-1 text-sm">
+              <p className="text-heather-700">
+                {students.length} student{students.length === 1 ? "" : "s"} of {batch}
+                {waiting > 0 && ` (${waiting} more haven't signed in yet and won't get it)`}.
+              </p>
+              <label className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" checked={withAuditors} onChange={(e) => setWithAuditors(e.target.checked)} className="h-4 w-4 accent-aub-950" />
+                Include audit students ({auditors.length})
+              </label>
+            </div>
+          ) : (
+            <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto rounded-lg bg-cream-50 p-2 text-sm ring-1 ring-heather-100">
+              {people.map((p) => (
+                <li key={p.id}>
+                  <label className="flex items-center gap-2 rounded px-2 py-1 hover:bg-white">
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(p.id)}
+                      onChange={(e) => setPicked((x) => (e.target.checked ? [...x, p.id] : x.filter((y) => y !== p.id)))}
+                      className="h-4 w-4 accent-aub-950"
+                    />
+                    {p.label}
+                    {p.auditing && <span className="rounded-full bg-heather-100 px-2 text-xs text-heather-700">audit</span>}
+                  </label>
+                </li>
+              ))}
+              {!people.length && <li className="px-2 py-1 text-heather-600">No one in this course has signed in yet.</li>}
+            </ul>
+          )}
+        </fieldset>
+        <Field label="Subject">
+          <input className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} placeholder="e.g. Reading for Thursday" />
+        </Field>
+        <Field label="Message">
+          <textarea className={inputCls} rows={7} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write as you would in an email." />
+        </Field>
+        {err && (
+          <p role="alert" className="text-sm font-semibold text-due-600">
+            {err}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void send()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-aub-950 px-4 py-2 text-sm font-semibold text-white hover:bg-aub-800 disabled:opacity-60"
+          >
+            <Send className="h-4 w-4" /> {busy ? "Sending…" : `Send to ${count} ${count === 1 ? "person" : "people"}`}
+          </button>
+          <span className="text-xs text-heather-600">They read it in their Inbox in KBU Canvas{session.live ? ", and by email once email is set up" : ""}.</span>
+        </div>
+      </section>
+
+      <aside className="space-y-3">
+        <h2 className="font-semibold">Sent in this course</h2>
+        {sent.length === 0 && <p className="text-sm text-heather-600">Nothing sent yet.</p>}
+        <ul className="space-y-2">
+          {sent.map((m) => (
+            <li key={m.id} className="rounded-xl bg-white p-4 text-sm ring-1 ring-heather-100">
+              <p className="font-semibold">{m.subject}</p>
+              <p className="text-xs text-heather-600">
+                {dayMonth(m.sentAt)} ·{" "}
+                {m.toWholeClass
+                  ? `Whole class${m.includeAuditors ? " + audit students" : ", not audit students"}`
+                  : m.to
+                    ? m.to.map(name).join(", ")
+                    : `${m.recipients ?? "?"} chosen`}
+                {m.recipients != null && m.toWholeClass && ` · ${m.recipients} people`}
+                {m.emailed && " · emailed"}
+              </p>
+              <p className="mt-1 line-clamp-2 text-heather-700">{m.body}</p>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
+  );
+}
+
+/* ---------------- Welcome video ---------------- */
+
+function WelcomeVideo({ course, onSaved }: { course: Course; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const [link, setLink] = useState(edits?.video?.link ?? "");
+  const [title, setTitle] = useState(edits?.video?.title ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  const ok = !!videoEmbed(link);
+  return (
+    <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <Video className="h-4 w-4 text-rose-500" /> Welcome video
+      </h2>
+      <p className="mt-1 text-sm text-heather-700">
+        Upload the video to Panopto, YouTube (as Unlisted), Vimeo or Google Drive, then paste its share link here. It plays on the course Home. Video links in
+        a session&apos;s readings play the same way.
+      </p>
+      <div className="mt-3 grid gap-3 md:grid-cols-[1fr_16rem]">
+        <Field label="Video link">
+          <input className={inputCls} type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…panopto.com/… or https://youtu.be/…" />
+        </Field>
+        <Field label="Title">
+          <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Welcome to the course" />
+        </Field>
+      </div>
+      {link && ok && (
+        <div className="mt-3 max-w-md">
+          <VideoFrame link={link} title={title || "Welcome video"} />
+        </div>
+      )}
+      {err && (
+        <p role="alert" className="mt-2 text-sm font-semibold text-due-600">
+          {err}
+        </p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <Btn
+          icon={<Save className="h-4 w-4" />}
+          onClick={() => {
+            if (link && !ok) return setErr("This link can't be played in the page. Paste the share link from Panopto, YouTube, Vimeo or Google Drive.");
+            setErr(null);
+            saveEdits(course.id, (e) => ({ ...e, video: link ? { link: link.trim(), title: title.trim() || undefined } : undefined }));
+            onSaved(link ? undefined : "Video removed");
+          }}
+        >
+          Save video
+        </Btn>
+      </div>
+    </section>
   );
 }
 

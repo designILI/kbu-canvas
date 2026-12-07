@@ -3,7 +3,7 @@
 Made from `lib/toConfirm.ts` by `npm run to-confirm`; do not edit by hand.
 In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 
-28 items.
+30 items.
 
 ## Batch 2 orientation dates (`orientation-2027`)
 - **Now shows:** Six days, 27 Jan – 5 Feb 2027, following the 2026 pattern (online evenings 6 pm, in-person mornings 10:30 am). 26 Jan skipped (Republic Day).
@@ -139,6 +139,16 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Now shows:** Everyone signs in with their KBU email (example given: rohanpradhan@mel.kbu.edu), by an emailed link. Any address the Admin adds can sign in; the app doesn't yet refuse other addresses.
 - **Need from KBU:** The exact KBU email domain(s); whether KBU email runs on Google Workspace or Microsoft 365 (for a "Sign in with KBU" button); whether only KBU addresses should be allowed.
 - **Change in:** app/login, supabase/migrations/0003_roles.sql (add_person)
+
+## Where course videos live (`video-platform`)
+- **Now shows:** Instructors and TAs upload videos to a video service and paste the link: Panopto, YouTube (Unlisted), Vimeo or Google Drive all play inside KBU Canvas.
+- **Need from KBU:** Which service KBU will use for course videos (Panopto needs a university licence; YouTube Unlisted and Google Drive are free), and who manages the account.
+- **Change in:** lib/video.ts
+
+## Emails from KBU Canvas (`email-sender`)
+- **Now shows:** Messages to students reach their KBU Canvas Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.
+- **Need from KBU:** The KBU address messages should come from (e.g. canvas@mel.kbu.edu), and who can add the email-sending records to KBU's domain.
+- **Change in:** app/messageActions.ts, docs/SETUP.md Part 6
 
 ## Student data: where it is kept and for how long (`student-data`)
 - **Now shows:** With the database switched on, names, emails, hand-ins and grades are kept in Supabase (Mumbai region), visible only to the student, their course's teaching team and the programme office. Nothing is deleted automatically yet.

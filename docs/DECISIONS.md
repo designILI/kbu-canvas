@@ -89,3 +89,12 @@ Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
 - **Student**: their batch's courses; reads and engages, hands in work, is graded; cannot edit anything.
 - **Audit student**: enrolled in individual courses; sees the content, cannot hand in, is not graded (an observer).
 - Everyone signs in with their own **KBU email** (e.g. name@mel.kbu.edu). Domain and email system to confirm (`kbu-email`).
+
+## 7 Dec 2026 (messages, videos)
+- Students join a whole batch **for now**; enrolling course by course may come later (the database keeps students per
+  batch in `batch_students`, so adding per-course enrolment later is a new table, not a rebuild).
+- KBU email domain: owner to confirm.
+- **Email students**: Instructor/TA writes to the whole class or chosen people. Whole class includes audit students by
+  default, with a tick-box to leave them out. Students read messages in their Inbox; email copies once a sender is set up.
+- **Videos**: uploaded to a cloud video service and linked; links from Panopto (Harvard's choice), YouTube, Vimeo and
+  Google Drive play inside the page. Which service KBU uses is to confirm (`video-platform`).

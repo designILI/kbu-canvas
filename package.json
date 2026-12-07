@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "to-confirm": "node scripts/to-confirm-doc.mjs",
     "courses-sql": "tsx scripts/courses-sql.ts && node scripts/setup-sql.mjs",
-    "test:db": "bash tests/run_tests.sh"
+    "test:db": "bash tests/run_tests.sh",
+    "test:video": "tsx scripts/test-video.ts"
   },
   "dependencies": {
     "@fontsource-variable/josefin-sans": "^5.3.1",

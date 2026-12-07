@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { startLiveEdits } from "@/lib/edits";
 import { startLiveHandIns } from "@/lib/submissions";
+import { startLiveMessages } from "@/lib/messages";
 
 export type SessionInfo = {
   live: boolean;
@@ -25,6 +26,7 @@ export function SessionProvider({ value, children }: { value: SessionInfo; child
     if (!value.live || !value.userId) return;
     startLiveEdits(value.userId);
     startLiveHandIns(value.userId);
+    startLiveMessages(value.userId);
   }, [value.live, value.userId]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
