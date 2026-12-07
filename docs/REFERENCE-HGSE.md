@@ -47,6 +47,29 @@ Report an Access Barrier · Search.
   underline links), connected services, time zone, language.
 - Files, Shared content, Notifications, QR for mobile login, Global announcements.
 
+## 6. A regular course (recordings 5 and 6, seen from the teaching team's side)
+Course menu: Home · Modules · Library Reserves · Assignments · Grades · Zoom · Search · People ·
+Discussions · Pages · Syllabus (plus external tools). Staff also see "View as Student", Edit,
+Course Setup Checklist, Course Analytics, New Announcement, and links hidden from students.
+- **Course Home**: title banner with course code + section; **Course Information** (school, term,
+  instructors, room, meeting times, course description, which programme requirement it fulfils);
+  **Watch: Course Preview Video** with transcript; **Syllabus** (download, "last updated", "subject
+  to change"); **Your Teaching Team**: Faculty and **Teaching Fellows**, each with email and a
+  "Book office hours" link; **Urgent Support Needs** (tech, student support, course coordinator);
+  **Accessibility** statement.
+- **Modules**: first "Course Overview" (Homepage, Meet Your Teaching Team), then "School Resources"
+  (Policies, Tools and Technology, Support and Contacts, Community Expectations), then **one module
+  per class session**, titled by date and case/topic ("September 15: [Case], Day 2"). Published ticks,
+  Collapse All, View Progress.
+- **Library Reserves**: readings grouped by class ("Class 6: [topic]"), each with type (article,
+  chapter), authors, date, "View online".
+- **Assignments**: grouped with weights (e.g. "Midterm + Final", "Podcasts"), each with availability,
+  due date and points.
+- **Grades** (staff): gradebook grid, students x assignments, missing/late shaded.
+- **Groups**: Current / Previous groups with course and term (study groups, sections, PLCs).
+- **Calendar**: week / month / agenda; each course is a colour-coded calendar to switch on/off.
+- **Inbox**: messages filtered by course; announcements from the teaching team.
+
 ## How KBU Canvas adapts this
 - Same frame: dark left rail (KBU aubergine), course menu, breadcrumb; KBU colours instead of crimson.
 - Onboarding = a programme course ("MEL Onboarding 2027") with the same four parts:
@@ -54,3 +77,7 @@ Report an Access Barrier · Search.
 - Tasks can be **for everyone or for a group** (e.g. residential / online / international).
 - Words are KBU's: "Teaching Fellow", "Programme", MEL course codes.
 - Accessibility settings from the start (high contrast, dyslexia-friendly font).
+- Course pages follow the same order: Course Information, preview video, Syllabus, Teaching Team
+  (faculty + TFs with office hours), Urgent Support, Accessibility; then Modules = one per session
+  with Pre-class / Class / Post-class.
+- A teaching-team view (faculty / TF) is noted for later; first we build the student view.
