@@ -42,7 +42,7 @@ Report an Access Barrier · Search.
   Religious life, "I notice, I care" concern form), each with web page, email, phone, appointment link.
 
 ## 5. Account
-- **Profile**: photo, name with pronouns, name pronunciation, contact, biography, links, Edit.
+- **Profile**: photo, name (HGSE also has pronouns: not for KBU), name pronunciation, contact, biography, links, Edit.
 - **Settings**: feature switches incl. accessibility (high contrast, dyslexia-friendly font,
   underline links), connected services, time zone, language.
 - Files, Shared content, Notifications, QR for mobile login, Global announcements.

@@ -2,7 +2,7 @@
 
 ## 7 Dec 2026 (after Step 1)
 - **University:** Khangchendzonga Buddhist University (KBU). Logo: `public/brand/kbu-logo.png`.
-- **First programme:** MEL, Master in Education Leadership.
+- **First programme:** MEL, Master of Arts (M.A.) in Educational Leadership (see `docs/KBU-CONTEXT.md`).
 - **Built for any programme:** the programme name, terms, grading and words are settings, not code.
   Adding a new KBU programme later should not need a rebuild.
 - **Devices:** laptop first; tablet and phone must also work (responsive). Phone polish later.
@@ -17,5 +17,10 @@
 | Rose | `#C48397` | Highlights, active tab, progress |
 | Cream | `#F3EBD4` | Page tint, cards on dark |
 
-Typeface: the wordmark is a geometric, all-caps sans. Proposed web font: Josefin Sans for headings,
-Inter for body text (to confirm).
+Typeface: as on kbu.edu.in, **Josefin Sans** for headings and **Nunito Sans** for text.
+Page background warm white `#FFFDF5`; soft peach `#FEDAC2` as an extra tint.
+
+## 7 Dec 2026 (after reading kbu.edu.in)
+- **Indian context, not American:** no pronoun fields anywhere. Harvard is a reference for structure only.
+- Indian formats: dates like 7 Dec 2026, India time, rupees, +91 mobile numbers.
+- Calendar built on **6-week terms**, six a year, plus an optional January Term.
