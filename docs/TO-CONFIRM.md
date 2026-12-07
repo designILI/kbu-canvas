@@ -151,8 +151,8 @@ In the app each item is flagged **To confirm** and listed at `/to-confirm`.
 - **Change in:** app/messageActions.ts, docs/SETUP.md Part 6
 
 ## Get to Know KBU: people, offices and campus (`get-to-know`)
-- **Now shows:** The page uses kbu.edu.in: values, MEL, governing bodies, the address. No photos, no names of university leaders or office staff, and no office hours yet.
-- **Need from KBU:** Campus photos (with permission), the Vice Chancellor's and programme office's names and contacts, and anything KBU wants new students to know first.
+- **Now shows:** From kbu.edu.in (7 Dec 2026): values, vision and mission, Chancellor, Vice Chancellor, founding team, first Board of Governors, campus and KBU's general contacts. No photos yet, and no MEL programme office contact or hours.
+- **Need from KBU:** Photos to use (campus, leaders), who students contact in the MEL programme office and when, and anything KBU wants new students to know first.
 - **Change in:** components/GetToKnowKbu.tsx
 
 ## Student data: where it is kept and for how long (`student-data`)

@@ -160,3 +160,6 @@
   learn, the 2027 year, who is who in KBU Canvas, this year's instructors, how KBU is run, the campus with directions.
   Photos and the names of university leaders and offices are to confirm (`get-to-know`).
 - Videos: YouTube, uploaded as Unlisted, is the default (the Welcome video hint says so). Other links still play.
+- Get to Know KBU now also uses kbu.edu.in's About, Governance, Campus and Contact pages: vision and mission, the
+  Chancellor and Vice Chancellor, the founding team, the first Board of Governors, the campus and KBU's contacts.
+  Photos are still to come (the site's image server can't be reached from the build sandbox).

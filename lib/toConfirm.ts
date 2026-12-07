@@ -219,8 +219,8 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "get-to-know",
     topic: "Get to Know KBU: people, offices and campus",
-    placeholder: "The page uses kbu.edu.in: values, MEL, governing bodies, the address. No photos, no names of university leaders or office staff, and no office hours yet.",
-    ask: "Campus photos (with permission), the Vice Chancellor's and programme office's names and contacts, and anything KBU wants new students to know first.",
+    placeholder: "From kbu.edu.in (7 Dec 2026): values, vision and mission, Chancellor, Vice Chancellor, founding team, first Board of Governors, campus and KBU's general contacts. No photos yet, and no MEL programme office contact or hours.",
+    ask: "Photos to use (campus, leaders), who students contact in the MEL programme office and when, and anything KBU wants new students to know first.",
     where: "components/GetToKnowKbu.tsx",
   },
   {

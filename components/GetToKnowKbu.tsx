@@ -1,8 +1,8 @@
 // "Get to Know KBU" in the onboarding course: the university, its values, the MEL programme, the year,
-// who is who in KBU Canvas, how KBU is run, and the campus. From kbu.edu.in (read 7 Dec 2026) and KBU's
-// 2027 plan; placeholders are flagged.
+// who is who in KBU Canvas, KBU's leadership, how KBU is run, the campus and contacts. From kbu.edu.in
+// (About, Governance, Campus, Contact; read 7 Dec 2026) and KBU's 2027 plan; placeholders are flagged.
 import Link from "next/link";
-import { BookOpen, Building2, CalendarRange, Compass, GraduationCap, Landmark, MapPin, Mountain, Users } from "lucide-react";
+import { BookOpen, Building2, CalendarRange, Compass, GraduationCap, Landmark, Mail, MapPin, Mountain, Phone, Users } from "lucide-react";
 import type { StudentData } from "@/lib/types";
 import { programme, terms } from "@/lib/mock/data";
 import MountainBand from "./MountainBand";
@@ -30,6 +30,43 @@ const BODIES = [
   ["Council of Patrons", "Lobsang Shaba"],
   ["Board of Overseers", "Nyos Guthi"],
 ];
+
+const LEADERS = [
+  {
+    name: "Lisa Smulyan",
+    role: "Chancellor",
+    text: "Henry C. and Charlotte Turner Professor of Educational Studies, Emerita, Swarthmore College; Ed.D., Harvard. Nearly four decades in teacher education and educational leadership.",
+  },
+  {
+    name: "Peter Lauenstein Denjongpa",
+    role: "Vice Chancellor",
+    text: "Founder and former Head of School, Taktse International School; M.Ed., Harvard; B.A., University of Chicago. Over 15 years leading progressive K–12 education.",
+  },
+];
+const FOUNDING_TEAM = ["Dechen Pelgi Tenzing", "Tshering Eden Bhutia", "Peter Lauenstein Denjongpa"];
+const FIRST_BOARD = [
+  "Tenzing Nyentsey",
+  "Amit Agarwal",
+  "Aranck Veer Kunzang",
+  "Dawa Lahmu Yolmo",
+  "Kabi Tsampo",
+  "Kitsho Wangchuk",
+  "Rohan Raj Pradhan",
+  "Samuel Khaiba",
+  "Simrin Tamhane",
+];
+const CAMPUS_PRINCIPLES = [
+  ["Eco-conscious design", "Inspired by local building traditions, in harmony with nature."],
+  ["Spaces for reflection and dialogue", "Classrooms and open courtyards that embody samaya."],
+  ["Technology-enabled", "Connecting learners in Sikkim to educators and peers worldwide."],
+];
+const initials = (n: string) =>
+  n
+    .split(" ")
+    .filter((w) => /^[A-Z]/.test(w))
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
 
 const METHODS = ["Case-based learning", "Studio-style workshops", "Field immersion and dialogue with practitioners", "Mentored research and leadership practice", "Reflective writing and discussion"];
 
@@ -75,6 +112,21 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
           KBU keeps its cohorts small on purpose, mentors students closely, balances the global and the local, and keeps study within reach through scholarships,
           donor support and post-paid contributions.
         </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Card className="p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-600">Vision</p>
+            <p className="mt-1 text-sm">
+              To promote knowledge, understanding and growth in all members of the community by providing reflective learning opportunities, advancing
+              research, and creating innovative models in higher education.
+            </p>
+          </Card>
+          <Card className="p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-600">Mission</p>
+            <p className="mt-1 text-sm">
+              To deliver innovative, high-quality education that is collaborative, fosters reflective learning, cross-cultural exchange and global excellence.
+            </p>
+          </Card>
+        </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -182,7 +234,37 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
         </Card>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section>
+        <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
+          <Users className="h-5 w-5 text-rose-500" /> KBU&apos;s leadership
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {LEADERS.map((l) => (
+            <Card key={l.name} className="flex gap-4 p-5">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-aub-950 font-display text-lg font-semibold text-cream-100">
+                {initials(l.name)}
+              </span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-600">{l.role}</p>
+                <p className="font-semibold">{l.name}</p>
+                <p className="mt-1 text-sm text-heather-700">{l.text}</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_2fr]">
+          <Card className="p-5">
+            <p className="text-sm font-semibold">Founding Executive Team</p>
+            <p className="mt-1 text-sm text-heather-700">{FOUNDING_TEAM.join(" · ")}</p>
+          </Card>
+          <Card className="p-5">
+            <p className="text-sm font-semibold">First Board of Governors</p>
+            <p className="mt-1 text-sm text-heather-700">{FIRST_BOARD.join(" · ")}</p>
+          </Card>
+        </div>
+      </section>
+
+      <section className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card className="p-5">
           <SectionTitle icon={<Landmark className="h-4 w-4 text-rose-500" />}>How KBU is run</SectionTitle>
           <ul className="space-y-2 text-sm">
@@ -193,7 +275,9 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-heather-700">The university is led by its Chancellor and Vice Chancellor.</p>
+          <p className="mt-3 text-sm text-heather-700">
+            During this founding phase, KBU is guided by a team appointed by the Denjong Charities Trust until these bodies are fully established.
+          </p>
         </Card>
         <Card className="overflow-hidden">
           <MountainBand palette={2} className="h-28 w-full" />
@@ -203,8 +287,18 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
                 The campus <ToConfirmFlag id="get-to-know" />
               </span>
             </SectionTitle>
-            <p className="text-sm">Taktse Estate, Pangthang, East Sikkim 737103</p>
-            <p className="mt-1 text-sm text-heather-700">In-person days of orientation and some sessions take place here.</p>
+            <p className="text-sm text-heather-700">
+              Within the historic Taktse Estate in Pangthang, looking out to Khangchendzonga, known to the Lepcha people as <em>Kongchen Konglo</em>, “the
+              big stone”. The campus is growing in phases:
+            </p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {CAMPUS_PRINCIPLES.map(([t, d]) => (
+                <li key={t}>
+                  <strong>{t}:</strong> <span className="text-heather-700">{d}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm">Taktse Estate, Penlong Tintek Road, Pangthang, East Sikkim 737103</p>
             <a
               href="https://www.google.com/maps/search/?api=1&query=Khangchendzonga+Buddhist+University+Pangthang+Sikkim"
               target="_blank"
@@ -213,6 +307,17 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
             >
               <MapPin className="h-4 w-4" /> Directions
             </a>
+            <div className="mt-3 space-y-1 text-sm">
+              <a href="mailto:admin@kbu.edu.in" className="flex items-center gap-1.5 hover:underline">
+                <Mail className="h-4 w-4 text-rose-500" /> admin@kbu.edu.in
+              </a>
+              <a href="mailto:info@kbu.edu.in" className="flex items-center gap-1.5 hover:underline">
+                <Mail className="h-4 w-4 text-rose-500" /> info@kbu.edu.in
+              </a>
+              <a href="tel:+917478319561" className="flex items-center gap-1.5 hover:underline">
+                <Phone className="h-4 w-4 text-rose-500" /> +91 74783 19561
+              </a>
+            </div>
             <p className="mt-3 text-sm">
               More at{" "}
               <a href="https://kbu.edu.in" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
