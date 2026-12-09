@@ -76,6 +76,13 @@ Pilot feedback goes into `docs/feedback/BACKLOG.md` (one line per point) and `do
 test). Owner's rule: collect first, fix later, except anything that stops someone working. When coming back after the
 pilot: read the backlog, ask which points to build, start with the "B. To build or fix" list in the plan if not done.
 
+## On hold until the pilot launch (owner, 9 Dec 2026)
+- Supabase email templates (Magic link + Confirm signup) with the 6-digit code `{{ .Token }}`: steps in
+  `docs/STEPS.md` Step 32. Until then the email has only the link.
+- Resend (custom email sending, `docs/SETUP.md` Part 6): removes Supabase's few-emails-per-hour limit before a pilot
+  room signs in together.
+- Group 4 review (Teaching view, office pages) not started yet.
+
 ## Open questions for the owner
 1. Email reminders: who manages KBU's email domain (DNS records for Resend)? Is email **on by default** for the courses
    a student turns on all right?
