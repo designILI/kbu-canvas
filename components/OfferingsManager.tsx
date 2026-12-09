@@ -284,6 +284,17 @@ function Editor({ start, onCancel, onSaved }: { start: Offering; onCancel: () =>
         <F label="Who can join" hint="e.g. MEL students and alumni · Teachers and school leaders">
           <input className={inputCls} value={o.who} maxLength={120} onChange={(e) => set({ who: e.target.value })} />
         </F>
+        <F label="Who can say they're interested" hint="Everyone sees it. With one batch chosen, only that batch can press I'm interested.">
+          <select
+            className={inputCls}
+            value={o.onlyBatch ?? ""}
+            onChange={(e) => set({ onlyBatch: e.target.value === "b1" || e.target.value === "b2" ? e.target.value : null })}
+          >
+            <option value="">Everyone</option>
+            <option value="b1">Only Batch 1</option>
+            <option value="b2">Only Batch 2</option>
+          </select>
+        </F>
         <div className="grid gap-4 sm:grid-cols-2">
           <F label="How to join" hint="Optional. e.g. Fee ₹500, pay at the office">
             <input className={inputCls} value={o.howToJoin} maxLength={300} onChange={(e) => set({ howToJoin: e.target.value })} />

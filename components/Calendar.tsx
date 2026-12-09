@@ -3,8 +3,8 @@
 // Sessions and due dates include the teaching team's changes (lib/edits.ts). Month grid on laptops,
 // a list on phones; "Add to my calendar" downloads everything as an .ics file (Google, Outlook, Apple).
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Bell, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, FileText, MapPin, Sparkles, Video } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleCheck, Clock, FileText, ListFilter, MapPin, Sparkles, Video } from "lucide-react";
 import type { CalendarEvent, Course, Term } from "@/lib/types";
 import { applyEdits, assignmentsFor, outlineFor, sessionsFor } from "@/lib/mock/courseContent";
 import { useAllEdits } from "@/lib/edits";
@@ -12,10 +12,11 @@ import { useReminderCourses } from "@/lib/reminders";
 import { useSession } from "./Session";
 import ReminderToggle, { canRemind } from "./ReminderToggle";
 import ReminderChannels from "./ReminderChannels";
-import { time } from "@/lib/format";
+import { daysUntil, dueLabel, time } from "@/lib/format";
+import { useHandIns } from "@/lib/submissions";
 
 type Kind = "session" | "due" | "event";
-type Item = { id: string; kind: Kind; title: string; start: string; end?: string; allDay?: boolean; course?: Course; href?: string; where?: string };
+type Item = { id: string; kind: Kind; title: string; start: string; end?: string; allDay?: boolean; course?: Course; href?: string; where?: string; zoom?: string; handKey?: string };
 
 const TZ = "Asia/Kolkata";
 const ymd = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ }); // YYYY-MM-DD in India time
@@ -29,6 +30,13 @@ const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("e
 
 const CHIP = ["bg-rose-100 text-rose-700", "bg-heather-100 text-heather-700", "bg-peach-100 text-due-600", "bg-ok-50 text-ok-700", "bg-cream-200 text-aub-800", "bg-aub-950/10 text-aub-900"];
 const chip = (it: Item) => (it.kind === "event" && !it.course ? "bg-aub-950 text-white" : CHIP[(it.course?.palette ?? 0) % CHIP.length]);
+// Deadlines look like deadlines everywhere (the house rule): red within 2 days, rose within a week, green once handed in.
+const dueTone = (it: Item, today: string, handed: boolean) => {
+  if (handed) return "bg-ok-50 text-ok-700 ring-1 ring-ok-600/20";
+  const d = daysUntil(it.start, today);
+  if (d < 0) return "bg-white text-heather-600 ring-1 ring-heather-200";
+  return d <= 2 ? "bg-white text-due-600 ring-1 ring-due-600/50" : d <= 7 ? "bg-white text-rose-700 ring-1 ring-rose-300" : "bg-white text-aub-900 ring-1 ring-heather-200";
+};
 const ICON = { session: Video, due: FileText, event: Sparkles };
 
 function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnType<typeof useAllEdits>): Item[] {
@@ -38,6 +46,7 @@ function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnTyp
     const base = outlineFor(c);
     if (!base) continue;
     const o = applyEdits(base, edits[c.id]);
+    const zoom = edits[c.id]?.zoom?.link;
     for (const s of sessionsFor(c, o))
       items.push({
         id: `s-${c.id}-${s.n}`,
@@ -49,8 +58,18 @@ function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnTyp
         course: c,
         href: `/courses/${c.id}/sessions#session-${s.n}`,
         where: s.ownTime ? "In your own time (subgroup)" : (s.place ?? (s.mode === "in-person" ? "In person at KBU" : "Online (Zoom)")),
+        zoom: !s.ownTime && s.mode !== "in-person" ? zoom : undefined,
       });
-    for (const a of assignmentsFor(c, o)) items.push({ id: `a-${c.id}-${a.id}`, kind: "due", title: `Due: ${a.title}`, start: a.due, course: c, href: `/courses/${c.id}/assignments/${a.id}` });
+    for (const a of assignmentsFor(c, o))
+      items.push({
+        id: `a-${c.id}-${a.id}`,
+        kind: "due",
+        title: `Due: ${a.title}`,
+        start: a.due,
+        course: c,
+        href: `/courses/${c.id}/assignments/${a.id}`,
+        handKey: a.handIn === false || a.id === "journal" ? undefined : `${c.id}/${a.id}`,
+      });
   }
   return items.sort((a, b) => a.start.localeCompare(b.start));
 }
@@ -58,7 +77,7 @@ function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnTyp
 /* -------- .ics for Google / Outlook / Apple calendars -------- */
 const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
-function toIcs(items: Item[], remind: string[]): string {
+function toIcs(items: Item[], remind: string[], handed: (it: Item) => boolean, origin: string): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KBU Canvas//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:KBU Canvas", "X-WR-TIMEZONE:Asia/Kolkata"];
   const stamp = icsTime(new Date().toISOString());
   for (const it of items) {
@@ -71,8 +90,12 @@ function toIcs(items: Item[], remind: string[]): string {
       ...(it.allDay ? [`DTSTART;VALUE=DATE:${ymd(it.start).replace(/-/g, "")}`] : [`DTSTART:${icsTime(start)}`, `DTEND:${icsTime(end)}`]),
       `SUMMARY:${icsText((it.course ? `[${it.course.code}] ` : "") + it.title)}`,
       ...(it.where ? [`LOCATION:${icsText(it.where)}`] : []),
-      // A deadline's entry starts 30 minutes before it; for courses with reminders on, an alarm rings then.
-      ...(it.kind === "due" && it.course && remind.includes(it.course.id) ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(`${it.title} in 30 minutes`)}`, "TRIGGER:PT0M", "END:VALARM"] : []),
+      ...(it.href || it.zoom
+        ? [`DESCRIPTION:${icsText([it.zoom ? `Join on Zoom: ${it.zoom}` : "", it.href ? `In KBU Canvas: ${origin}${it.href}` : ""].filter(Boolean).join("\n"))}`]
+        : []),
+      ...(it.href ? [`URL:${origin}${it.href}`] : []),
+      // A deadline's entry starts 30 minutes before it; for courses with reminders on, an alarm rings then (not once handed in).
+      ...(it.kind === "due" && it.course && remind.includes(it.course.id) && !handed(it) ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(`${it.title} in 30 minutes`)}`, "TRIGGER:PT0M", "END:VALARM"] : []),
       "END:VEVENT",
     );
   }
@@ -95,6 +118,8 @@ export default function Calendar({
 }) {
   const edits = useAllEdits();
   const remind = useReminderCourses();
+  const hand = useHandIns();
+  const isHanded = (it: Item) => !!it.handKey && !!hand[it.handKey];
   const session = useSession();
   const all = useMemo(() => buildItems(courses, events, edits), [courses, events, edits]);
   const [hidden, setHidden] = useState<string[]>([]);
@@ -107,6 +132,21 @@ export default function Calendar({
     return { y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 };
   });
   const [picked, setPicked] = useState<string | null>(null);
+  // Opened on a later month because this one is empty: say so, so the dates don't look wrong.
+  const [startNote] = useState(() => {
+    const opened = `${ym.y}-${String(ym.m + 1).padStart(2, "0")}`;
+    return opened !== todayD.slice(0, 7) ? `Nothing in ${monthName(Number(todayD.slice(0, 4)), Number(todayD.slice(5, 7)) - 1).split(" ")[0]}. Showing ${monthName(ym.y, ym.m)}, the first month with something in it.` : "";
+  });
+  const [moved, setMoved] = useState(false);
+  const [scrollToday, setScrollToday] = useState(false);
+  useEffect(() => {
+    if (!scrollToday) return;
+    document.getElementById("cal-today")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setScrollToday(false);
+  }, [scrollToday]);
+  useEffect(() => {
+    if (picked) document.getElementById("cal-picked")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [picked]);
 
   const byDay = new Map<string, Item[]>();
   for (const it of items) {
@@ -121,15 +161,20 @@ export default function Calendar({
   const termOf = (d: string) => terms.find((t) => d >= t.starts && d <= t.ends);
   const monthTerms = terms.filter((t) => t.starts.slice(0, 7) <= first.slice(0, 7) && t.ends.slice(0, 7) >= first.slice(0, 7));
   const upcoming = items.filter((i) => ymd(i.start) >= todayD).slice(0, 8);
+  // "Join on Zoom" on the next online session (today's, if there is one).
+  const joinId = items.find((i) => i.kind === "session" && i.zoom && Date.parse(i.end ?? i.start) >= Date.parse(today))?.id;
   const shownDay = picked ?? null;
   const move = (n: number) => {
     setPicked(null);
+    setMoved(true);
     setYm(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (((m + n) % 12) + 12) % 12 }));
   };
   const withItems = courses.filter((c) => all.some((i) => i.course?.id === c.id));
 
   function download() {
-    const blob = new Blob([toIcs(items, remind)], { type: "text/calendar" });
+    // Only what's still to come, so the file stays small and useful.
+    const ahead = items.filter((i) => ymd(i.end ?? i.start) >= todayD);
+    const blob = new Blob([toIcs(ahead, remind, isHanded, window.location.origin)], { type: "text/calendar" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "kbu-canvas.ics";
@@ -156,13 +201,29 @@ export default function Calendar({
               type="button"
               onClick={() => {
                 setYm({ y: Number(todayD.slice(0, 4)), m: Number(todayD.slice(5, 7)) - 1 });
-                setPicked(todayD);
+                setMoved(true);
+                // Computer: pick today in the grid. Phone (no grid): go to today's place in the month list.
+                if (window.matchMedia("(min-width: 768px)").matches) setPicked(todayD);
+                else {
+                  setPicked(null);
+                  setScrollToday(true);
+                }
               }}
               className="ml-1 rounded-lg border border-heather-200 px-3 py-1.5 text-sm font-semibold hover:bg-heather-50"
             >
               Today
             </button>
           </div>
+        </div>
+        {startNote && !moved && <p className="-mt-2 text-sm text-heather-700">{startNote}</p>}
+        {/* Phone: the download near the top (its explanation stays at the end of the page) */}
+        <div className="flex items-center gap-3 md:hidden">
+          <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50">
+            <CalendarPlus className="h-4 w-4" /> Add to my calendar
+          </button>
+          <a href="#add-to-calendar" className="text-xs font-semibold text-heather-700 underline">
+            How?
+          </a>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -197,19 +258,22 @@ export default function Calendar({
                   type="button"
                   onClick={() => setPicked(d === picked ? null : d)}
                   aria-label={`${dayLabel(d)}: ${list.length ? `${list.length} item${list.length > 1 ? "s" : ""}` : "nothing"}`}
-                  className={`min-h-28 border-b border-r border-heather-100 p-1.5 text-left align-top hover:bg-cream-50 ${inMonth ? "" : "bg-cream-50/60 text-heather-400"} ${
+                  className={`min-h-28 border-b border-r border-heather-100 p-1.5 text-left align-top hover:bg-cream-50 ${inMonth ? "" : "bg-cream-50/60 text-heather-500"} ${
                     picked === d ? "ring-2 ring-inset ring-rose-400" : ""
                   } ${t && inMonth ? "bg-heather-50/40" : ""}`}
                 >
                   <span className="flex items-center justify-between">
                     <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${isToday ? "bg-rose-500 text-white" : ""}`}>{Number(d.slice(8))}</span>
-                    {t && t.starts === d && <span className="truncate rounded bg-heather-600 px-1 text-[10px] font-bold text-white">{t.label.split(" · ")[1]} starts</span>}
+                    {t && t.starts === d && <span className="truncate rounded bg-heather-600 px-1 text-[11px] font-bold text-white">{t.label.split(" · ")[1]} starts</span>}
                   </span>
                   <span className="mt-1 block space-y-0.5">
                     {list.slice(0, 3).map((it) => (
-                      <span key={it.id} className={`block truncate rounded px-1 py-0.5 text-[11px] font-semibold ${chip(it)}`} title={it.title}>
-                        {it.kind === "due" ? "Due " : !it.allDay ? `${time(it.start)} ` : ""}
-                        {it.course?.code && it.kind !== "event" ? `${it.course.code} ` : ""}
+                      <span
+                        key={it.id}
+                        className={`block truncate rounded px-1 py-0.5 text-[11px] font-semibold ${it.kind === "due" ? dueTone(it, today, isHanded(it)) : chip(it)}`}
+                        title={`${it.course ? `${it.course.code} · ` : ""}${it.title}`}
+                      >
+                        {it.kind === "due" ? (isHanded(it) ? "✓ " : "Due ") : !it.allDay ? `${time(it.start)} ` : ""}
                         {it.kind === "due" ? it.title.replace(/^Due: /, "") : it.title.replace(/^Session \d+: /, "")}
                       </span>
                     ))}
@@ -223,48 +287,64 @@ export default function Calendar({
 
         {/* The picked day, or on phones the month as a list */}
         <DayList
+          id={shownDay ? "cal-picked" : undefined}
           title={shownDay ? dayLabel(shownDay) : `All of ${monthName(ym.y, ym.m)}`}
           items={shownDay ? (byDay.get(shownDay) ?? []) : items.filter((i) => ymd(i.start).slice(0, 7) === first.slice(0, 7))}
           showDates={!shownDay}
           className={shownDay ? "" : "md:hidden"}
           empty={shownDay ? "Nothing on this day." : "Nothing this month."}
+          today={today}
+          isHanded={isHanded}
+          joinId={joinId}
+          markToday={!shownDay}
         />
       </div>
 
       <aside className="shrink-0 space-y-5 lg:w-80">
-        <section className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+        {/* Computer only: on a phone the month list above already shows what's coming */}
+        <section className="hidden rounded-xl bg-white p-4 ring-1 ring-heather-100 md:block">
           <h2 className="mb-2 font-semibold">Coming up</h2>
-          {upcoming.length ? <DayList items={upcoming} showDates compact /> : <p className="text-sm text-heather-600">Nothing coming up.</p>}
+          {upcoming.length ? (
+            <DayList items={upcoming} showDates compact today={today} isHanded={isHanded} joinId={joinId} />
+          ) : (
+            <p className="text-sm text-heather-600">Nothing coming up.</p>
+          )}
         </section>
         {withItems.length > 1 && (
-          <section className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
-            <h2 className="mb-2 font-semibold">Show courses</h2>
-            <ul className="space-y-1.5 text-sm">
+          <details className="group rounded-xl bg-white p-4 ring-1 ring-heather-100">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+              <ListFilter className="h-4 w-4 text-rose-500" /> Show courses
+              <span className="ml-auto text-sm font-normal text-heather-700">
+                {hidden.length ? `${withItems.length - hidden.filter((h) => withItems.some((c) => c.id === h)).length} of ${withItems.length}` : `All ${withItems.length}`}
+              </span>
+            </summary>
+            <ul className="mt-3 space-y-1 text-sm">
               {withItems.map((c) => (
                 <li key={c.id}>
-                  <label className="flex items-center gap-2">
+                  <label className="flex min-h-11 items-center gap-3">
                     <input
                       type="checkbox"
                       checked={!hidden.includes(c.id)}
                       onChange={(e) => setHidden((h) => (e.target.checked ? h.filter((x) => x !== c.id) : [...h, c.id]))}
-                      className="h-4 w-4 accent-aub-950"
+                      className="h-5 w-5 shrink-0 accent-aub-950"
                     />
-                    <span className={`h-3 w-3 shrink-0 rounded-sm ${CHIP[c.palette % CHIP.length].split(" ")[0]}`} />
-                    <span className="truncate">
+                    <span className={`h-3.5 w-3.5 shrink-0 rounded-sm ring-1 ring-aub-950/20 ${CHIP[c.palette % CHIP.length].split(" ")[0]}`} />
+                    <span className="min-w-0 truncate">
                       {c.code} · {c.title}
                     </span>
                   </label>
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
         {courses.some((c) => canRemind(c, session.auditing, session.preview) && all.some((i) => i.kind === "due" && i.course?.id === c.id)) && (
-          <section className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
-            <h2 className="flex items-center gap-2 font-semibold">
+          <details className="rounded-xl bg-white p-4 ring-1 ring-heather-100">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
               <Bell className="h-4 w-4 text-rose-500" /> Deadline reminders
-            </h2>
-            <p className="mt-1 text-xs text-heather-600">A reminder 30 minutes before each deadline, for the courses you turn on.</p>
+              <span className="ml-auto text-sm font-normal text-heather-700">Change</span>
+            </summary>
+            <p className="mt-2 text-xs text-heather-600">A reminder 30 minutes before each deadline, for the courses you turn on.</p>
             <ul className="mt-3 divide-y divide-heather-100">
               {courses
                 .filter((c) => canRemind(c, session.auditing, session.preview) && all.some((i) => i.kind === "due" && i.course?.id === c.id))
@@ -275,43 +355,95 @@ export default function Calendar({
                 ))}
             </ul>
             <ReminderChannels email={channels.email} phone={channels.phone} />
-          </section>
+          </details>
         )}
-        <section className="rounded-xl bg-white p-4 text-sm ring-1 ring-heather-100">
-          <button type="button" onClick={download} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-aub-950 px-3 py-2 font-semibold text-white hover:bg-aub-800">
+        <section id="add-to-calendar" className="rounded-xl bg-white p-4 text-sm ring-1 ring-heather-100">
+          <button type="button" onClick={download} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-aub-950 px-3 py-2.5 font-semibold text-white hover:bg-aub-800">
             <CalendarPlus className="h-4 w-4" /> Add to my calendar
           </button>
-          <p className="mt-2 text-xs text-heather-600">Downloads a file that Google Calendar, Outlook or your phone&apos;s calendar can import, with an alarm 30 minutes before each deadline in the courses you turned reminders on for. All times are India time (IST). Download it again when dates change.</p>
+          <p className="mt-2 text-xs text-heather-700">
+            Downloads everything still to come (sessions with their Zoom link, deadlines) as one file for your phone&apos;s calendar, Google Calendar or Outlook. India
+            time. Download it again when dates change.
+          </p>
+          <details className="mt-2 text-xs text-heather-700">
+            <summary className="cursor-pointer font-semibold text-rose-700">How to add it on a phone</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              <li>
+                <strong>Android:</strong> tap the downloaded file (in the notification or in <em>Files → Downloads</em>) and choose <em>Google Calendar</em>, then{" "}
+                <em>Add</em>.
+              </li>
+              <li>
+                <strong>iPhone:</strong> after the download, tap <em>Add All</em> in the calendar window that opens.
+              </li>
+              <li>
+                <strong>Computer:</strong> Google Calendar → Settings → <em>Import</em> → choose the file.
+              </li>
+            </ul>
+          </details>
         </section>
       </aside>
     </div>
   );
 }
 
-function DayList({ title, items, showDates, compact, className = "", empty }: { title?: string; items: Item[]; showDates?: boolean; compact?: boolean; className?: string; empty?: string }) {
+function DayList({
+  id,
+  title,
+  items,
+  showDates,
+  compact,
+  className = "",
+  empty,
+  today,
+  isHanded,
+  joinId,
+  markToday,
+}: {
+  id?: string;
+  title?: string;
+  items: Item[];
+  showDates?: boolean;
+  compact?: boolean;
+  className?: string;
+  empty?: string;
+  today: string;
+  isHanded: (it: Item) => boolean;
+  joinId?: string;
+  markToday?: boolean;
+}) {
+  const todayD = ymd(today);
+  // In a month list, past items are dimmed and a "Today" line sits where today falls.
+  const todayAt = markToday ? items.findIndex((it) => ymd(it.start) >= todayD) : -1;
+  const showTodayLine = markToday && items.some((it) => ymd(it.start) < todayD) && todayAt !== -1;
   return (
-    <section className={className}>
+    <section id={id} className={`scroll-mt-4 ${className}`}>
       {title && <h2 className="mb-2 text-lg font-semibold">{title}</h2>}
       {items.length === 0 ? (
         <p className="rounded-xl bg-white p-4 text-sm text-heather-600 ring-1 ring-heather-100">{empty}</p>
       ) : (
         <ul className={compact ? "space-y-3" : "divide-y divide-heather-100 overflow-hidden rounded-xl bg-white ring-1 ring-heather-100"}>
-          {items.map((it) => {
-            const Icon = ICON[it.kind];
+          {items.map((it, i) => {
+            const Icon = it.kind === "due" && isHanded(it) ? CircleCheck : ICON[it.kind];
+            const handed = it.kind === "due" && isHanded(it);
+            const past = markToday && ymd(it.start) < todayD;
+            const d = daysUntil(it.start, today);
             const body = (
-              <span className={`flex gap-3 ${compact ? "" : "p-3"}`}>
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${chip(it)}`}>
+              <span className={`flex gap-3 ${compact ? "" : "p-3"} ${past ? "opacity-60" : ""}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${it.kind === "due" ? dueTone(it, today, handed) : chip(it)}`}>
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold leading-snug">{it.title}</span>
-                  <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-heather-700">
+                  <span className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-heather-700">
+                    {it.kind === "due" && !past && (handed || (d >= 0 && d <= 7)) && (
+                      <span className={`font-semibold ${handed ? "text-ok-700" : d <= 2 ? "text-due-600" : "text-rose-700"}`}>{handed ? "Handed in" : dueLabel(it.start, today)}</span>
+                    )}
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {showDates && `${new Date(it.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: TZ })}, `}
                       {it.allDay ? "any time this day" : it.kind === "due" ? `by ${time(it.start)}` : `${time(it.start)}${it.end ? `–${time(it.end)}` : ""}`}
                     </span>
-                    {it.course && it.kind !== "event" && <span>{it.course.code}</span>}
+                    {it.course && it.kind !== "event" && <span>{it.course.title}</span>}
                     {it.where && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3 w-3" />
@@ -324,12 +456,27 @@ function DayList({ title, items, showDates, compact, className = "", empty }: { 
             );
             return (
               <li key={it.id}>
+                {showTodayLine && i === todayAt && (
+                  <p id="cal-today" className="scroll-mt-24 bg-rose-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-700">
+                    Today and after
+                  </p>
+                )}
                 {it.href ? (
                   <Link href={it.href} className={`block ${compact ? "-m-1 rounded-lg p-1" : ""} hover:bg-cream-50`}>
                     {body}
                   </Link>
                 ) : (
                   body
+                )}
+                {it.id === joinId && it.zoom && (
+                  <a
+                    href={it.zoom}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center gap-2 rounded-lg bg-aub-950 px-3 py-2 text-sm font-semibold text-white hover:bg-aub-800 ${compact ? "mt-2" : "mb-3 ml-14"}`}
+                  >
+                    <Video className="h-4 w-4" /> Join on Zoom
+                  </a>
                 )}
               </li>
             );

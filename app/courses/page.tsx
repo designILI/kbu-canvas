@@ -20,6 +20,7 @@ export default async function Courses() {
       .filter((c) => outlineFor(c) && (!a || a.admin || mine.has(c.id)));
     return <CoursesPage courses={courses} today={appToday()} teaching />;
   }
-  const { courses } = await current();
-  return <CoursesPage courses={courses} today={appToday()} teaching={false} />;
+  const { courses, student } = await current();
+  const batch = student.batch === "Batch 1" ? "b1" : student.batch === "Batch 2" ? "b2" : null;
+  return <CoursesPage courses={courses} today={appToday()} teaching={false} batch={batch} />;
 }

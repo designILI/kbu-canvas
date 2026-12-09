@@ -42,7 +42,18 @@ export function useShownOfferings(today: string): Offering[] | null {
   return all && all.filter((o) => o.status !== "draft" && !isFinished(o, today)).sort((a, b) => a.starts.localeCompare(b.starts));
 }
 
-export default function CoursesPage({ courses, today, teaching }: { courses: Course[]; today: string; teaching: boolean }) {
+export default function CoursesPage({
+  courses,
+  today,
+  teaching,
+  batch = null,
+}: {
+  courses: Course[];
+  today: string;
+  teaching: boolean;
+  /** The student's batch ("b1" / "b2"), for offerings only one batch can join; null for staff and audit students. */
+  batch?: "b1" | "b2" | null;
+}) {
   const [tab, setTab] = useState<Tab>("mine");
   const offerings = useShownOfferings(today);
   useEffect(() => {
@@ -75,11 +86,11 @@ export default function CoursesPage({ courses, today, teaching }: { courses: Cou
             onClick={() => show(t)}
             className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition sm:flex-none ${tab === t ? "bg-white text-aub-950 shadow-sm ring-1 ring-heather-200" : "text-heather-700 hover:text-aub-950"}`}
           >
-            {label} <span className="ml-1 text-xs font-bold text-heather-500">{n}</span>
+            {label} <span className="ml-1 text-xs font-bold text-heather-600">{n}</span>
           </button>
         ))}
       </div>
-      {tab === "mine" ? <MyCourses courses={courses} today={today} /> : <MoreLearning today={today} offerings={offerings} />}
+      {tab === "mine" ? <MyCourses courses={courses} today={today} /> : <MoreLearning today={today} offerings={offerings} batch={teaching ? null : batch} staff={teaching} />}
     </div>
   );
 }
@@ -104,7 +115,7 @@ function MyCourses({ courses, today }: { courses: Course[]; today: string }) {
             {g.list.map((c) => (
               <li key={c.id}>
                 <Link href={`/courses/${c.id}`} className={`group flex items-center gap-4 p-3 hover:bg-heather-50 ${c.status === "past" ? "opacity-80" : ""}`}>
-                  <span className="relative hidden h-14 w-24 shrink-0 overflow-hidden rounded-lg sm:block">
+                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg sm:h-14 sm:w-24">
                     <CourseImage course={c} kind="card" className="h-full w-full" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -115,6 +126,16 @@ function MyCourses({ courses, today }: { courses: Course[]; today: string }) {
                     </span>
                     <span className="mt-0.5 block font-semibold leading-snug text-aub-950 group-hover:underline">{c.title}</span>
                     {c.faculty?.length ? <span className="block truncate text-xs text-heather-600">{c.faculty.join(", ")}</span> : null}
+                    {/* Phone: the status under the title (on a computer it sits on the right) */}
+                    <span className="mt-0.5 block text-xs font-semibold text-heather-700 sm:hidden">
+                      {c.status === "upcoming" && c.opens
+                        ? daysUntil(c.opens, today) > 0
+                          ? `Opens ${dayMonth(c.opens)} · in ${daysUntil(c.opens, today)} days`
+                          : "Opening soon"
+                        : c.status === "past"
+                          ? "Finished"
+                          : "Open now"}
+                    </span>
                   </span>
                   <span className="hidden shrink-0 text-xs font-semibold text-heather-700 sm:block">
                     {c.status === "upcoming" && c.opens
@@ -137,7 +158,7 @@ function MyCourses({ courses, today }: { courses: Course[]; today: string }) {
 
 /* ---------------- More learning at KBU ---------------- */
 
-function MoreLearning({ today, offerings }: { today: string; offerings: Offering[] | null }) {
+function MoreLearning({ today, offerings, batch, staff }: { today: string; offerings: Offering[] | null; batch: "b1" | "b2" | null; staff: boolean }) {
   const { live, userId, admin } = useSession();
   const marks = useInterests();
   const [kind, setKind] = useState<OfferingKind | "all" | "mine">("all");
@@ -241,7 +262,11 @@ function MoreLearning({ today, offerings }: { today: string; offerings: Offering
                   </p>
                 )}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
-                  {o.status === "closed" && !on ? (
+                  {o.onlyBatch && !staff && batch !== o.onlyBatch && !on ? (
+                    <span className="rounded-lg bg-heather-50 px-3 py-2 text-sm font-semibold text-heather-700">
+                      Only for {o.onlyBatch === "b1" ? "Batch 1" : "Batch 2"}
+                    </span>
+                  ) : o.status === "closed" && !on ? (
                     <span className="rounded-lg bg-heather-50 px-3 py-2 text-sm font-semibold text-heather-700">Not taking names now</span>
                   ) : (
                   <button
@@ -249,12 +274,12 @@ function MoreLearning({ today, offerings }: { today: string; offerings: Offering
                     type="button"
                     aria-pressed={on}
                     onClick={() => void setInterest(o.id, !on).then(setMsg)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-ok-50 text-ok-700 ring-1 ring-ok-600/30" : "bg-aub-950 text-white hover:bg-aub-800"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-ok-50 text-ok-700 ring-1 ring-ok-600/30" : "text-aub-950 ring-1 ring-heather-300 hover:bg-heather-50"}`}
                   >
                     {on ? <Check className="h-4 w-4" /> : <Star className="h-4 w-4" />} {on ? "Interested" : "I'm interested"}
                   </button>
                   )}
-                  {on && <span className="text-xs text-heather-600">The programme office will be in touch.</span>}
+                  {on && <span className="text-xs text-heather-700">The programme office will be in touch. Changed your mind? Tap again.</span>}
                 </div>
                 {live && admin && who && (
                   <details className="mt-3 rounded-lg bg-heather-50 px-3 py-2 text-sm">
@@ -277,7 +302,7 @@ function MoreLearning({ today, offerings }: { today: string; offerings: Offering
           })}
         </ul>
       )}
-      <p className="flex items-center gap-1.5 text-xs text-heather-500">
+      <p className="flex items-center gap-1.5 text-xs text-heather-600">
         <BookOpen className="h-3.5 w-3.5" /> Credits count towards your record once you finish and the programme office confirms them.
       </p>
     </div>

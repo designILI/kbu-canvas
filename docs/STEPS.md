@@ -387,3 +387,28 @@ Feedback button works live).
   week ("Due: School context map · Due in 3 days", Handed in tag); clearer Next circle and Session labels.
 - **Feedback button:** on computers it is now in the left-hand menu (bottom), so nothing floats over the page; on
   phones a small round button.
+
+## Step 31: Group 2 review: Courses page, Calendar, Inbox (9 Dec 2026)
+Impeccable review (Courses 25/40, Inbox 20/40, Calendar 19/40; saved in `.impeccable/critique/`). The owner chose
+all 12 main problems, a "Contact your TA" link (no replies inside KBU Canvas for now) and all six menu items
+fitting on phones.
+- **Phone menu** (`GlobalRail.tsx`): Account, Dashboard, Courses, Calendar, Inbox and Help all fit (no sideways
+  scrolling); **a number on Inbox** for unread messages, on phones and computers (`useUnreadCount()` in
+  `lib/messages.ts`).
+- **Inbox:** one-line previews (the old `block` broke line-clamp, so whole messages showed); a "New" tag and tint on
+  unread; web links in messages can be tapped; **Go to the course** and **Question? Contact your TA** (Teaching
+  Team page) under each opened message; "Lisa (Instructor)"; a failed load says so with **Try again** (it used to
+  say "No messages yet"); a clearer empty state.
+- **Calendar:** deadlines follow the house rule everywhere (Due in 3 days, red within 2 days, green Handed in, own
+  outlined chip in the grid, no course code eating the chip); **Join on Zoom** on the next online session; on phones
+  one month list (past items dimmed, a "Today and after" line), Coming up only on computers, "Show courses" and
+  "Deadline reminders" fold away, "Add to my calendar" near the top; **Today** on phones goes to today in the list;
+  a note when it opens on a later month; **Add to my calendar** has only what's still to come (with the course link
+  and Zoom link in each event, no alarm once handed in) and short Android / iPhone steps. Phone page ~1,700 px
+  instead of ~6,400.
+- **Courses page:** on phones each course row has its small picture and "Opens 8 Feb · in 63 days"; More learning:
+  offerings can be **for one batch only** (`only_batch`, set by the office on Manage: Everyone / Only Batch 1 / Only
+  Batch 2); others see "Only for Batch 1" instead of the button; "I'm interested" is a quieter button.
+- `0015_offering_batch.sql`: `learning_offerings.only_batch` (Leadership Project Lab set to Batch 1 once); the
+  interest rule also checks the batch. 168 database checks (4 new). **Needs setup.sql with 0015 on the live
+  database** (until then the office can't save changes to the More learning list).

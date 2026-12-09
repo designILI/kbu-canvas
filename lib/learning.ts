@@ -43,6 +43,7 @@ export type Offering = {
   link: string; // sign-up form, optional
   status: OfferingStatus;
   placeholder: boolean; // details still to confirm
+  onlyBatch?: "b1" | "b2" | null; // only this batch can say they're interested (0015); empty = everyone
 };
 
 export const PLACES = ["Online", "In person at KBU", "Online and in person", "In schools", "Self-paced online"];
@@ -56,7 +57,7 @@ export const SAMPLE_OFFERINGS: Offering[] = [
   S({ id: "pd-coaching-circle", kind: "pd", title: "Instructional Coaching Circle", about: "Meet monthly with other school leaders to practise observing lessons and giving useful feedback.", when: "Monthly, March – August 2027", starts: "2027-03-06", ends: "2027-08-31", where: "Online", length: "6 sessions", credits: 2, who: "Heads of school, coordinators, senior teachers" }),
   S({ id: "pd-plc", kind: "pd", title: "Leading a Professional Learning Community", about: "Set up and run a group of teachers who study student work together and try new approaches.", when: "3 Saturdays in April 2027", starts: "2027-04-03", ends: "2027-04-24", where: "In person at KBU", length: "3 Saturdays", credits: 1, who: "Teachers and school leaders" }),
   S({ id: "il-school-visits", kind: "integrated", title: "Learning from Sikkim's Schools: School Visit Programme", about: "Visit schools across Sikkim with your cohort, observe, interview leaders, and write a short case.", when: "Term 3 break, June 2027", starts: "2027-06-28", ends: "2027-07-04", where: "In schools", length: "1 week", credits: 2, who: "MEL students" }),
-  S({ id: "il-leadership-lab", kind: "integrated", title: "Leadership Project Lab", about: "A year-long space to plan, try and reflect on a change in your own school, with a mentor.", when: "February – November 2027", starts: "2027-02-13", ends: "2027-11-30", where: "Online and in person", length: "Whole year", credits: 3, who: "MEL Batch 1 (Year 2)" }),
+  { ...S({ id: "il-leadership-lab", kind: "integrated", title: "Leadership Project Lab", about: "A year-long space to plan, try and reflect on a change in your own school, with a mentor.", when: "February – November 2027", starts: "2027-02-13", ends: "2027-11-30", where: "Online and in person", length: "Whole year", credits: 3, who: "MEL Batch 1 (Year 2)" }), onlyBatch: "b1" },
   S({ id: "ind-buddhist-education", kind: "independent", title: "Buddhist Thought and Education", about: "Mindfulness, compassion and the purpose of education, read alongside today's schools.", when: "Starts any time from January 2027", starts: "2027-01-11", ends: null, where: "Self-paced online", length: "About 8 weeks", credits: 2, who: "Anyone with a KBU account" }),
   S({ id: "ind-data-foundations", kind: "independent", title: "Using Data in School: Foundations", about: "Read simple school data, ask good questions about it, and plan one small change.", when: "Starts any time from March 2027", starts: "2027-03-01", ends: null, where: "Self-paced online", length: "About 4 weeks", credits: 0, who: "Anyone with a KBU account" }),
 ];
@@ -108,15 +109,17 @@ function oSubscribe(fn: () => void) {
 type Row = {
   id: string; kind: OfferingKind; title: string; about: string; when_text: string; starts: string; ends: string | null; place: string;
   length_text: string; credits: number | string; who: string; how_to_join: string; link: string; status: OfferingStatus; placeholder: boolean;
+  only_batch?: string | null;
 };
 const fromRow = (r: Row): Offering => ({
   id: r.id, kind: r.kind, title: r.title, about: r.about, when: r.when_text, starts: r.starts, ends: r.ends, where: r.place, length: r.length_text,
   credits: Number(r.credits), who: r.who, howToJoin: r.how_to_join, link: r.link, status: r.status, placeholder: r.placeholder,
+  onlyBatch: r.only_batch === "b1" || r.only_batch === "b2" ? r.only_batch : null,
 });
 const toRow = (o: Offering) => ({
   id: o.id, kind: o.kind, title: o.title.trim(), about: o.about.trim(), when_text: o.when.trim(), starts: o.starts, ends: o.ends || null,
   place: o.where.trim(), length_text: o.length.trim(), credits: o.credits, who: o.who.trim(), how_to_join: o.howToJoin.trim(), link: o.link.trim(),
-  status: o.status, placeholder: o.placeholder, updated_at: new Date().toISOString(),
+  status: o.status, placeholder: o.placeholder, only_batch: o.onlyBatch ?? null, updated_at: new Date().toISOString(),
 });
 
 let oStarted = false;

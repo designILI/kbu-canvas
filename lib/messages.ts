@@ -22,7 +22,8 @@ export type Message = {
   emailed?: boolean;
 };
 
-type Store = { messages: Message[]; read: string[] };
+// mine: with the database, the messages this person received (for the unread count). error: the last load failed.
+type Store = { messages: Message[]; read: string[]; mine?: string[]; error?: string };
 const KEY = "kbu.canvas.messages.v1";
 const EMPTY: Store = { messages: [], read: [] };
 const listeners = new Set<() => void>();
@@ -76,7 +77,12 @@ async function load() {
     supabase.from("course_messages").select("id, course_id, subject, body, sent_at, sender_name, sender_role, to_whole_class, include_auditors, emailed_at").order("sent_at", { ascending: false }),
     supabase.from("message_recipients").select("message_id, user_id, read_at"),
   ]);
-  if (m.error || r.error) return;
+  if (m.error || r.error) {
+    // Say so, instead of showing an empty Inbox as if there were no messages.
+    cache = { ...cache, error: "Couldn't load your messages. Check your connection and try again." };
+    notify();
+    return;
+  }
   const count: Record<string, number> = {};
   const readIds: string[] = [];
   for (const x of r.data ?? []) {
@@ -86,6 +92,7 @@ async function load() {
   const mine = new Set((r.data ?? []).filter((x) => x.user_id === me).map((x) => x.message_id));
   cache = {
     read: readIds,
+    mine: [...mine],
     messages: (m.data ?? []).map((x) => ({
       id: x.id,
       courseId: x.course_id,
@@ -112,6 +119,21 @@ export function startLiveMessages(userId: string) {
   cache = EMPTY;
   notify();
   void load();
+}
+
+/** Try loading again (after a failed load). */
+export function reloadMessages() {
+  if (!live) return;
+  cache = { ...cache, error: undefined };
+  notify();
+  void load();
+}
+
+/** How many messages this person hasn't opened yet (the number on the Inbox in the menu). */
+export function useUnreadCount(): number {
+  const s = useMessages();
+  if (live) return (s.mine ?? []).filter((id) => !s.read.includes(id)).length;
+  return s.messages.filter((m) => forSample(m, false) && !s.read.includes(m.id)).length;
 }
 
 export function useMessages(): Store {

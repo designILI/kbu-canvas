@@ -412,6 +412,16 @@ select tests.expect_error($$insert into public.learning_offerings (id, kind, tit
 update public.learning_offerings set title = 'Changed' where id = 'ws-ai-classroom';
 select tests.ok((select title from public.learning_offerings where id = 'ws-ai-classroom') <> 'Changed', 'or change any');
 select tests.expect_error($$insert into public.learning_interests (offering_id) values ('ws-closed-test')$$, 'row-level security', 'interest only in open offerings');
+select tests.ok((select only_batch from public.learning_offerings where id = 'il-leadership-lab') = 'b1', 'the Leadership Project Lab is for Batch 1 only (0015)');
+insert into public.learning_interests (offering_id) values ('il-leadership-lab');
+select tests.ok(exists (select 1 from public.learning_interests where offering_id = 'il-leadership-lab'), 'a Batch 1 student can say they''re interested in it');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.expect_error($$insert into public.learning_interests (offering_id) values ('il-leadership-lab')$$, 'row-level security', 'a Batch 2 student cannot');
+insert into public.learning_interests (offering_id) values ('ws-ai-classroom');
+select tests.ok(exists (select 1 from public.learning_interests where offering_id = 'ws-ai-classroom'), 'but can for offerings open to everyone');
+reset role;
+select tests.login('student.b1'); set role authenticated;
 insert into public.learning_interests (offering_id) values ('pd-plc');
 reset role;
 select tests.login('office'); set role authenticated;
