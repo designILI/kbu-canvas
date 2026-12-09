@@ -1,7 +1,8 @@
 "use client";
 // Dashboard: "Add a photo so your classmates and teachers know you", until the person has a profile photo or taps
 // Not now. Not now is remembered with the account (profiles.tours_seen gets 'photo', 0010), so it stays away on
-// every device. Prototype: on this device.
+// every device. Prototype: on this device. `inline`: a slim line inside the onboarding box (dashboard), so the top
+// of the page has one box less.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Camera, X } from "lucide-react";
@@ -11,7 +12,7 @@ import { useSession } from "./Session";
 
 const KEY = "kbu.canvas.photoPrompt.v1";
 
-export default function PhotoPrompt() {
+export default function PhotoPrompt({ inline = false }: { inline?: boolean }) {
   const { live, userId, preview } = useSession();
   const [show, setShow] = useState(false);
 
@@ -49,6 +50,27 @@ export default function PhotoPrompt() {
         /* blocked */
       }
   };
+
+  if (inline)
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-heather-100 pt-4">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-500 ring-1 ring-rose-200">
+          <Camera className="h-4 w-4" />
+        </span>
+        <p className="min-w-0 flex-1 basis-48 text-sm text-aub-950">
+          <span className="font-semibold">Add a photo</span>
+          <span className="text-heather-700"> so your classmates and teachers know you.</span>
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          <Link href="/account" className="rounded-lg px-3 py-1.5 text-sm font-semibold text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50">
+            Add a photo
+          </Link>
+          <button type="button" onClick={notNow} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-heather-700 hover:bg-heather-50">
+            Not now
+          </button>
+        </div>
+      </div>
+    );
 
   return (
     <section className="relative flex flex-col gap-3 rounded-2xl bg-rose-50 p-5 ring-1 ring-rose-100 sm:flex-row sm:items-center">

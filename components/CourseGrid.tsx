@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowDownUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, RotateCcw } from "lucide-react";
 import type { Course, Task } from "@/lib/types";
 import { saveCourseOrder, setArranging, sortByOrder, useCourseOrder } from "@/lib/courseOrder";
-import CourseCard from "./CourseCard";
+import CourseCard, { CourseRow } from "./CourseCard";
 
 /** Put one section's new order back into the full list, keeping the other sections' places. */
 function withSection(full: string[], section: string[], next: string[]): string[] {
@@ -15,7 +15,20 @@ function withSection(full: string[], section: string[], next: string[]): string[
   return full.map((id) => (inSection.has(id) ? next[i++] : id));
 }
 
-export function CourseGrid({ courses, all, tasks, today }: { courses: Course[]; all: Course[]; tasks: Record<string, Task[]>; today: string }) {
+export function CourseGrid({
+  courses,
+  all,
+  tasks,
+  today,
+  compact = false,
+}: {
+  courses: Course[];
+  all: Course[];
+  tasks: Record<string, Task[]>;
+  today: string;
+  /** Slim lines with small pictures instead of big cards (Coming next, Finished). */
+  compact?: boolean;
+}) {
   const { order, arranging } = useCourseOrder();
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -41,8 +54,19 @@ export function CourseGrid({ courses, all, tasks, today }: { courses: Course[]; 
     place(next);
   }
 
+  if (compact && !arranging)
+    return (
+      <ul className="divide-y divide-heather-100 overflow-hidden rounded-xl bg-white shadow-[0_1px_3px_rgba(30,14,42,0.06)] ring-1 ring-heather-100">
+        {shown.map((c) => (
+          <li key={c.id}>
+            <CourseRow course={c} tasks={tasks[c.id]} today={today} />
+          </li>
+        ))}
+      </ul>
+    );
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className={compact ? "grid gap-3" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
       {shown.map((c, i) =>
         arranging ? (
           <div
@@ -73,7 +97,7 @@ export function CourseGrid({ courses, all, tasks, today }: { courses: Course[]; 
             data-testid="arrange-card"
           >
             <div className="pointer-events-none flex-1 select-none [&>a]:h-full">
-              <CourseCard course={c} tasks={tasks[c.id]} today={today} />
+              {compact ? <CourseRow course={c} tasks={tasks[c.id]} today={today} boxed /> : <CourseCard course={c} tasks={tasks[c.id]} today={today} />}
             </div>
             <div className="flex items-center justify-between rounded-xl bg-aub-950 px-2 py-1 text-white">
               <button
@@ -83,8 +107,8 @@ export function CourseGrid({ courses, all, tasks, today }: { courses: Course[]; 
                 aria-label={`Move ${c.title} earlier`}
                 className="grid h-9 w-9 place-items-center rounded-md hover:bg-white/15 disabled:opacity-30"
               >
-                <ChevronUp className="h-5 w-5 sm:hidden" />
-                <ChevronLeft className="hidden h-5 w-5 sm:block" />
+                <ChevronUp className={`h-5 w-5 ${compact ? "" : "sm:hidden"}`} />
+                {!compact && <ChevronLeft className="hidden h-5 w-5 sm:block" />}
               </button>
               <span className="flex items-center gap-1 text-xs font-semibold">
                 <GripVertical className="h-4 w-4" /> {i + 1} of {shown.length}
@@ -96,8 +120,8 @@ export function CourseGrid({ courses, all, tasks, today }: { courses: Course[]; 
                 aria-label={`Move ${c.title} later`}
                 className="grid h-9 w-9 place-items-center rounded-md hover:bg-white/15 disabled:opacity-30"
               >
-                <ChevronDown className="h-5 w-5 sm:hidden" />
-                <ChevronRight className="hidden h-5 w-5 sm:block" />
+                <ChevronDown className={`h-5 w-5 ${compact ? "" : "sm:hidden"}`} />
+                {!compact && <ChevronRight className="hidden h-5 w-5 sm:block" />}
               </button>
             </div>
           </div>

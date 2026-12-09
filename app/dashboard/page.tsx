@@ -11,7 +11,7 @@ import ComingUp from "@/components/ComingUp";
 import TaskList from "@/components/TaskList";
 import Tour from "@/components/Tour";
 import PhotoPrompt from "@/components/PhotoPrompt";
-import { OnboardingProgress } from "@/components/Progress";
+import { DueNotice, OnboardingProgress } from "@/components/Progress";
 import { Card, SectionTitle, ToConfirmFlag } from "@/components/ui";
 import { appToday, programme } from "@/lib/mock/data";
 import { current, currentView } from "@/lib/currentStudent";
@@ -56,10 +56,12 @@ export default async function Dashboard() {
     .slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-8 px-6 py-6 lg:flex-row lg:px-8">
+    // Phone: welcome, then To Do and Coming Up, then the courses. Computer: courses on the left, the same To Do and
+    // Coming Up column on the right (the grid puts the right column beside both).
+    <div className="grid gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:px-8">
       <Tour kind="student" auto />
-      <div className="min-w-0 flex-1 space-y-8">
-        {/* Welcome: light and short; the courses below are the main thing */}
+      {/* Welcome: light and short; the courses below are the main thing */}
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
         <section className="rounded-2xl bg-white p-5 shadow-[0_1px_3px_rgba(30,14,42,0.06)] ring-1 ring-heather-100 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
@@ -72,6 +74,7 @@ export default async function Dashboard() {
                   ? `${programme.code} · Audit student`
                   : `${programme.code} · ${student.batch} · Year ${student.year}`}
               </p>
+              <DueNotice tasks={tasks} today={today} checklistPath={checklistPath} />
             </div>
             <div className="shrink-0 rounded-xl bg-cream-100 px-4 py-3 sm:max-w-xs sm:text-right">
               <p className="text-sm text-aub-950">
@@ -87,61 +90,10 @@ export default async function Dashboard() {
             </div>
           </div>
         </section>
-
-        <PhotoPrompt />
-
-        {onboardingCourse?.status === "current" && (
-          <OnboardingProgress
-            tasks={onboardingTasks}
-            today={today}
-            href={`/courses/${onboardingId}`}
-          />
-        )}
-
-        <section className={auditing && !currentCourses.length ? "hidden" : ""}>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">Open now</h2>
-            <ArrangeCourses />
-          </div>
-          <CourseGrid
-            courses={currentCourses}
-            all={shownCourses}
-            tasks={tasksBy}
-            today={today}
-          />
-        </section>
-
-        <section>
-          <h2 className="mb-1 text-xl font-semibold">Coming next</h2>
-          <p className="mb-3 text-sm text-heather-700">
-            Term by term. You can preview a course before it opens.
-          </p>
-          <CourseGrid
-            courses={upcoming}
-            all={shownCourses}
-            tasks={tasksBy}
-            today={today}
-          />
-        </section>
-
-        {past.length > 0 && (
-          <section>
-            <h2 className="mb-1 text-xl font-semibold">Finished</h2>
-            <p className="mb-3 text-sm text-heather-700">
-              Your past courses stay open to read, but can no longer be changed.
-            </p>
-            <CourseGrid
-              courses={past}
-              all={shownCourses}
-              tasks={tasksBy}
-              today={today}
-            />
-          </section>
-        )}
       </div>
 
       {/* Right column */}
-      <aside className="shrink-0 space-y-5 lg:w-80">
+      <aside className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Card className="p-4">
           <SectionTitle
             icon={<ClipboardList className="h-4 w-4 text-rose-500" />}
@@ -219,6 +171,63 @@ export default async function Dashboard() {
           </Link>
         )}
       </aside>
+
+      <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-2">
+        {onboardingCourse?.status === "current" ? (
+          <OnboardingProgress
+            tasks={onboardingTasks}
+            today={today}
+            href={`/courses/${onboardingId}`}
+          >
+            <PhotoPrompt inline />
+          </OnboardingProgress>
+        ) : (
+          <PhotoPrompt />
+        )}
+
+        <section className={auditing && !currentCourses.length ? "hidden" : ""}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">Open now</h2>
+            <ArrangeCourses />
+          </div>
+          <CourseGrid
+            courses={currentCourses}
+            all={shownCourses}
+            tasks={tasksBy}
+            today={today}
+          />
+        </section>
+
+        <section>
+          <h2 className="mb-1 text-xl font-semibold">Coming next</h2>
+          <p className="mb-3 text-sm text-heather-700">
+            Term by term. You can preview a course before it opens.
+          </p>
+          <CourseGrid
+            courses={upcoming}
+            all={shownCourses}
+            tasks={tasksBy}
+            today={today}
+            compact
+          />
+        </section>
+
+        {past.length > 0 && (
+          <section>
+            <h2 className="mb-1 text-xl font-semibold">Finished</h2>
+            <p className="mb-3 text-sm text-heather-700">
+              Your past courses stay open to read, but can no longer be changed.
+            </p>
+            <CourseGrid
+              courses={past}
+              all={shownCourses}
+              tasks={tasksBy}
+              today={today}
+              compact
+            />
+          </section>
+        )}
+      </div>
     </div>
   );
 }

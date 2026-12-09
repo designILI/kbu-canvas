@@ -319,3 +319,14 @@
   `photo`, no database change), so it stays away on every device. Not shown when previewing a batch.
   `components/PhotoPrompt.tsx`.
 - Owner decided: students see each other's profiles in every course they share (as built).
+
+## Step 26: Calmer, phone-first dashboard (9 Dec 2026)
+After a design review of the home page (Impeccable's checklist), four changes, all on `app/dashboard/page.tsx`:
+- **Phones:** To Do and Coming Up now come straight after the welcome card, before the courses (they were at the very
+  bottom). Computers keep them in the right-hand column (a two-column grid).
+- **Welcome card:** one line when something is overdue or due within a week ("1 task overdue · 1 due this week"),
+  linking to the most urgent task. Nothing shows when all is calm. `DueNotice` in `components/Progress.tsx`.
+- **One box less at the top:** while onboarding is open, the photo reminder is a slim line inside the onboarding box
+  (`PhotoPrompt inline`); otherwise it stays as before.
+- **Coming next and Finished** are slim lines with small pictures (`CourseRow` in `components/CourseCard.tsx`,
+  `CourseGrid compact`). Open now keeps the big cards. Arrange courses still works (up/down arrows).
