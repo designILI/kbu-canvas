@@ -32,17 +32,21 @@ export default function CourseShell({
       </div>
       <div className="flex flex-col gap-6 px-6 py-6 lg:flex-row lg:px-8">
         <nav aria-label="Course" className="shrink-0 lg:w-48">
-          <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-heather-500">{course.termLabel}</p>
-          <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-heather-600 lg:px-3">{course.termLabel}</p>
+          {/* Phone: every part of the course visible at once, wrapped onto a few rows (it used to scroll sideways and
+              hide half the menu). Computer: a list down the left. */}
+          <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
             {menu.map((m) => {
               const on = m.slug === active;
               return (
-                <li key={m.slug} className="shrink-0">
+                <li key={m.slug}>
                   <Link
                     href={`/courses/${course.id}${m.slug ? "/" + m.slug : ""}`}
                     aria-current={on ? "page" : undefined}
-                    className={`block rounded-md border-l-[3px] px-3 py-1.5 text-sm ${
-                      on ? "border-rose-500 bg-rose-50 font-bold text-aub-950" : "border-transparent text-heather-700 hover:bg-heather-50 hover:text-aub-950"
+                    className={`block rounded-lg px-3 py-2.5 text-sm ring-1 lg:rounded-md lg:border-l-[3px] lg:py-1.5 lg:ring-0 ${
+                      on
+                        ? "bg-rose-50 font-bold text-aub-950 ring-rose-200 lg:border-rose-500"
+                        : "bg-white text-heather-700 ring-heather-100 hover:bg-heather-50 hover:text-aub-950 lg:border-transparent lg:bg-transparent"
                     }`}
                   >
                     {m.label}

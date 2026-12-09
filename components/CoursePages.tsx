@@ -5,6 +5,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  ArrowRight,
   BookOpen,
   Eye,
   CalendarClock,
@@ -14,6 +15,7 @@ import {
   Clock,
   Download,
   FileText,
+  GraduationCap,
   ExternalLink,
   Laptop,
   Megaphone,
@@ -30,14 +32,14 @@ import {
 import type { Course, StudentData } from "@/lib/types";
 import { assignmentsFor, teamFor, flagFor, sessionsFor, weekRange, type DatedAssignment, type DatedSession, type Outline, type Result, type RunOutline, type TeamMember } from "@/lib/mock/courseContent";
 import { useRun } from "@/lib/edits";
-import { openStored } from "@/lib/submissions";
+import { openStored, useHandIns } from "@/lib/submissions";
 import { useSession } from "./Session";
 import { VideoFrame, WatchButton } from "./VideoPlayer";
 import { videoEmbed } from "@/lib/video";
-import { AssignmentList, GradesTable, type WorkItem } from "./CourseWork";
+import { AssignmentList, GradesTable, courseResult, type WorkItem } from "./CourseWork";
 import HandIn from "./HandIn";
 import { appToday } from "@/lib/mock/data";
-import { dayMonth, shortDate, time, weekdayDate } from "@/lib/format";
+import { dayMonth, daysUntil, dueLabel, shortDate, time, weekdayDate } from "@/lib/format";
 import CourseShell from "./CourseShell";
 import CourseImage from "./CourseImage";
 import { shownTeam, useCourseTeam } from "@/lib/team";
@@ -67,7 +69,7 @@ function Banner({ course, data, outline }: { course: Course; data: StudentData; 
         </div>
       </div>
       <div className="overflow-hidden rounded-2xl bg-heather-100">
-        <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[3/1] h-auto w-full" />
+        <CourseImage course={course} kind="banner" sky="#f6eee4" className="aspect-[6/1] h-auto w-full sm:aspect-[5/1]" />
       </div>
     </section>
   );
@@ -224,7 +226,9 @@ function StartTile({ href, icon, title, hint }: { href: string; icon: ReactNode;
 }
 
 export function CourseHome({ course, data }: { course: Course; data: StudentData }) {
-  const { outline, announcements, edits } = useRun(course);
+  const { outline, announcements, edits, results } = useRun(course);
+  const hand = useHandIns();
+  const today = appToday();
   const sessions = outline ? sessionsFor(course, outline) : [];
   const assignments = outline ? assignmentsFor(course, outline) : [];
   const team = shownTeam(teamFor(course, outline), useCourseTeam(course.id));
@@ -236,8 +240,10 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
   const dueSoon = assignments.filter((a) => a.state === "open" && a.handIn !== false && a.id !== "journal").slice(0, 3);
   const latest = announcements[0];
   const teachers = team.filter((m) => m.role !== "Visiting Resource Person");
+  // A finished course: the grade and the teaching team's comments, straight on Home.
+  const result = past && outline ? courseResult(workItems(course, outline, results)) : null;
 
-  // Shown in the right-hand column on a computer, and just under "Start here" on a phone.
+  // Shown in the right-hand column on a computer, and straight under the title on a phone.
   const sideCards = (
     <>
       {sessions.length > 0 && (
@@ -260,7 +266,32 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               </Link>
             );
           })()}
-          <div className="mt-4">
+          {next && (next.before.readings.length > 0 || next.before.tasks.length > 0) && (
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-heather-600">Before this session</p>
+              <ul className="mt-1.5 space-y-1.5 text-sm">
+                {next.before.readings.map((r, i) => (
+                  <li key={r.title + i} className="flex gap-2">
+                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                    <span className="min-w-0">
+                      <span className="font-semibold leading-snug">{r.title}</span>
+                      {r.minutes ? <span className="text-heather-700"> · about {r.minutes} min</span> : null}
+                    </span>
+                  </li>
+                ))}
+                {next.before.tasks.map((t) => (
+                  <li key={t} className="flex gap-2">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`${base}/sessions#session-${next.n}`} className="mt-2 inline-block py-1 text-sm font-semibold text-rose-700 hover:underline">
+                Open the session plan
+              </Link>
+            </div>
+          )}
+          <div className={`mt-4 ${course.status === "upcoming" ? "hidden" : ""}`}>
             <div className="flex justify-between text-xs font-semibold text-heather-700">
               <span>Sessions</span>
               <span>
@@ -273,6 +304,22 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </div>
         </Card>
       )}
+      {result && (result.overall != null || result.feedback.length > 0) && (
+        <Card className="p-5">
+          <SectionTitle icon={<GraduationCap className="h-4 w-4 text-rose-500" />}>Your result</SectionTitle>
+          <Link href={`${base}/grades`} className="group block rounded-xl bg-cream-100 p-4 hover:bg-cream-200">
+            {result.overall != null && <span className="block font-display text-4xl font-semibold text-aub-950">{result.overall}%</span>}
+            {result.feedback.length > 0 && (
+              <span className="mt-1 block text-sm text-aub-900">
+                {result.feedback.length === 1 ? "1 comment" : `${result.feedback.length} comments`} from your teaching team
+              </span>
+            )}
+            <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-rose-700 group-hover:underline">
+              Read your feedback <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </Card>
+      )}
       {assignments.length > 0 && !past && (
         <Card className="p-5">
           <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />} action={outline && <Flag id={flagFor(outline, "assessment")} />}>
@@ -280,14 +327,29 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </SectionTitle>
           {dueSoon.length > 0 ? (
             <ul className="divide-y divide-heather-100">
-              {dueSoon.map((a) => (
-                <li key={a.id}>
-                  <Link href={`${base}/assignments/${a.id}`} className="block py-2.5 hover:underline">
-                    <span className="block text-sm font-semibold leading-snug">{a.title}</span>
-                    <span className="block text-xs text-heather-700">Due {weekdayDate(a.due)}, {time(a.due)}</span>
-                  </Link>
-                </li>
-              ))}
+              {dueSoon.map((a) => {
+                const handed = !!hand[`${course.id}/${a.id}`];
+                const days = daysUntil(a.due, today);
+                const urgent = !handed && days <= 2;
+                return (
+                  <li key={a.id}>
+                    <Link href={`${base}/assignments/${a.id}`} className="group block py-2.5">
+                      <span className="block text-sm font-semibold leading-snug group-hover:underline">{a.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span className={urgent ? "font-semibold text-due-600" : "text-heather-700"}>
+                          {days >= 0 && days <= 7 ? `${dueLabel(a.due, today)} · ` : "Due "}
+                          {weekdayDate(a.due)}, {time(a.due)}
+                        </span>
+                        {handed && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-ok-50 px-2 py-0.5 font-semibold text-ok-700">
+                            <CircleCheck className="h-3 w-3" /> Handed in
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-sm text-heather-700">Nothing due right now.</p>
@@ -330,6 +392,9 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
           </p>
         )}
 
+        {/* Phone: the session, deadlines (or the result) come first; on a computer they are in the right column */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:hidden">{sideCards}</div>
+
         {/* Where to go: one big door per part of the course */}
         <section>
           <h2 className="mb-3 text-lg font-semibold text-aub-950">Start here</h2>
@@ -350,8 +415,6 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
             <StartTile href={`${base}/teaching-team`} icon={<Users className="h-5 w-5" />} title="Teaching Team" hint="Who teaches you, and office hours" />
           </div>
         </section>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:hidden">{sideCards}</div>
 
         {latest && (
           <section>

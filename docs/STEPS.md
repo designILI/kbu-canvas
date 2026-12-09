@@ -330,3 +330,17 @@ After a design review of the home page (Impeccable's checklist), four changes, a
   (`PhotoPrompt inline`); otherwise it stays as before.
 - **Coming next and Finished** are slim lines with small pictures (`CourseRow` in `components/CourseCard.tsx`,
   `CourseGrid compact`). Open now keeps the big cards. Arrange courses still works (up/down arrows).
+
+## Step 27: Course page, phones first (9 Dec 2026)
+After an Impeccable review of the course page (23/40; saved in `.impeccable/critique/`), the owner chose phones
+first, the top 5 problems and a thinner picture:
+- **Course menu on phones** wraps onto a few rows, so every part of the course shows (it used to scroll sideways and
+  hide Materials, Assignments, Grades, Teaching Team and People). Bigger to tap. All course pages (`CourseShell.tsx`).
+- **Phones:** the session box and Coming up (or the result) come straight under the title, before "Start here".
+- **Next / First session box** lists what to do before the session (readings with minutes, tasks) and links to the
+  session plan. The progress bar is hidden before the course opens.
+- **Coming up:** "Due in 3 days" / "Due tomorrow" for the next week, red within 2 days, "Handed in" once handed in.
+- **Finished course:** a "Your result" box with the grade and the number of comments, linking to Grades
+  (`courseResult()` in `CourseWork.tsx`, shared with the Grades page).
+- **Course picture** is about half as tall (6:1 on phones, 5:1 on computers).
+- Not done yet (no place to store it): a **Join on Zoom** button; needs the Zoom link per course or session.

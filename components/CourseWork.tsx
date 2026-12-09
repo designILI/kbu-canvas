@@ -91,13 +91,20 @@ export function AssignmentList({
   );
 }
 
-export function GradesTable({ courseId, items, course, today }: { courseId: string; items: WorkItem[]; course: "current" | "upcoming" | "past"; today: string }) {
-  const hand = useHandIns();
+/** The course grade so far (weighted), how much of the course is graded, and the feedback comments, newest first.
+ *  Used by the Grades page and by a finished course's Home. */
+export function courseResult(items: WorkItem[]) {
   const percent = items.filter((w) => w.graded === "percent");
   const graded = percent.filter((w) => w.result.score != null);
   const weightDone = graded.reduce((n, w) => n + w.weight, 0);
   const overall = weightDone ? Math.round(graded.reduce((n, w) => n + (w.result.score ?? 0) * w.weight, 0) / weightDone) : null;
   const feedback = items.filter((w) => w.result.feedback).sort((a, b) => (b.result.returned ?? "").localeCompare(a.result.returned ?? ""));
+  return { percent, weightDone, overall, feedback };
+}
+
+export function GradesTable({ courseId, items, course, today }: { courseId: string; items: WorkItem[]; course: "current" | "upcoming" | "past"; today: string }) {
+  const hand = useHandIns();
+  const { percent, weightDone, overall, feedback } = courseResult(items);
 
   return (
     <div className="space-y-6">
