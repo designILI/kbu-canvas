@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, Mail, Phone } from "lucide-react";
 import MountainBand from "@/components/MountainBand";
 import { isLive } from "@/lib/supabase/config";
-import { OFFICE_PHONE, OFFICE_TEL } from "@/lib/contact";
+import { OFFICE_PHONE, OFFICE_TEL, SIGNIN_CODE } from "@/lib/contact";
 import { sendMagicLink, signInWithGoogle, signInWithPassword, verifyCode } from "./actions";
 import SubmitButton from "./SubmitButton";
 
@@ -23,7 +23,9 @@ const MESSAGES: Record<string, string> = {
   "too-many": `Too many sign-in emails were sent in the last hour. Please wait a little, or call the programme office on ${OFFICE_PHONE}.`,
   wait: "Please wait a minute before asking for another email.",
   "send-failed": "We couldn't send the email. Please check the address and try again.",
-  "link-failed": "That sign-in link didn't work. It may have expired, or opened in a different browser. Ask for a new email and type the code from it instead.",
+  "link-failed": SIGNIN_CODE
+    ? "That sign-in link didn't work. It may have expired, or opened in a different browser. Ask for a new email and type the code from it instead."
+    : "That sign-in link didn't work. It may have expired, or opened in a different browser. Ask for a new email and open its link in this browser.",
   "bad-code": "Please type the code from the email: only the numbers.",
   "wrong-code": "That code didn't match. Check the newest email from KBU Canvas and try again.",
   "code-expired": "That code has expired. Ask for a new email below.",
@@ -69,11 +71,19 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <div className="mt-6 space-y-4">
             <div className="rounded-xl bg-ok-50 p-5 ring-1 ring-ok-600/20">
               <p className="font-semibold text-ok-700">Check your email</p>
-              <p className="mt-1 text-sm text-aub-900">
-                We sent an email to <strong>{sent}</strong>. Type the <strong>code</strong> from it below, or tap the link in it. Not there after a minute? Look in
-                Spam.
-              </p>
+              {SIGNIN_CODE ? (
+                <p className="mt-1 text-sm text-aub-900">
+                  We sent an email to <strong>{sent}</strong>. Type the <strong>code</strong> from it below, or tap the link in it. Not there after a minute? Look in
+                  Spam.
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-aub-900">
+                  We sent a sign-in link to <strong>{sent}</strong>. Open the email on this phone or computer and tap the link: it opens KBU Canvas. It works once and
+                  expires in an hour. Not there after a minute? Look in Spam.
+                </p>
+              )}
             </div>
+            {SIGNIN_CODE && (
             <form action={verifyCode} className="space-y-2">
               <input type="hidden" name="email" value={sent} />
               <input type="hidden" name="next" value={next} />
@@ -96,6 +106,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                 Sign in
               </SubmitButton>
             </form>
+            )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <form action={sendMagicLink}>
                 <input type="hidden" name="email" value={sent} />
@@ -118,9 +129,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               </label>
               <input id="email" name="email" type="email" required autoComplete="email" defaultValue={email} placeholder="name@example.com" className={input} />
               <SubmitButton busy="Sending…" className={primary}>
-                Email me a sign-in code
+                {SIGNIN_CODE ? "Email me a sign-in code" : "Email me a sign-in link"}
               </SubmitButton>
-              <p className="text-xs text-heather-700">We email you a code and a link. No password needed.</p>
+              <p className="text-xs text-heather-700">{SIGNIN_CODE ? "We email you a code and a link." : "We email you a link that signs you in."} No password needed.</p>
             </form>
 
             {GOOGLE_ON && (

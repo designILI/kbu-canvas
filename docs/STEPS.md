@@ -440,3 +440,8 @@ owner chose all 11 main problems, a 6-digit sign-in code, and the office number 
   broken picture); **Remove photo** asks first; 16px text in fields on phones (no iPhone zoom).
 - **People:** if the list doesn't load, "Couldn't load the list of people" with **Try again** (it used to say
   "Opening…" for ever); cards that can't be opened no longer look clickable.
+
+- **Switch for the code (9 Dec, owner: keep the link until the pilot):** the code box, "Email me a sign-in code" and
+  the code wording in Help only show with the Vercel variable `NEXT_PUBLIC_SIGNIN_CODE` = `on`
+  (`SIGNIN_CODE` in `lib/contact.ts`). Until then the pages say "Email me a sign-in link" and explain the link. At the
+  pilot: change the two Supabase email templates (above), then add the variable in Vercel and redeploy.

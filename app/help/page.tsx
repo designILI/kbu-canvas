@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, ChevronDown, LifeBuoy, Phone } from "lucide-react";
-import { OFFICE_PHONE, OFFICE_TEL } from "@/lib/contact";
+import { OFFICE_PHONE, OFFICE_TEL, SIGNIN_CODE } from "@/lib/contact";
 import Tour from "@/components/Tour";
 import { Card } from "@/components/ui";
 import { current, currentView } from "@/lib/currentStudent";
@@ -24,7 +24,9 @@ const STUDENT: Group[] = [
       },
       {
         q: "The sign-in link said it didn't work",
-        a: "Links only work in the browser where you asked for them, and only once. Type the code from the email on the sign-in page instead: that works whichever app opened the email.",
+        a: SIGNIN_CODE
+          ? "Links only work in the browser where you asked for them, and only once. Type the code from the email on the sign-in page instead: that works whichever app opened the email."
+          : "A link works once, for an hour, and best in the same browser where you asked for it. Ask for a new email, then open it on the same phone or computer. If the email opens inside another app, use its menu to “Open in Chrome” (or Safari). Still stuck? Call the office.",
       },
       { q: "It says I haven't been added yet", a: "The programme office adds each student's email to their batch. Call them with the email you used, and they'll add it, usually within a day." },
     ],

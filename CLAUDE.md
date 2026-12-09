@@ -78,7 +78,8 @@ pilot: read the backlog, ask which points to build, start with the "B. To build 
 
 ## On hold until the pilot launch (owner, 9 Dec 2026)
 - Supabase email templates (Magic link + Confirm signup) with the 6-digit code `{{ .Token }}`: steps in
-  `docs/STEPS.md` Step 32. Until then the email has only the link.
+  `docs/STEPS.md` Step 32. Until then the email has only the link, and the site says "sign-in link" (the code box
+  appears once Vercel has `NEXT_PUBLIC_SIGNIN_CODE` = `on`; set it after changing the templates).
 - Resend (custom email sending, `docs/SETUP.md` Part 6): removes Supabase's few-emails-per-hour limit before a pilot
   room signs in together.
 - Group 4 review (Teaching view, office pages) not started yet.
