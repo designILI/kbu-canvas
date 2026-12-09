@@ -365,3 +365,25 @@ first, the top 5 problems and a thinner picture:
   `feedback_list()`, and only Admins change the status, nothing else); private storage folder `feedback`
   (`<user id>/<file>`: the sender uploads, only they and the office open). 164 database checks (13 new).
 - Needs setup.sql with 0014 on the live database.
+
+## Step 30: Group 1 review: Sessions, Assignments and handing in, Grades (9 Dec 2026)
+Impeccable review (Sessions 26/40, Assignments 25/40, Grades 25/40; saved in `.impeccable/critique/`). The owner chose
+all 10 main problems, "ask first" before removing, and "How this is worked out". Owner ran setup.sql with 0014 (the
+Feedback button works live).
+- **Grades** (`GradesTable`, `CourseWork.tsx`): one result box like Home's, with **How this is worked out** (each mark ×
+  its weight). Each piece of work is a card with its mark on the right and the teaching team's comment right under it,
+  so marks show on phones (the old table hid the grade column). Courses without marks: one calm line ("done or not
+  yet", how many done).
+- **Handing in** (`HandIn.tsx`): **Remove** and **Replace** ask first; after handing in, "Nothing else to do. Your
+  teaching team can see it now. You can replace it until …", and Replace is a quiet button; while uploading, the file
+  name, size, a moving bar and the seconds so far ("Keep this page open"; no exact percentage is available); in the
+  last hour, a warning to start big uploads now; after the deadline, a link to the TA's contact details; a file error
+  says the earlier file is still handed in.
+- **Assignment page:** on phones the hand-in (and the grade) come first, before the brief; "Due in 3 days" at the top
+  (red within 2 days); "Need more time?" hidden on finished courses.
+- **Colours match Home everywhere:** red within 2 days, rose within a week; "Handed in" green with a tick.
+  "Complete / Not yet" now reads "No marks: done or not yet".
+- **Sessions:** **Join on Zoom** on the next session (same button as Home, `JoinZoom`); each deadline appears in its
+  week ("Due: School context map · Due in 3 days", Handed in tag); clearer Next circle and Session labels.
+- **Feedback button:** on computers it is now in the left-hand menu (bottom), so nothing floats over the page; on
+  phones a small round button.

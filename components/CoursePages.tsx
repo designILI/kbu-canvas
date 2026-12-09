@@ -267,17 +267,9 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               </Link>
             );
           })()}
-          {next && next.mode !== "in-person" && !next.ownTime && edits?.zoom?.link && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <a
-                href={edits.zoom.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
-              >
-                <Video className="h-4 w-4" /> Join on Zoom
-              </a>
-              {edits.zoom.passcode && <span className="text-xs text-heather-700">Passcode: {edits.zoom.passcode}</span>}
+          {next && edits?.zoom?.link && (
+            <div className="mt-3">
+              <JoinZoom s={next} zoom={edits.zoom} />
             </div>
           )}
           {next && (next.before.readings.length > 0 || next.before.tasks.length > 0) && (
@@ -528,21 +520,39 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
 
 /* ---------------- Sessions ---------------- */
 
-function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; changedFor?: string }) {
+/** The "Join on Zoom" button (course Home and Sessions): only for an online session with a fixed time. */
+function JoinZoom({ s, zoom }: { s: DatedSession; zoom?: { link: string; passcode?: string } }) {
+  if (!zoom?.link || s.mode === "in-person" || s.ownTime) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <a
+        href={zoom.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
+      >
+        <Video className="h-4 w-4" /> Join on Zoom
+      </a>
+      {zoom.passcode && <span className="text-xs text-heather-700">Passcode: {zoom.passcode}</span>}
+    </div>
+  );
+}
+
+function SessionCard({ s, past, changedFor, zoom }: { s: DatedSession; past: boolean; changedFor?: string; zoom?: { link: string; passcode?: string } }) {
   const done = s.state === "done";
   return (
     <details id={`session-${s.n}`} open={s.state === "next"} className="group scroll-mt-6 rounded-xl bg-white ring-1 ring-heather-100 open:ring-heather-200 target:ring-2 target:ring-rose-500">
       <summary className="flex cursor-pointer list-none items-start gap-4 p-4 [&::-webkit-details-marker]:hidden">
         <span
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
-            done ? "bg-ok-50 text-ok-700" : s.state === "next" ? "bg-rose-500 text-white" : "bg-aub-950 text-white"
+            done ? "bg-ok-50 text-ok-700" : s.state === "next" ? "bg-rose-700 text-white" : "bg-aub-950 text-white"
           }`}
         >
           {done ? <CircleCheck className="h-5 w-5" /> : s.n}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-heather-500">Session {s.n}</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-heather-600">Session {s.n}</span>
             {s.state === "next" && <Pill tone="rose">Next</Pill>}
             {done && !past && <Pill tone="ok">Done</Pill>}
             {changedFor && <Pill tone="rose">Changed for {changedFor}</Pill>}
@@ -560,6 +570,11 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
         </span>
       </summary>
       <div className="border-t border-heather-100 px-4 pb-5 pt-4 sm:pl-[4.5rem]">
+        {s.state === "next" && zoom?.link && (
+          <div className="mb-4">
+            <JoinZoom s={s} zoom={zoom} />
+          </div>
+        )}
         {s.question && <p className="mb-4 font-display text-lg italic text-heather-700">“{s.question}”</p>}
         <div className="grid gap-5 lg:grid-cols-3">
           <div>
@@ -617,7 +632,8 @@ function SessionCard({ s, past, changedFor }: { s: DatedSession; past: boolean; 
 }
 
 export function SessionsView({ course, data }: { course: Course; data: StudentData }) {
-  const { outline } = useRun(course);
+  const { outline, edits, results } = useRun(course);
+  const hand = useHandIns();
   return (
     <CourseShell course={course} active="sessions" pageLabel="Sessions">
       {!outline ? (
@@ -627,6 +643,20 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
           const sessions = sessionsFor(course, outline, appToday());
           const past = course.status === "past";
           const weeks = Array.from(new Set(sessions.map((s) => s.week)));
+          const today = appToday();
+          // Each deadline goes in the week it falls in (or the nearest week with sessions), so students see it on the timeline.
+          const dueByWeek = new Map<number, DatedAssignment[]>();
+          for (const a of assignmentsFor(course, outline)) {
+            if (a.handIn === false || a.id === "journal") continue;
+            const day = a.due.slice(0, 10);
+            const inWeek = weeks.find((w) => {
+              const r = weekRange(course, w);
+              return day >= r.from && day <= r.to;
+            });
+            const before = weeks.filter((w) => weekRange(course, w).from <= day);
+            const w = inWeek ?? (before.length ? before[before.length - 1] : weeks[0]);
+            dueByWeek.set(w, [...(dueByWeek.get(w) ?? []), a]);
+          }
           return (
             <div className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -657,8 +687,40 @@ export function SessionsView({ course, data }: { course: Course; data: StudentDa
                         {sessions
                           .filter((s) => s.week === w)
                           .map((s) => (
-                            <SessionCard key={s.n} s={s} past={past} changedFor={outline.changedSessions.includes(s.n) ? runLabel(data) : undefined} />
+                            <SessionCard
+                              key={s.n}
+                              s={s}
+                              past={past}
+                              zoom={course.status === "past" ? undefined : edits?.zoom}
+                              changedFor={outline.changedSessions.includes(s.n) ? runLabel(data) : undefined}
+                            />
                           ))}
+                        {(dueByWeek.get(w) ?? []).map((a) => {
+                          const handed = !!hand[`${course.id}/${a.id}`] || !!results[a.id]?.file;
+                          const d = daysUntil(a.due, today);
+                          const urgent = !past && !handed && a.state === "open" && d <= 2;
+                          return (
+                            <Link
+                              key={a.id}
+                              href={`/courses/${course.id}/assignments/${a.id}`}
+                              className="flex items-center gap-3 rounded-xl border border-dashed border-heather-200 bg-cream-50 px-4 py-3 hover:bg-cream-100"
+                            >
+                              <ClipboardList className={`h-5 w-5 shrink-0 ${urgent ? "text-due-600" : "text-rose-500"}`} />
+                              <span className="min-w-0 flex-1 text-sm">
+                                <span className="font-semibold text-aub-950">Due: {a.title}</span>
+                                <span className={`block text-xs ${urgent ? "font-semibold text-due-600" : "text-heather-700"}`}>
+                                  {!past && !handed && d >= 0 && d <= 7 ? `${dueLabel(a.due, today)} · ` : ""}
+                                  {weekdayDate(a.due)}, {time(a.due)}
+                                </span>
+                              </span>
+                              {handed && (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ok-50 px-2 py-0.5 text-xs font-semibold text-ok-700">
+                                  <CircleCheck className="h-3 w-3" /> Handed in
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
                       </div>
                     </section>
                   );
@@ -922,6 +984,7 @@ export function AssignmentsView({ course, data }: { course: Course; data: Studen
 
 export function AssignmentView({ course, data, assignmentId }: { course: Course; data: StudentData; assignmentId: string }) {
   const { outline, results } = useRun(course);
+  const hand = useHandIns();
   const a = outline && assignmentsFor(course, outline).find((x) => x.id === assignmentId);
   if (!outline || !a)
     return (
@@ -934,6 +997,9 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
   const throughout = a.handIn === false || a.id === "journal";
   const state = course.status === "upcoming" ? "notYet" : a.state === "done" ? "closed" : "open";
   const changed = outline.changedAssignments.includes(a.id);
+  const handedIn = !!hand[`${course.id}/${a.id}`] || !!result.file;
+  const days = daysUntil(a.due, appToday());
+  const showRelative = !throughout && course.status === "current" && a.state === "open" && !handedIn && days >= 0 && days <= 7;
   return (
     <CourseShell course={course} active="assignments" pageLabel={a.title}>
       <div className="space-y-5">
@@ -944,8 +1010,9 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
           <div>
             <h1 className="text-3xl font-semibold">{a.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-heather-700">
+              {showRelative && <span className={`font-semibold ${days <= 2 ? "text-due-600" : "text-rose-700"}`}>{dueLabel(a.due, appToday())} ·</span>}
               <span>{throughout ? "Throughout the course" : `${course.status === "past" ? "Was due" : "Due"} ${weekdayDate(a.due)}, ${time(a.due)}`}</span>
-              <span>· {!percent ? "Marked Complete / Not yet" : a.weightTbd ? "Weight to be decided" : `${a.weight}% of the course grade`}</span>
+              <span>· {!percent ? "No marks: done or not yet" : a.weightTbd ? "Weight to be decided" : `${a.weight}% of the course grade`}</span>
               {a.length && <span>· {a.length}</span>}
               <Flag id={flagFor(outline, "assessment")} />
               {changed && <Pill tone="rose">Changed for {runLabel(data)}</Pill>}
@@ -969,12 +1036,15 @@ export function AssignmentView({ course, data, assignmentId }: { course: Course;
                 </ul>
               </>
             )}
-            <p className="mt-5 border-t border-heather-100 pt-3 text-sm text-heather-700">
-              Questions? Ask your TA at office hours. Need more time? Ask your TA <strong>before</strong> the due date.
-            </p>
+            {course.status !== "past" && (
+              <p className="mt-5 border-t border-heather-100 pt-3 text-sm text-heather-700">
+                Questions? Ask your TA at office hours. Need more time? Ask your TA <strong>before</strong> the due date.
+              </p>
+            )}
           </Card>
 
-          <div className="space-y-4">
+          {/* Phone: your work (hand-in, grade) first, then the brief; computer: on the right */}
+          <div className="order-first space-y-4 lg:order-none">
             {a.handIn === false ? (
               <Card className="p-5 text-sm text-heather-700">
                 <SectionTitle icon={<ClipboardList className="h-4 w-4 text-rose-500" />}>Nothing to upload</SectionTitle>

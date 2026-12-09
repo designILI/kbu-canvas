@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, CircleHelp, CircleUserRound, Inbox, LayoutDashboard } from "lucide-react";
+import { BookOpen, CalendarDays, CircleHelp, CircleUserRound, Inbox, LayoutDashboard, MessageSquarePlus } from "lucide-react";
 
 const ITEMS = [
   { href: "/account", label: "Account", icon: CircleUserRound, match: "/people" },
@@ -42,6 +42,18 @@ export default function GlobalRail() {
           </Link>
         );
       })}
+      {/* Computer: Feedback sits in the menu (the form is in FeedbackButton); phones have a small round button instead. */}
+      {!path.startsWith("/login") && !path.startsWith("/auth") && (
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("kbu:feedback"))}
+          aria-haspopup="dialog"
+          className="relative hidden shrink-0 flex-col items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-semibold text-heather-200 hover:bg-white/5 hover:text-white md:mx-2 md:mt-auto md:mb-2 md:flex md:py-2.5"
+        >
+          <MessageSquarePlus className="h-5 w-5" />
+          Feedback
+        </button>
+      )}
     </nav>
   );
 }

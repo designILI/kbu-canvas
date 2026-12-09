@@ -1,6 +1,8 @@
 "use client";
 // The Feedback button, on every page once signed in: Problem, Idea or Question, a short message and an optional
 // screenshot. The page and device are added for the office. Read by the programme office on /admin/feedback.
+// Computer: opened from "Feedback" in the left-hand menu (GlobalRail sends the "kbu:feedback" event), so nothing
+// floats over the page. Phone: a small round button at the bottom right.
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bug, CircleHelp, ImagePlus, Lightbulb, MessageSquarePlus, X, CircleCheck } from "lucide-react";
@@ -38,6 +40,19 @@ export default function FeedbackButton() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  useEffect(() => {
+    const openIt = () => {
+      setKind("problem");
+      setMessage("");
+      setShot(null);
+      setErr(null);
+      setSent(false);
+      setOpen(true);
+    };
+    window.addEventListener("kbu:feedback", openIt);
+    return () => window.removeEventListener("kbu:feedback", openIt);
+  }, []);
 
   useEffect(() => {
     if (!shot) return setPreview(null);
@@ -78,10 +93,12 @@ export default function FeedbackButton() {
           reset();
           setOpen(true);
         }}
-        className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-aub-950 shadow-[0_4px_14px_rgba(30,14,42,0.14)] ring-1 ring-heather-200 hover:bg-cream-100 print:hidden"
+        className="fixed bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-white text-rose-600 shadow-[0_4px_14px_rgba(30,14,42,0.16)] ring-1 ring-heather-200 hover:bg-cream-100 md:hidden print:hidden"
         aria-haspopup="dialog"
+        aria-label="Feedback"
+        title="Feedback"
       >
-        <MessageSquarePlus className="h-4 w-4 text-rose-600" /> Feedback
+        <MessageSquarePlus className="h-5 w-5" />
       </button>
 
       {open && (

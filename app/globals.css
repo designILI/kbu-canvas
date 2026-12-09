@@ -67,3 +67,9 @@ h3 {
   outline: 3px solid var(--color-rose-500);
   outline-offset: 2px;
 }
+
+/* Hand-in upload: a bar moving across while the file is sent (no exact percentage is available). */
+@keyframes handin {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

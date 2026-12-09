@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { lateBy } from "@/lib/format";
+import Link from "next/link";
+import { lateBy, timeLeft } from "@/lib/format";
 import { CircleCheck, FileText, Lock, RefreshCw, Trash2, Upload } from "lucide-react";
 import { ACCEPT, MAX_MB, checkFile, handIn, openStored, sizeLabel, useHandIns } from "@/lib/submissions";
 import { useSession } from "./Session";
@@ -35,6 +36,8 @@ export default function HandIn({
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<{ name: string; size: number; started: number } | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "remove" } | { kind: "replace"; file: File } | null>(null);
   const session = useSession();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -43,18 +46,34 @@ export default function HandIn({
   }, []);
   const state = session.live && given === "open" && now > Date.parse(due) ? "closed" : given;
   const late = file ? lateBy(file.at, due) : "";
+  const courseId = storeKey.split("/")[0];
+  // A big file on mobile data can take minutes: warn in the last hour before the deadline.
+  const left = state === "open" ? timeLeft(due, now) : "";
+  const closeToDeadline = !!left && Date.parse(due) - now < 60 * 60 * 1000;
+
+  useEffect(() => {
+    if (!sending) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [sending]);
 
   async function send(f: File | null) {
     setBusy(true);
+    setConfirm(null);
+    if (f) setSending({ name: f.name, size: f.size, started: Date.now() });
     setError(await handIn(storeKey, f));
+    setSending(null);
     setBusy(false);
   }
 
   function take(f: File | undefined) {
     if (!f || busy) return;
     const problem = checkFile(f);
-    setError(problem);
-    if (!problem) void send(f);
+    if (problem) return setError(file ? `${problem} Your earlier file (${file.name}) is still handed in.` : problem);
+    setError(null);
+    // Replacing a handed-in file: ask first, so a wrong file from the phone's recent files doesn't overwrite good work.
+    if (mine) setConfirm({ kind: "replace", file: f });
+    else void send(f);
   }
 
   if (session.auditing.includes(storeKey.split("/")[0]))
@@ -100,19 +119,54 @@ export default function HandIn({
               {file.size ? ` · ${sizeLabel(file.size)}` : ""}
             </p>
             {late && <p className="mt-1 inline-block rounded-full bg-due-50 px-2 py-0.5 text-xs font-semibold text-due-600">Handed in {late}</p>}
+            {mine && state === "open" && (
+              <p className="mt-2 text-sm text-aub-900">
+                <strong>Nothing else to do.</strong> {session.live ? "Your teaching team can see it now. " : ""}You can replace it until {dueLabel}.
+              </p>
+            )}
           </div>
-          {state === "open" && mine && (
+        </div>
+      )}
+
+      {confirm && (
+        <div role="alertdialog" aria-labelledby="handin-confirm" className="rounded-xl bg-peach-100 p-4 ring-1 ring-due-600/30">
+          <p id="handin-confirm" className="text-sm text-aub-950">
+            {confirm.kind === "remove" ? (
+              <>
+                Remove <strong>{file?.name}</strong>? Your work will show as <strong>not handed in</strong>.
+              </>
+            ) : (
+              <>
+                Replace <strong>{file?.name}</strong> with <strong>{confirm.file.name}</strong>? Your teaching team will only see the new file.
+              </>
+            )}
+          </p>
+          <div className="mt-3 flex gap-2">
             <button
               type="button"
-              onClick={() => void send(null)}
-              disabled={busy}
-              className="rounded-lg p-2 text-heather-600 hover:bg-white hover:text-due-600"
-              aria-label="Remove this file"
-              title="Remove this file"
+              onClick={() => void send(confirm.kind === "remove" ? null : confirm.file)}
+              className="rounded-lg bg-aub-950 px-4 py-2 text-sm font-semibold text-white hover:bg-aub-800"
             >
-              <Trash2 className="h-4 w-4" />
+              {confirm.kind === "remove" ? "Remove" : "Replace"}
             </button>
-          )}
+            <button type="button" onClick={() => setConfirm(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-heather-700 hover:bg-white">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sending && (
+        <div className="rounded-xl bg-white p-4 ring-1 ring-heather-200" role="status" aria-live="polite">
+          <p className="text-sm font-semibold text-aub-950">
+            Uploading {sending.name} · {sizeLabel(sending.size)}
+          </p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-heather-100">
+            <div className="h-full w-1/3 animate-[handin_1.4s_ease-in-out_infinite] rounded-full bg-rose-500 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-50" />
+          </div>
+          <p className="mt-1.5 text-xs text-heather-700">
+            {Math.max(0, Math.round((now - sending.started) / 1000))} seconds so far. Keep this page open; on mobile data a big file can take a few minutes.
+          </p>
         </div>
       )}
 
@@ -131,18 +185,38 @@ export default function HandIn({
           className={`rounded-xl border-2 border-dashed p-5 text-center transition ${drag ? "border-rose-500 bg-rose-50" : "border-heather-200 bg-white"} ${busy ? "opacity-60" : ""}`}
         >
           <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a file to hand in" onChange={(e) => take(e.target.files?.[0])} />
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
-          >
-            {file ? <RefreshCw className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
-            {busy ? "Uploading…" : file ? "Replace file" : "Upload your file"}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              disabled={busy}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${
+                mine ? "text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50" : "bg-aub-950 text-white hover:bg-aub-800"
+              }`}
+            >
+              {mine ? <RefreshCw className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
+              {busy ? "Uploading…" : mine ? "Replace file" : "Upload your file"}
+            </button>
+            {mine && (
+              <button
+                type="button"
+                onClick={() => setConfirm({ kind: "remove" })}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-heather-700 hover:bg-heather-50 hover:text-due-600 disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" /> Remove
+              </button>
+            )}
+          </div>
           <p className="mt-2 text-xs text-heather-600">
-            or drag it here · PDF, Word, PowerPoint or image, up to {MAX_MB} MB · you can replace it until {dueLabel}
+            {mine ? "or drag a new file here" : "or drag it here"} · PDF, Word, PowerPoint or image, up to {MAX_MB} MB
+            {mine ? "" : ` · you can replace it until ${dueLabel}`}
           </p>
+          {closeToDeadline && !mine && (
+            <p className="mt-2 text-sm font-semibold text-due-600">
+              The deadline is {left}. A big file can take several minutes on mobile data, so start the upload now.
+            </p>
+          )}
           {error && (
             <p role="alert" className="mt-2 text-sm font-semibold text-due-600">
               {error}
@@ -152,11 +226,14 @@ export default function HandIn({
       ) : (
         !file && (
           <div className="rounded-xl border border-dashed border-due-600/40 bg-due-50 p-5 text-sm text-due-600">
-            <Lock className="mb-1 h-5 w-5" /> The deadline ({dueLabel}) has passed. To hand in late, ask your TA first.
+            <Lock className="mb-1 h-5 w-5" /> The deadline ({dueLabel}) has passed. To hand in late, ask your TA first: they can let you hand in.
+            <Link href={`/courses/${courseId}/teaching-team`} className="mt-2 block font-semibold underline">
+              See your TA&apos;s contact details
+            </Link>
           </div>
         )
       )}
-      <p className="text-xs text-heather-500">
+      <p className="text-xs text-heather-600">
         {session.live ? "The time you hand in is recorded by KBU Canvas. Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
       </p>
     </div>
