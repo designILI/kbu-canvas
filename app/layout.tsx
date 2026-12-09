@@ -7,6 +7,7 @@ import { getAccess } from "@/lib/access";
 import { SAMPLE_AUDITS, batchOfCourse, currentView } from "@/lib/currentStudent";
 import { isLive } from "@/lib/supabase/config";
 import DeadlineReminder from "@/components/DeadlineReminder";
+import FeedbackButton from "@/components/FeedbackButton";
 import { current } from "@/lib/currentStudent";
 import type { Course } from "@/lib/types";
 
@@ -47,9 +48,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <SessionProvider value={session}>
               <DeadlineReminder courses={courses} />
               {children}
+              <FeedbackButton />
             </SessionProvider>
           </main>
-          <footer className="border-t border-heather-100 px-6 py-5 text-xs text-heather-600 lg:px-8">
+          <footer className="border-t border-heather-100 px-6 pb-20 pt-5 text-xs text-heather-600 lg:px-8">
             © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Canvas{isLive ? "" : " prototype"}
           </footer>
         </div>

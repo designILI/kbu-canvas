@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FlaskConical, LogOut, Users } from "lucide-react";
+import { FlaskConical, LogOut, MessageSquareText, Users } from "lucide-react";
 import StudentSwitch from "./StudentSwitch";
 import { currentView, viewsFor } from "@/lib/currentStudent";
 import { getAccess } from "@/lib/access";
@@ -35,6 +35,11 @@ export default async function PrototypeBar() {
             <Users className="h-3.5 w-3.5" /> People
           </Link>
         )}
+        {a.admin && (
+          <Link href="/admin/feedback" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-peach-200">
+            <MessageSquareText className="h-3.5 w-3.5" /> Feedback
+          </Link>
+        )}
         {placeholders}
         <form action="/auth/signout" method="post">
           <button className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-peach-200">
@@ -51,6 +56,9 @@ export default async function PrototypeBar() {
       </span>
       <StudentSwitch current={id} />
       {placeholders}
+      <Link href="/admin/feedback" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-peach-200">
+        <MessageSquareText className="h-3.5 w-3.5" /> Feedback (office)
+      </Link>
     </div>
   );
 }

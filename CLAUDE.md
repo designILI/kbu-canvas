@@ -33,9 +33,9 @@ check after each commit that it has no changes. Never give the owner a bare file
 - Course outlines, sessions, assignments and dates are in code (`lib/mock/`); the teaching team's changes are in the
   `course_edits` table and applied with `applyEdits()`. Times are India time (`lib/format.ts`). "Today" is always `appToday()` (real date live, 7 Dec 2026 in the
   prototype), never `SAMPLE_TODAY` directly; course status follows the term dates (`statusOn()`).
-- Database: numbered files in `supabase/migrations/` (0001–0013 so far). After adding one: `node scripts/setup-sql.mjs`
+- Database: numbered files in `supabase/migrations/` (0001–0014 so far). After adding one: `node scripts/setup-sql.mjs`
   rebuilds `supabase/setup.sql`; add checks to `tests/tests.sql`; `PGHOST=/tmp PGUSER=postgres npm run test:db`
-  (151 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
+  (164 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
 - Before committing: `npx tsc --noEmit && npx eslint . && npm run build && npm run test:video && npm run test:dates`; trust the build's exit
   code. Try changes in the prototype with Playwright (`next start` without the Supabase variables) on phone and computer
   sizes. Never pass a component (e.g. a lucide icon) from a server page to a `"use client"` component.

@@ -353,3 +353,15 @@ first, the top 5 problems and a thinner picture:
   sessions with a fixed time. Opens Zoom in a new tab.
 - Stored with the other course changes (`course_edits.edits.zoom`, `RunEdits.zoom`): **no database change**. Only
   people who can see the course read it; only its teaching team can change it (existing rules, 0001).
+
+## Step 29: The Feedback button (9 Dec 2026)
+- On every page once signed in, bottom right: **Feedback** → Problem, Idea or Question, a short message (up to 2,000
+  characters) and an optional screenshot (JPG, PNG or WebP, up to 5 MB). The page and device ("iPhone · Safari ·
+  390×844") are added automatically. "Thank you" afterwards. `components/FeedbackButton.tsx`, `lib/feedback.ts`.
+- The programme office: **Feedback** in the bar at the top (Admins only) → `/admin/feedback`: every message, newest
+  first, with name, email, page, device and screenshot; tabs New / Seen / Done / All; **Mark as seen**, **Mark as
+  done**, **Back to new**. `components/FeedbackInbox.tsx`. Prototype: messages sent on this device.
+- `0014_feedback.sql`: `feedback` table (people send and read only their own; only Admins read all, through
+  `feedback_list()`, and only Admins change the status, nothing else); private storage folder `feedback`
+  (`<user id>/<file>`: the sender uploads, only they and the office open). 164 database checks (13 new).
+- Needs setup.sql with 0014 on the live database.

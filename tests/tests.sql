@@ -419,6 +419,32 @@ delete from public.learning_offerings where id in ('pd-plc', 'ws-draft-test', 'w
 reset role;
 select tests.ok(not exists (select 1 from public.learning_interests where offering_id = 'pd-plc'), 'deleting an offering removes its interest marks');
 
+-- ---------------- the Feedback button (0014) ----------------
+select tests.login('stranger'); set role authenticated;
+insert into public.feedback (kind, message, page, device) values ('problem', 'The hand-in button does nothing', '/courses/course-1', 'iPhone · Safari');
+select tests.ok((select count(*) from public.feedback) = 1, 'anyone signed in sends feedback and sees their own');
+select tests.expect_error($$insert into public.feedback (kind, message) values ('complaint', 'x')$$, 'check constraint', 'only Problem, Idea or Question');
+select tests.expect_error($$insert into public.feedback (kind, message) values ('idea', '   ')$$, 'check constraint', 'an empty message is refused');
+select tests.expect_error($$insert into public.feedback (kind, message, status) values ('idea', 'Mark my own as done', 'done')$$, 'row-level security', 'a sender cannot mark their own as done');
+select tests.expect_error($$insert into public.feedback (user_id, kind, message) values ((select v::uuid from tests.ids where k = 'office'), 'idea', 'Pretend to be someone else')$$,
+  'row-level security', 'or send in someone else''s name');
+select tests.expect_error($$insert into public.feedback (kind, message, screenshot_path) values ('idea', 'x', 'someone-else/shot.png')$$, 'check constraint', 'a screenshot must be in the sender''s own folder');
+update public.feedback set status = 'done';
+select tests.ok((select status from public.feedback limit 1) = 'new', 'and cannot change the status afterwards');
+select tests.expect_error($$select * from public.feedback_list()$$, 'Only the programme office', 'only the office reads everyone''s feedback');
+reset role;
+select tests.login('office'); set role authenticated;
+insert into public.feedback (kind, message) values ('idea', 'A dark mode, please');
+select tests.ok((select count(*) from public.feedback_list()) = 2, 'the office reads all feedback');
+select tests.ok((select email from public.feedback_list() where kind = 'problem') = 'stranger@example.org', 'with the sender''s email');
+update public.feedback set status = 'seen' where kind = 'problem';
+select tests.ok((select status from public.feedback where kind = 'problem') = 'seen', 'and marks it Seen or Done');
+select tests.expect_error($$update public.feedback set message = 'changed'$$, 'permission denied', 'but cannot change what was written');
+reset role;
+select tests.login('stranger'); set role authenticated;
+select tests.ok((select count(*) from public.feedback) = 1, 'a sender still sees only their own');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');
