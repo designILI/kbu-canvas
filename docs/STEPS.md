@@ -344,3 +344,12 @@ first, the top 5 problems and a thinner picture:
   (`courseResult()` in `CourseWork.tsx`, shared with the Grades page).
 - **Course picture** is about half as tall (6:1 on phones, 5:1 on computers).
 - Not done yet (no place to store it): a **Join on Zoom** button; needs the Zoom link per course or session.
+
+## Step 28: Join on Zoom (9 Dec 2026)
+- Teaching team: **Teaching Assistant view → the course → Zoom link** (under Welcome video): paste the course's Zoom
+  invite link and, if any, the passcode → **Save Zoom link**. One link for all the online sessions. A bad link gets a
+  plain warning; leaving it empty and saving removes it.
+- Students: a **Join on Zoom** button (with the passcode) in the course Home's Next / First session box, for online
+  sessions with a fixed time. Opens Zoom in a new tab.
+- Stored with the other course changes (`course_edits.edits.zoom`, `RunEdits.zoom`): **no database change**. Only
+  people who can see the course read it; only its teaching team can change it (existing rules, 0001).

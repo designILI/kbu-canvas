@@ -17,6 +17,7 @@ import {
   FileText,
   GraduationCap,
   ExternalLink,
+  Video,
   Laptop,
   Megaphone,
   LifeBuoy,
@@ -266,6 +267,19 @@ export function CourseHome({ course, data }: { course: Course; data: StudentData
               </Link>
             );
           })()}
+          {next && next.mode !== "in-person" && !next.ownTime && edits?.zoom?.link && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <a
+                href={edits.zoom.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-aub-800"
+              >
+                <Video className="h-4 w-4" /> Join on Zoom
+              </a>
+              {edits.zoom.passcode && <span className="text-xs text-heather-700">Passcode: {edits.zoom.passcode}</span>}
+            </div>
+          )}
           {next && (next.before.readings.length > 0 || next.before.tasks.length > 0) && (
             <div className="mt-4">
               <p className="text-xs font-bold uppercase tracking-wider text-heather-600">Before this session</p>

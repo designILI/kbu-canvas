@@ -20,6 +20,7 @@ import {
   Trash2,
   Upload,
   Video,
+  Laptop,
   Mail,
   Send,
   Image as ImageIcon,
@@ -182,6 +183,7 @@ function Overview({ course, batch, outline, onSaved }: { course: Course; batch: 
           </div>
         </section>
         <WelcomeVideo course={course} onSaved={onSaved} />
+        <ZoomLink course={course} onSaved={onSaved} />
         <section className="grid gap-3 sm:grid-cols-3">
           {[
             ["Sessions", sessions.length, "#sessions"],
@@ -1062,6 +1064,66 @@ function WelcomeVideo({ course, onSaved }: { course: Course; onSaved: (m?: strin
           }}
         >
           Save video
+        </Btn>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- Zoom link ---------------- */
+
+/** Accepts a normal https meeting link (Zoom, or Google Meet / Teams if the course uses those). */
+function meetingLinkProblem(link: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(link);
+  } catch {
+    return "This doesn't look like a link. Copy the whole invite link from Zoom, starting with https://";
+  }
+  if (u.protocol !== "https:") return "The link should start with https://";
+  return null;
+}
+
+function ZoomLink({ course, onSaved }: { course: Course; onSaved: (m?: string) => void }) {
+  const edits = useRunEdits(course.id);
+  const [link, setLink] = useState(edits?.zoom?.link ?? "");
+  const [passcode, setPasscode] = useState(edits?.zoom?.passcode ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <Laptop className="h-4 w-4 text-rose-500" /> Zoom link
+      </h2>
+      <p className="mt-1 text-sm text-heather-700">
+        Paste the course&apos;s Zoom invite link (one link for all the online sessions). Students then see a <strong>Join on Zoom</strong> button for the next
+        online session on the course Home. Only students and staff of this course see it.
+      </p>
+      <div className="mt-3 grid gap-3 md:grid-cols-[1fr_12rem]">
+        <Field label="Zoom invite link">
+          <input className={inputCls} type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://us02web.zoom.us/j/…" />
+        </Field>
+        <Field label="Passcode (if any)" hint="Shown next to the button">
+          <input className={inputCls} value={passcode} onChange={(e) => setPasscode(e.target.value)} placeholder="e.g. 123456" />
+        </Field>
+      </div>
+      {err && (
+        <p role="alert" className="mt-2 text-sm font-semibold text-due-600">
+          {err}
+        </p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <Btn
+          icon={<Save className="h-4 w-4" />}
+          onClick={() => {
+            const l = link.trim();
+            const problem = l ? meetingLinkProblem(l) : null;
+            if (problem) return setErr(problem);
+            setErr(null);
+            saveEdits(course.id, (e) => ({ ...e, zoom: l ? { link: l, passcode: passcode.trim() || undefined } : undefined }));
+            onSaved(l ? undefined : "Zoom link removed");
+          }}
+        >
+          Save Zoom link
         </Btn>
       </div>
     </section>

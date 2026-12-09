@@ -617,6 +617,7 @@ export type Announcement = { id: string; title: string; body: string; at: string
 export type RunEdits = {
   note?: string;
   video?: { link: string; title?: string }; // welcome video on the course Home (Panopto, YouTube, Vimeo or Drive link)
+  zoom?: { link: string; passcode?: string }; // the course's online meeting link: "Join on Zoom" on the course Home
   images?: { card?: string; banner?: string }; // pictures the teaching team chose (lib/media.ts): stored path, or a data address in the prototype
   sessions?: Record<string, SessionEdit>; // key: session number
   assignments?: Record<string, AssignmentEdit>; // key: assignment id
