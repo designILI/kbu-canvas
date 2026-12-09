@@ -43,7 +43,7 @@ check after each commit that it has no changes. Never give the owner a bare file
   information split into pages, the same look everywhere.
 
 ## Where things stand (7 Dec 2026)
-All of this is live and the database is up to date (owner ran setup.sql up to 0014):
+All of this is live and the database is up to date (owner ran setup.sql up to 0015):
 - Canvas-like course pages, first-time **tour** (once per account, `components/Tour.tsx`), Help page.
 - Picture **cropping** for course pictures and photos (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`).
 - **Hand-in time** stamped by the database; late shown; uploads close at the deadline.
