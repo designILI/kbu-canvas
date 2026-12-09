@@ -19,6 +19,8 @@ const ITEMS = [
 export default function GlobalRail() {
   const path = usePathname();
   const unread = useUnreadCount();
+  // The sign-in page is the front door: no app menu there (its links would only lead back to sign-in).
+  if (path.startsWith("/login")) return null;
   return (
     <nav
       aria-label="Main"

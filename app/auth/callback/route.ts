@@ -15,6 +15,5 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL(next, url.origin));
     }
   }
-  const msg = "That sign-in link didn't work. It may have expired, or been opened in a different browser. Please try again.";
-  return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(msg)}`, url.origin));
+  return NextResponse.redirect(new URL("/login?error=link-failed", url.origin));
 }

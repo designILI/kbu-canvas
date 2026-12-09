@@ -412,3 +412,31 @@ fitting on phones.
 - `0015_offering_batch.sql`: `learning_offerings.only_batch` (Leadership Project Lab set to Batch 1 once); the
   interest rule also checks the batch. 168 database checks (4 new). **Needs setup.sql with 0015 on the live
   database** (until then the office can't save changes to the More learning list).
+
+## Step 32: Group 3 review: My profile, People, Help, sign-in (9 Dec 2026)
+Impeccable review (People 25/40, Help 24/40, Sign-in 24/40, My profile 21/40; saved in `.impeccable/critique/`). The
+owner chose all 11 main problems, a 6-digit sign-in code, and the office number already on Help (+91 74783 19561,
+`lib/contact.ts`).
+- **Sign-in** (`app/login/`): one main way in: **Email me a sign-in code**. The email carries a link *and* a code; the
+  page asks for the code, which works whichever app or browser opened the email (`verifyCode`, `verifyOtp`). **Send
+  the email again** and **Use a different email**; buttons say "Sending…" and can't be pressed twice
+  (`SubmitButton.tsx`); the typed email is kept after a mistake; errors are short codes with fixed messages (nobody can
+  put their own text on the page); "Trouble signing in? Call the programme office" on the page; KBU mark on phones;
+  no app menu on the sign-in page. **Continue with Google** only shows once Google is set up (Vercel variable
+  `NEXT_PUBLIC_GOOGLE_SIGNIN` = `on`); it then asks which Google account. The tester password box only shows with
+  `/login?test=1`.
+- **Needs once in Supabase** (owner): Authentication → Emails → **Magic link** template must include `{{ .Token }}`
+  (the code). Steps in the chat of 9 Dec; until then the email has only the link and the code box can't be used.
+- **Not added yet** (`/welcome`): "The programme office hasn't added … yet", the office's number (tap to call), one
+  button "Sign out and use another email".
+- **Help** opens without signing in (middleware `OPEN`), grouped: Getting in (no email, link didn't work, not added),
+  Your courses, Your profile and privacy, Reminders and your phone; links to the right pages when signed in;
+  tap-to-call number; answers for the teaching team in the Teaching view.
+- **My profile** (`Profile.tsx`): warns before leaving with changes not saved (closing the tab or tapping a link);
+  the Save bar only appears when something changed ("You have changes that aren't saved yet"), with room for the
+  phone's Feedback button; a mistake is shown in red under its field and the page goes there; "Saved. Each detail is
+  seen only by the people you chose." with "See what a classmate sees"; the photo saves on its own ("Photo saved.",
+  "Uploading your photo…"), so a half-typed field elsewhere can't block it (and a failed save no longer leaves a
+  broken picture); **Remove photo** asks first; 16px text in fields on phones (no iPhone zoom).
+- **People:** if the list doesn't load, "Couldn't load the list of people" with **Try again** (it used to say
+  "Opening…" for ever); cards that can't be opened no longer look clickable.

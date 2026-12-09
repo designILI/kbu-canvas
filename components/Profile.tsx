@@ -47,7 +47,7 @@ import { Card } from "./ui";
 import { useSession } from "./Session";
 
 const inputCls =
-  "w-full rounded-lg border border-heather-200 bg-white px-3 py-2 text-sm text-aub-950 placeholder:text-heather-400 focus:border-heather-500 focus:outline-none focus:ring-2 focus:ring-rose-200";
+  "w-full rounded-lg border border-heather-200 bg-white px-3 py-2 text-base text-aub-950 placeholder:text-heather-500 sm:text-sm focus:border-heather-500 focus:outline-none focus:ring-2 focus:ring-rose-200";
 
 export function Avatar({ name, photo, size = "md" }: { name: string; photo: string | null; size?: "sm" | "md" | "lg" | "xl" }) {
   const s = { sm: "h-9 w-9 text-xs", md: "h-12 w-12 text-sm", lg: "h-20 w-20 text-2xl", xl: "h-28 w-28 text-3xl" }[size];
@@ -103,10 +103,43 @@ export function MyProfilePage() {
   const [picked, setPicked] = useState<File | null>(null);
   const [previewAs, setPreviewAs] = useState<"everyone" | "teachers" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // The profile as last saved: to know what isn't saved yet, and to save a photo on its own.
+  const [saved, setSaved] = useState<MyProfile | null>(null);
+  const [fieldErr, setFieldErr] = useState<{ key: string; text: string } | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    void loadMyProfile(live ? userId : null).then((r) => ("error" in r ? setLoadErr(r.error) : setP(r)));
+    void loadMyProfile(live ? userId : null).then((r) => {
+      if ("error" in r) return setLoadErr(r.error);
+      setP(r);
+      setSaved(r);
+    });
   }, [live, userId]);
+
+  const dirty = !!p && !!saved && JSON.stringify(p) !== JSON.stringify(saved);
+  // Changes not saved: warn before closing the tab, and before following a link inside KBU Canvas.
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.origin !== location.origin) return;
+      if (!window.confirm("Your profile has changes that aren't saved. Leave without saving?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
 
   const filled = useMemo(() => {
     if (!p) return 0;
@@ -120,35 +153,68 @@ export function MyProfilePage() {
   const vis = (k: DetailKey | "email") => p.visibility[k] ?? defaultVis(k);
   const set = (x: Partial<MyProfile>) => {
     setMsg(null);
+    setFieldErr(null);
     setP({ ...p, ...x });
   };
   const setDetail = (k: DetailKey, v: string) => set({ details: { ...p.details, [k]: v } });
   const setVis = (k: DetailKey | "email", v: Visibility) => set({ visibility: { ...p.visibility, [k]: v } });
 
-  async function save(next: MyProfile = p!) {
+  async function save() {
     setBusy(true);
-    const err = await saveMyProfile(live ? userId : null, next);
+    const err = await saveMyProfile(live ? userId : null, p!);
     setBusy(false);
-    setMsg(err ? { ok: false, text: err } : { ok: true, text: "Saved. People in your courses see it now." });
-    return !err;
+    if (err) {
+      // Show the problem under its field, and take the person there.
+      const key = errorField(err);
+      setFieldErr({ key, text: err });
+      setMsg({ ok: false, text: "Not saved yet: please fix the field marked in red." });
+      requestAnimationFrame(() => {
+        const box = document.getElementById(`field-${key}`);
+        box?.scrollIntoView({ behavior: "smooth", block: "center" });
+        box?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+      });
+      return false;
+    }
+    setSaved(p);
+    setMsg({ ok: true, text: "Saved. Each detail is seen only by the people you chose." });
+    return true;
+  }
+  // The photo saves on its own (with what was last saved), so a half-typed field elsewhere can't block it.
+  async function savePhoto(photo: string | null, done: string) {
+    const base = saved ?? p!;
+    const err = await saveMyProfile(live ? userId : null, { ...base, photo });
+    if (err) return err;
+    setSaved({ ...base, photo });
+    setP((cur) => (cur ? { ...cur, photo } : cur));
+    setPhotoMsg({ ok: true, text: done });
+    return null;
   }
   async function takePhoto(blob: Blob) {
     setPicked(null);
     setBusy(true);
+    setPhotoMsg({ ok: true, text: "Uploading your photo…" });
     const { ref, error } = await storeImage(`person/${live && userId ? userId : "me"}`, blob);
+    if (error || !ref) {
+      setBusy(false);
+      return setPhotoMsg({ ok: false, text: error ?? "Couldn't upload the photo. Check your connection and try again." });
+    }
+    const old = (saved ?? p!).photo;
+    const err = await savePhoto(ref, "Photo saved.");
     setBusy(false);
-    if (error || !ref) return setMsg({ ok: false, text: error ?? "Couldn't upload the photo." });
-    const old = p!.photo;
-    const next = { ...p!, photo: ref };
-    setP(next);
-    if (await save(next)) void dropImage(old);
-    else void dropImage(ref);
+    if (err) {
+      void dropImage(ref);
+      return setPhotoMsg({ ok: false, text: `Photo not saved: ${err}` });
+    }
+    void dropImage(old);
   }
   async function removePhoto() {
-    const old = p!.photo;
-    const next = { ...p!, photo: null };
-    setP(next);
-    if (await save(next)) void dropImage(old);
+    setConfirmRemove(false);
+    setBusy(true);
+    const old = (saved ?? p!).photo;
+    const err = await savePhoto(null, "Photo removed. People see your initials instead.");
+    setBusy(false);
+    if (err) return setPhotoMsg({ ok: false, text: `Photo not removed: ${err}` });
+    void dropImage(old);
   }
 
   return (
@@ -233,22 +299,46 @@ export function MyProfilePage() {
               >
                 <Camera className="h-4 w-4" /> {p.photo ? "Change photo" : "Add a photo"}
               </button>
-              {p.photo && (
-                <button type="button" disabled={busy} onClick={() => void removePhoto()} className="text-xs font-semibold text-heather-600 underline">
+              {p.photo && !confirmRemove && (
+                <button type="button" disabled={busy} onClick={() => setConfirmRemove(true)} className="min-h-11 px-2 text-sm font-semibold text-heather-700 underline">
                   Remove photo
                 </button>
               )}
+              {confirmRemove && (
+                <div role="alertdialog" aria-label="Remove your photo?" className="w-56 rounded-xl bg-peach-100 p-3 text-center text-sm text-aub-950">
+                  <p>Remove your photo? People will see your initials instead.</p>
+                  <div className="mt-2 flex justify-center gap-2">
+                    <button type="button" onClick={() => void removePhoto()} className="rounded-lg bg-aub-950 px-3 py-2 font-semibold text-white hover:bg-aub-800">
+                      Remove
+                    </button>
+                    <button type="button" onClick={() => setConfirmRemove(false)} className="rounded-lg px-3 py-2 font-semibold text-heather-700 hover:bg-white">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+              {photoMsg && (
+                <p role="status" className={`max-w-56 text-center text-xs font-semibold ${photoMsg.ok ? "text-ok-700" : "text-due-600"}`}>
+                  {photoMsg.text}
+                </p>
+              )}
+              <p className="max-w-56 text-center text-xs text-heather-700">Your photo saves straight away.</p>
             </div>
             <div className="min-w-0 flex-1 space-y-4">
               <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
-                <TextField label="Your name" required>
+                <TextField label="Your name" required fieldKey="name" error={fieldErr?.key === "name" ? fieldErr.text : undefined}>
                   <input className={inputCls} value={p.name} maxLength={120} onChange={(e) => set({ name: e.target.value })} />
                 </TextField>
                 <TextField label="Pronouns" hint="Optional, e.g. she/her" vis={<VisPicker label="pronouns" value={vis("pronouns")} onChange={(v) => setVis("pronouns", v)} />}>
                   <input className={inputCls} value={p.pronouns} maxLength={40} onChange={(e) => set({ pronouns: e.target.value })} />
                 </TextField>
               </div>
-              <TextField label="About me" hint={`${p.bio.length}/700 · A few lines: who you are, what you do, something you enjoy`}>
+              <TextField
+                label="About me"
+                hint={`${p.bio.length}/700 · A few lines: who you are, what you do, something you enjoy`}
+                fieldKey="bio"
+                error={fieldErr?.key === "bio" ? fieldErr.text : undefined}
+              >
                 <textarea className={`${inputCls} min-h-28`} value={p.bio} maxLength={700} onChange={(e) => set({ bio: e.target.value })} />
               </TextField>
             </div>
@@ -265,6 +355,8 @@ export function MyProfilePage() {
                   <TextField
                     label={f.label}
                     hint={f.hint}
+                    fieldKey={f.key}
+                    error={fieldErr?.key === f.key ? fieldErr.text : undefined}
                     vis={<VisPicker label={f.label} value={vis(f.key)} onChange={(v) => setVis(f.key, v)} />}
                   >
                     {f.key === "email" ? (
@@ -296,25 +388,62 @@ export function MyProfilePage() {
           </Card>
         ))}
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-heather-100 backdrop-blur">
+        {/* Only when something changed (or to show what happened), so it doesn't sit over the page. Room on the right for the phone's Feedback button. */}
+        <div
+          className={`sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 pr-16 shadow-lg ring-1 ring-heather-100 backdrop-blur md:pr-3 ${
+            dirty || msg ? "" : "hidden"
+          }`}
+        >
           <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-aub-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-aub-800 disabled:opacity-50">
             <Check className="h-4 w-4" /> {busy ? "Saving…" : "Save profile"}
           </button>
+          {dirty && !msg && <p className="text-sm text-heather-700">You have changes that aren&apos;t saved yet.</p>}
           {msg && (
             <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-ok-700" : "text-due-600"}`}>
               {msg.text}
+              {msg.ok && (
+                <button type="button" onClick={() => setPreviewAs("everyone")} className="ml-2 font-semibold text-aub-950 underline">
+                  See what a classmate sees
+                </button>
+              )}
             </p>
           )}
-          {!live && <p className="text-xs text-heather-500">Prototype: saved on this device only.</p>}
+          {!live && <p className="text-xs text-heather-600">Prototype: saved on this device only.</p>}
         </div>
       </form>
     </div>
   );
 }
 
-function TextField({ label, hint, vis, required, children }: { label: string; hint?: string; vis?: ReactNode; required?: boolean; children: ReactNode }) {
+/** Which field a save error is about (the messages come from saveMyProfile). */
+function errorField(err: string): string {
+  if (err.startsWith("Please enter your name")) return "name";
+  if (err.includes("About me")) return "bio";
+  if (err.startsWith("Years in education")) return "years_in_education";
+  if (err.startsWith("Phone") || err.includes("the phone")) return "phone";
+  if (err.includes("link")) return "link";
+  return "name";
+}
+
+function TextField({
+  label,
+  hint,
+  vis,
+  required,
+  fieldKey,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  vis?: ReactNode;
+  required?: boolean;
+  fieldKey?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
-    <div>
+    <div id={fieldKey ? `field-${fieldKey}` : undefined} className={`scroll-mt-24 ${error ? "rounded-lg ring-2 ring-due-600/40 ring-offset-4" : ""}`}>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-heather-600">
           {label}
@@ -323,7 +452,12 @@ function TextField({ label, hint, vis, required, children }: { label: string; hi
         {vis}
       </div>
       {children}
-      {hint && <span className="mt-1 block text-xs text-heather-500">{hint}</span>}
+      {error && (
+        <span role="alert" className="mt-1 block text-sm font-semibold text-due-600">
+          {error}
+        </span>
+      )}
+      {hint && <span className="mt-1 block text-xs text-heather-600">{hint}</span>}
     </div>
   );
 }
@@ -455,10 +589,18 @@ export function PersonPage({ id }: { id: string }) {
 export function PeopleView({ course }: { course: Course }) {
   const { live, userId } = useSession();
   const [people, setPeople] = useState<CoursePerson[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const sample = shownTeam(teamFor(course, useRun(course).outline), useCourseTeam(course.id));
   useEffect(() => {
-    if (live) void loadCoursePeople(course.id).then(setPeople);
-  }, [live, course.id]);
+    if (!live) return;
+    setFailed(false);
+    void loadCoursePeople(course.id).then((list) => {
+      // null = it didn't load (poor signal): say so, instead of "Opening…" for ever.
+      if (list === null) setFailed(true);
+      else setPeople(list);
+    });
+  }, [live, course.id, attempt]);
 
   const shown: CoursePerson[] = live
     ? (people ?? [])
@@ -482,8 +624,15 @@ export function PeopleView({ course }: { course: Course }) {
             <UserRound className="h-4 w-4" /> My profile
           </Link>
         </div>
-        {live && people === null ? (
-          <p className="text-sm text-heather-600">Opening…</p>
+        {live && failed ? (
+          <div role="alert" className="rounded-xl bg-peach-100 p-5 text-sm text-aub-900">
+            <p className="font-semibold text-due-600">Couldn&apos;t load the list of people. Check your connection and try again.</p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-3 rounded-lg bg-aub-950 px-4 py-2 font-semibold text-white hover:bg-aub-800">
+              Try again
+            </button>
+          </div>
+        ) : live && people === null ? (
+          <p className="text-sm text-heather-700">Loading the list of people…</p>
         ) : (
           groups.map((g) => (
             <section key={g.role}>
@@ -494,7 +643,7 @@ export function PeopleView({ course }: { course: Course }) {
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {g.list.map((p, i) => {
                   const body = (
-                    <span className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-heather-100 transition hover:ring-heather-300">
+                    <span className={`flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-heather-100 ${p.id ? "transition hover:ring-heather-300" : ""}`}>
                       <Avatar name={p.name} photo={p.photo} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-aub-950">{p.name}</span>
@@ -508,7 +657,7 @@ export function PeopleView({ course }: { course: Course }) {
             </section>
           ))
         )}
-        {!live && <p className="text-xs text-heather-500">Prototype: on the live site everyone in the course appears here.</p>}
+        {!live && <p className="text-xs text-heather-600">Prototype: on the live site everyone in the course appears here.</p>}
       </div>
     </CourseShell>
   );
