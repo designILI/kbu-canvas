@@ -166,6 +166,15 @@ select tests.expect_error($$insert into public.grades (course_id, assignment_id,
   'check constraint', 'a grade needs a score or Complete');
 reset role;
 select tests.login('student.b2'); set role authenticated;
+select tests.ok((select count(*) from public.grades) = 0, 'a grade stays hidden until the teaching team releases the assignment (0016)');
+select tests.expect_error($$insert into public.grade_releases (course_id, assignment_id) values ('course-1', 'context-map')$$, 'row-level security', 'a student cannot release grades');
+reset role;
+select tests.login('ta'); set role authenticated;
+insert into public.grade_releases (course_id, assignment_id) values ('course-1', 'context-map');
+select tests.ok(exists (select 1 from public.grade_releases where assignment_id = 'context-map'), 'the TA releases the grades for that assignment');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+select tests.ok((select count(*) from public.grade_releases where course_id = 'course-1') = 1, 'students see which assignments are released');
 select tests.ok((select score from public.grades) = 84, 'the student reads their grade');
 select tests.expect_error($$update public.grades set score = 100$$, '0 rows', 'but cannot change it');
 select tests.expect_error($$delete from public.handins$$, '0 rows', 'and cannot remove a graded hand-in');

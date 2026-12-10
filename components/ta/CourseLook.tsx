@@ -13,7 +13,7 @@ import { initialsOf, loadTeam, roleLabel, useCourseTeam, type Member } from "@/l
 import { db } from "@/lib/supabase/client";
 import { useSession } from "../Session";
 import CourseImage from "../CourseImage";
-import { Btn, Field, inputCls } from "./bits";
+import { Btn, ConfirmButton, Field, inputCls } from "./bits";
 
 const BIO_MAX = 700; // about 5 lines on the Teaching Team page
 
@@ -103,11 +103,17 @@ function CoursePicture({ course, kind, onSaved }: { course: Course; kind: "card"
       <div className="flex flex-wrap items-center gap-2">
         <PickButton label={current ? "Change picture" : "Choose a picture"} busy={busy} onFile={setPicked} />
         {current && !busy && (
-          <Btn kind="plain" icon={<Trash2 className="h-4 w-4" />} onClick={() => void remove()}>
+          <ConfirmButton
+            kind="plain"
+            icon={<Trash2 className="h-4 w-4" />}
+            question="Remove this picture and show the mountains again? Students see the change straight away."
+            confirmLabel="Remove picture"
+            onConfirm={() => void remove()}
+          >
             Use the mountains again
-          </Btn>
+          </ConfirmButton>
         )}
-        <span className="text-xs text-heather-500">JPG, PNG or WebP, any shape. You choose how it fits next.</span>
+        <span className="text-xs text-heather-600">JPG, PNG or WebP, any shape. You choose how it fits next.</span>
       </div>
       {picked && (
         <ImageCropper

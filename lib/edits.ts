@@ -54,9 +54,10 @@ const roleName = (r: string): Grade["by"] => (r === "instructor" ? "Instructor" 
 
 async function load() {
   const supabase = db();
-  const [e, g] = await Promise.all([
+  const [e, g, rel] = await Promise.all([
     supabase.from("course_edits").select("course_id, edits"),
     supabase.from("grades").select("course_id, assignment_id, student_id, score, complete, feedback, grader_role, returned_at"),
+    supabase.from("grade_releases").select("course_id, assignment_id"),
   ]);
   if (e.error || g.error) {
     liveError = "Couldn't load the course changes. Check your connection and reload the page.";
@@ -65,6 +66,13 @@ async function load() {
   }
   const next: Store = {};
   for (const r of e.data ?? []) next[r.course_id] = { ...(r.edits as RunEdits), grades: {} };
+  // Releases (0016). Before setup.sql has 0016 the table is missing: then treat every graded assignment as released,
+  // as it was before.
+  const releasesOk = !rel.error;
+  for (const r of rel.data ?? []) {
+    const run = (next[r.course_id] ??= { grades: {} });
+    run.released = [...(run.released ?? []), r.assignment_id];
+  }
   for (const r of g.data ?? []) {
     const run = (next[r.course_id] ??= { grades: {} });
     const per = ((run.grades ??= {})[r.assignment_id] ??= {});
@@ -76,6 +84,8 @@ async function load() {
       returned: r.returned_at,
     };
   }
+  if (!releasesOk)
+    for (const run of Object.values(next)) run.released = Object.keys(run.grades ?? {});
   cache = next;
   liveError = null;
   notify();
@@ -97,13 +107,19 @@ async function persist(courseId: string, before: RunEdits, after: RunEdits): Pro
   const uid = u.user?.id;
   if (!uid) return "You've been signed out. Please sign in again.";
   const strip = (x: RunEdits) => {
-    const { grades: _g, ...rest } = x;
+    const { grades: _g, released: _r, ...rest } = x;
     void _g;
+    void _r;
     return rest;
   };
   if (JSON.stringify(strip(before)) !== JSON.stringify(strip(after))) {
     const { error } = await supabase.from("course_edits").upsert({ course_id: courseId, edits: strip(after), updated_by: uid, updated_at: new Date().toISOString() });
     if (error) return "Couldn't save the change: " + friendly(error.message);
+  }
+  for (const aid of after.released ?? []) {
+    if ((before.released ?? []).includes(aid)) continue;
+    const { error } = await supabase.from("grade_releases").insert({ course_id: courseId, assignment_id: aid, released_by: uid });
+    if (error && !error.message.includes("duplicate")) return "Couldn't release the grades: " + friendly(error.message);
   }
   for (const [aid, per] of Object.entries(after.grades ?? {})) {
     for (const [sid, gr] of Object.entries(per)) {
@@ -175,9 +191,11 @@ export async function saveEdits(courseId: string, fn: (e: RunEdits) => RunEdits)
 /** Undo every change to a run's content (grades and the course pictures stay). */
 export async function resetEdits(courseId: string): Promise<string | null> {
   const images = read()[courseId]?.images;
+  const released = read()[courseId]?.released;
   if (!live) {
+    // Undo all keeps the course pictures and released grades (students have already seen those).
     const next = { ...read() };
-    if (images) next[courseId] = { images };
+    if (images || released) next[courseId] = { ...(images ? { images } : {}), ...(released ? { released } : {}), ...(released ? { grades: read()[courseId]?.grades } : {}) };
     else delete next[courseId];
     localStorage.setItem(KEY, JSON.stringify(next));
     notify();

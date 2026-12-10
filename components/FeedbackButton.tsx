@@ -26,6 +26,21 @@ export default function FeedbackButton() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  // Phone: the round button slides away while scrolling down (so it never sits on a row's buttons) and comes back
+  // on scrolling up or at the end of the page.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 120 && !atEnd);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
 
@@ -93,7 +108,9 @@ export default function FeedbackButton() {
           reset();
           setOpen(true);
         }}
-        className="fixed bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-white text-rose-600 shadow-[0_4px_14px_rgba(30,14,42,0.16)] ring-1 ring-heather-200 hover:bg-cream-100 md:hidden print:hidden"
+        className={`fixed bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-white text-rose-600 shadow-[0_4px_14px_rgba(30,14,42,0.16)] ring-1 ring-heather-200 transition-transform duration-200 hover:bg-cream-100 motion-reduce:transition-none md:hidden print:hidden ${
+          tucked ? "translate-y-20" : ""
+        }`}
         aria-haspopup="dialog"
         aria-label="Feedback"
         title="Feedback"

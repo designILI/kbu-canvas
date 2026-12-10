@@ -1,4 +1,5 @@
 "use client";
+import { useUnsaved } from "@/lib/unsaved";
 // Course materials. Students: the materials their teaching team has shown (MaterialsView). Teaching team: add
 // files or links and choose who sees each one: hidden, shown now, or shown from a date and time (MaterialsTab).
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +26,7 @@ import { dateTime, shortDate } from "@/lib/format";
 import { useSession } from "./Session";
 import CourseShell from "./CourseShell";
 import { Card } from "./ui";
-import { Btn, Field, inputCls } from "./ta/bits";
+import { Btn, ConfirmButton, Field, inputCls } from "./ta/bits";
 
 function useNow(everyMs = 60000) {
   const [now, setNow] = useState(() => Date.now());
@@ -44,7 +45,7 @@ function OpenButton({ m, live }: { m: Material; live: boolean }) {
         <ExternalLink className="h-4 w-4" /> Open link
       </a>
     );
-  if (!m.filePath || !live) return <span className="text-xs text-heather-500">{live ? "" : "Files open on the live site"}</span>;
+  if (!m.filePath || !live) return <span className="text-xs text-heather-600">{live ? "" : "Files open on the live site"}</span>;
   return (
     <span className="flex flex-col items-end gap-1">
       <button
@@ -179,6 +180,7 @@ function AddForm({ course, onSaved, onClose }: { course: Course; onSaved: (m?: s
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState("");
   const [vis, setVis] = useState<Visibility>("hidden");
+  useUnsaved(!!title.trim() || !!note.trim() || !!file || !!link.trim());
   const [from, setFrom] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -353,13 +355,14 @@ function Row({ m, now, live, onSaved }: { m: Material; now: number; live: boolea
             <Btn kind="plain" onClick={() => setEditing(false)}>
               Cancel
             </Btn>
-            <Btn
-              kind="danger"
+            <ConfirmButton
               icon={<Trash2 className="h-4 w-4" />}
-              onClick={() => window.confirm(`Remove "${m.title}"? Students won't see it any more.`) && void run(removeMaterial(m), "Removed")}
+              question={<>Remove “{m.title}”? Students won&apos;t see it any more.</>}
+              confirmLabel="Remove"
+              onConfirm={() => void run(removeMaterial(m), "Removed")}
             >
               Remove
-            </Btn>
+            </ConfirmButton>
           </div>
         </form>
       )}
@@ -411,7 +414,7 @@ export function MaterialsTab({ course, onSaved }: { course: Course; onSaved: (m?
           ))}
         </ul>
       )}
-      {!session.live && <p className="text-xs text-heather-500">Prototype: materials are kept on this device; files open on the live site.</p>}
+      {!session.live && <p className="text-xs text-heather-600">Prototype: materials are kept on this device; files open on the live site.</p>}
     </section>
   );
 }

@@ -618,6 +618,7 @@ export type RunEdits = {
   note?: string;
   video?: { link: string; title?: string }; // welcome video on the course Home (Panopto, YouTube, Vimeo or Drive link)
   zoom?: { link: string; passcode?: string }; // the course's online meeting link: "Join on Zoom" on the course Home
+  released?: string[]; // assignments whose grades students can see (0016: grade_releases; prototype: here)
   images?: { card?: string; banner?: string }; // pictures the teaching team chose (lib/media.ts): stored path, or a data address in the prototype
   sessions?: Record<string, SessionEdit>; // key: session number
   assignments?: Record<string, AssignmentEdit>; // key: assignment id
@@ -662,6 +663,8 @@ export function applyEdits(outline: RunOutline, e?: RunEdits): RunOutline {
 export function applyGrades(results: Record<string, Result>, e?: RunEdits, studentId: string = ME): Record<string, Result> {
   const out = { ...results };
   for (const [aid, byStudent] of Object.entries(e?.grades ?? {})) {
+    // A grade reaches the student only once the teaching team has released that assignment's grades.
+    if (!(e?.released ?? []).includes(aid)) continue;
     const g = byStudent[studentId];
     if (g) out[aid] = { ...out[aid], score: g.score, complete: g.complete, feedback: g.feedback, by: g.by, returned: g.returned };
   }

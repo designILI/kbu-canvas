@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmButton } from "./ta/bits";
 // Courses → More learning → Manage this list (the programme office): add, change, open, close and delete workshops,
 // professional development, integrated learning and independent courses, and see who is interested in each.
 // Database: learning_offerings (0013), changes allowed for Admins only. Prototype: on this device.
@@ -93,7 +94,7 @@ export default function OfferingsManager({ today, allowed }: { today: string; al
           </button>
         )}
       </div>
-      {!live && <p className="text-xs text-heather-500">Prototype: changes are kept on this device only.</p>}
+      {!live && <p className="text-xs text-heather-600">Prototype: changes are kept on this device only.</p>}
       {msg && (
         <p role="status" className={`rounded-lg p-3 text-sm font-semibold ${msg.ok ? "bg-ok-50 text-ok-700" : "bg-due-50 text-due-600"}`}>
           {msg.text}
@@ -121,7 +122,7 @@ export default function OfferingsManager({ today, allowed }: { today: string; al
               <h2 className="text-sm font-bold uppercase tracking-wider text-heather-600">
                 {g.title} · {g.list.length}
               </h2>
-              <p className="mb-2 text-xs text-heather-500">{g.hint}</p>
+              <p className="mb-2 text-xs text-heather-600">{g.hint}</p>
               {g.list.length === 0 ? (
                 <p className="rounded-xl bg-white p-4 text-sm text-heather-600 ring-1 ring-heather-100">None.</p>
               ) : (
@@ -133,8 +134,6 @@ export default function OfferingsManager({ today, allowed }: { today: string; al
                       people={live ? (who?.filter((w) => w.offering === o.id) ?? null) : null}
                       onEdit={() => open(o)}
                       onDelete={async () => {
-                        const n = who?.filter((w) => w.offering === o.id).length ?? 0;
-                        if (!confirm(`Delete "${o.title}"?${n ? ` The ${n} "I'm interested" mark${n > 1 ? "s" : ""} go too.` : ""} This can't be undone.`)) return;
                         const err = await deleteOffering(o.id);
                         setMsg(err ? { ok: false, text: err } : { ok: true, text: `Deleted "${o.title}".` });
                         if (editing?.id === o.id) setEditing(null);
@@ -167,13 +166,24 @@ function Row({ o, people, onEdit, onDelete }: { o: Offering; people: InterestRow
             {o.when || shortDate(o.starts)} · {o.where}
           </p>
         </div>
-        <div className="flex shrink-0 gap-1">
-          <button type="button" onClick={onEdit} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50">
+        <div className="flex shrink-0 flex-wrap gap-1">
+          <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-aub-950 ring-1 ring-heather-200 hover:bg-heather-50">
             <Pencil className="h-4 w-4" /> Edit
           </button>
-          <button type="button" onClick={onDelete} aria-label={`Delete ${o.title}`} title="Delete" className="rounded-lg p-2 text-heather-500 hover:bg-due-50 hover:text-due-600">
-            <Trash2 className="h-4 w-4" />
-          </button>
+          <ConfirmButton
+            iconOnly
+            icon={<Trash2 className="h-4 w-4" />}
+            question={
+              <>
+                Delete “{o.title}”?
+                {people?.length ? ` The ${people.length} “I'm interested” mark${people.length > 1 ? "s" : ""} go too.` : ""} This can&apos;t be undone.
+              </>
+            }
+            confirmLabel="Delete"
+            onConfirm={onDelete}
+          >
+            {`Delete ${o.title}`}
+          </ConfirmButton>
         </div>
       </div>
       {people && (
@@ -187,7 +197,7 @@ function Row({ o, people, onEdit, onDelete }: { o: Offering; people: InterestRow
                 {people.map((p) => (
                   <li key={p.email}>
                     {p.name} · <a className="underline" href={`mailto:${p.email}`}>{p.email}</a>{" "}
-                    <span className="text-xs text-heather-500">{new Date(p.when).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                    <span className="text-xs text-heather-600">{new Date(p.when).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
                   </li>
                 ))}
               </ul>
@@ -322,7 +332,7 @@ function Editor({ start, onCancel, onSaved }: { start: Offering; onCancel: () =>
         </fieldset>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={o.placeholder} onChange={(e) => set({ placeholder: e.target.checked })} />
-          Details still to confirm <span className="text-xs text-heather-500">(shows a &quot;To confirm&quot; flag)</span>
+          Details still to confirm <span className="text-xs text-heather-600">(shows a &quot;To confirm&quot; flag)</span>
         </label>
         {err && (
           <p role="alert" className="text-sm font-semibold text-due-600">
@@ -350,7 +360,7 @@ function F({ label, hint, required, children }: { label: string; hint?: string; 
         {required && <span className="text-due-600"> *</span>}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-heather-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-heather-600">{hint}</span>}
     </label>
   );
 }

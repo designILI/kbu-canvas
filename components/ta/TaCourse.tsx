@@ -3,7 +3,7 @@
 // Announcements, Grading. Changes go through lib/edits.ts: on this device in the prototype, to the
 // database (for every student of the batch) once it is switched on.
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -46,6 +46,7 @@ import {
 import { appToday } from "@/lib/mock/data";
 import { rosterFor, placeholderHandedIn, type RosterEntry } from "@/lib/mock/roster";
 import { resetEdits, saveEdits, useEditsError, useRunEdits } from "@/lib/edits";
+import { discardUnsaved, useHasUnsaved, useUnsaved } from "@/lib/unsaved";
 import { openStored, uploadCourseFile, useAllHandIns, useHandIns } from "@/lib/submissions";
 import { db } from "@/lib/supabase/client";
 import { useSession } from "../Session";
@@ -53,7 +54,7 @@ import { VideoFrame } from "../VideoPlayer";
 import { sendMessage, useMessages } from "@/lib/messages";
 import { videoEmbed } from "@/lib/video";
 import { dateTime, dayMonth, lateBy, shortDate, time, weekdayDate } from "@/lib/format";
-import { Btn, Field, PreviewButton, inputCls, toLines } from "./bits";
+import { Btn, ConfirmButton, Field, PreviewButton, inputCls, toLines } from "./bits";
 import CourseLook from "./CourseLook";
 import { MaterialsTab } from "../Materials";
 
@@ -65,7 +66,7 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "materials", label: "Materials", icon: <FolderOpen className="h-4 w-4" /> },
   { id: "assignments", label: "Assignments", icon: <FileText className="h-4 w-4" /> },
   { id: "announcements", label: "Announcements", icon: <Megaphone className="h-4 w-4" /> },
-  { id: "messages", label: "Email students", icon: <Mail className="h-4 w-4" /> },
+  { id: "messages", label: "Message students", icon: <Mail className="h-4 w-4" /> },
   { id: "grading", label: "Grading", icon: <ClipboardCheck className="h-4 w-4" /> },
 ];
 
@@ -94,6 +95,37 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
     setFlash(msg);
     window.setTimeout(() => setFlash(null), 2500);
   };
+  // Leaving a tab (or the page) with a form not saved: ask first, in the page.
+  const unsaved = useHasUnsaved();
+  const [pending, setPending] = useState<{ tab?: Tab; href?: string } | null>(null);
+  useEffect(() => setFlash(null), [tab]);
+  useEffect(() => {
+    if (!unsaved) return;
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!el || el.target === "_blank" || el.origin !== location.origin) return;
+      if (el.pathname === location.pathname && el.hash) return; // the tab links handle themselves
+      e.preventDefault();
+      e.stopPropagation();
+      setPending({ href: el.href });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [unsaved]);
+  const go = (t: Tab) => {
+    if (t === tab) return;
+    if (unsaved) setPending({ tab: t });
+    else window.location.hash = t;
+  };
+  const leave = () => {
+    const p = pending;
+    setPending(null);
+    discardUnsaved();
+    if (p?.tab) window.location.hash = p.tab;
+    else if (p?.href) window.location.href = p.href;
+  };
+  // Courses without their own code use the term as the code: don't say the term twice.
+  const eyebrow = [course.termLabel.includes(course.code) ? null : course.code, batch, course.termLabel].filter(Boolean).join(" · ");
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-6 py-6 lg:px-8">
@@ -103,20 +135,39 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
-            {course.code} · {batch} · {course.termLabel} · {course.status === "past" ? "finished" : course.status === "upcoming" ? "not open yet" : "running now"}
+            {eyebrow} · {course.status === "past" ? "finished" : course.status === "upcoming" ? "not open yet" : "running now"}
           </p>
           <h1 className="text-3xl font-semibold">{course.title}</h1>
         </div>
         <PreviewButton course={course} batch={batch} icon={<Eye className="h-4 w-4" />} />
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-heather-200" aria-label="Course tools">
+      {/* Phone: one menu for the eight parts (a sideways strip hid Grading off-screen) */}
+      <label className="block md:hidden">
+        <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-heather-600">Part of the course</span>
+        <select
+          value={tab}
+          onChange={(e) => go(e.target.value as Tab)}
+          className="min-h-12 w-full rounded-lg border border-heather-200 bg-white px-3 text-base font-semibold text-aub-950"
+        >
+          {TABS.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <nav className="hidden flex-wrap gap-x-1 border-b border-heather-200 md:flex" aria-label="Course tools">
         {TABS.map((t) => (
           <a
             key={t.id}
             href={`#${t.id}`}
+            onClick={(e) => {
+              e.preventDefault();
+              go(t.id);
+            }}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold ${
+            className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold ${
               tab === t.id ? "border-rose-500 text-aub-950" : "border-transparent text-heather-600 hover:text-aub-950"
             }`}
           >
@@ -126,13 +177,29 @@ export default function TaCourse({ course, batch }: { course: Course; batch: str
         ))}
       </nav>
 
+      {pending && (
+        <div role="alertdialog" aria-label="Leave without saving?" className="rounded-xl bg-peach-100 p-4 text-sm text-aub-950 ring-1 ring-due-600/30">
+          <p>
+            <strong>You have changes that aren&apos;t saved.</strong> Leave them, or stay and save first?
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Btn kind="plain" onClick={() => setPending(null)}>
+              Stay and save
+            </Btn>
+            <Btn kind="danger" onClick={leave}>
+              Leave without saving
+            </Btn>
+          </div>
+        </div>
+      )}
       {problem && (
         <p role="alert" className="rounded-lg bg-due-50 p-3 text-sm font-semibold text-due-600">
           {problem}
         </p>
       )}
+      {/* Phone: at the top, so it never covers the buttons; computer: bottom centre */}
       {flash && !problem && (
-        <p role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ok-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+        <p role="status" className="fixed left-1/2 top-3 z-50 -translate-x-1/2 rounded-full bg-ok-600 px-4 py-2 text-sm font-semibold text-white shadow-lg md:bottom-5 md:top-auto">
           <CircleCheck className="mr-1.5 inline h-4 w-4" />
           {flash}
         </p>
@@ -156,6 +223,7 @@ function Overview({ course, batch, outline, onSaved }: { course: Course; batch: 
   const edits = useRunEdits(course.id);
   const { live } = useSession();
   const [note, setNote] = useState(edits?.note ?? outline.changes?.note ?? "");
+  useUnsaved(note !== (edits?.note ?? outline.changes?.note ?? ""));
   const sessions = sessionsFor(course, outline);
   const changed = Object.keys(edits?.sessions ?? {}).length + Object.keys(edits?.assignments ?? {}).length;
   return (
@@ -215,19 +283,18 @@ function Overview({ course, batch, outline, onSaved }: { course: Course; batch: 
               : "Undo everything you changed in this course on this device: sessions, assignments, announcements and grades."}
           </p>
           <div className="mt-3">
-            <Btn
-              kind="danger"
+            <ConfirmButton
               icon={<RotateCcw className="h-4 w-4" />}
-              onClick={() => {
-                if (window.confirm(live ? "Undo every change to this course, for all students?" : "Undo all your changes to this course on this device?")) {
-                  resetEdits(course.id);
-                  setNote(outlineFor(course)?.changes?.note ?? "");
-                  onSaved("All changes undone");
-                }
+              question={live ? "Undo every change to this course, for all students? Released grades stay." : "Undo all your changes to this course on this device?"}
+              confirmLabel="Undo all"
+              onConfirm={() => {
+                resetEdits(course.id);
+                setNote(outlineFor(course)?.changes?.note ?? "");
+                onSaved("All changes undone");
               }}
             >
               Undo all my changes
-            </Btn>
+            </ConfirmButton>
           </div>
         </section>
       </aside>
@@ -429,6 +496,8 @@ function Sessions({ course, base, outline, onSaved }: { course: Course; base: Ru
 function SessionForm({ course, s, onSave, onCancel }: { course: Course; s: DatedSession; onSave: (d: SessionDraft) => void; onCancel: () => void }) {
   const { live } = useSession();
   const [d, setD] = useState<SessionDraft>(() => draftOf(s));
+  const [upErr, setUpErr] = useState<Record<number, string>>({});
+  useUnsaved(JSON.stringify(d) !== JSON.stringify(draftOf(s)));
   const set = <K extends keyof SessionDraft>(k: K, v: SessionDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   const setReading = (i: number, patch: Partial<Reading>) => setD((x) => ({ ...x, readings: x.readings.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
   return (
@@ -496,7 +565,7 @@ function SessionForm({ course, s, onSave, onCancel }: { course: Course; s: Dated
               <button
                 type="button"
                 onClick={() => setD((x) => ({ ...x, readings: x.readings.filter((_, j) => j !== i) }))}
-                className="grid place-items-center rounded-lg px-2 text-heather-500 hover:bg-due-50 hover:text-due-600"
+                className="grid place-items-center rounded-lg px-2 text-heather-600 hover:bg-due-50 hover:text-due-600"
                 aria-label="Remove this reading"
               >
                 <Trash2 className="h-4 w-4" />
@@ -512,6 +581,11 @@ function SessionForm({ course, s, onSave, onCancel }: { course: Course; s: Dated
               <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-heather-300 bg-white px-2 py-2 text-xs font-semibold text-heather-700 hover:bg-heather-50 md:col-span-2">
                 <Upload className="h-3.5 w-3.5" />
                 <span className="truncate">{r.file ?? "Upload a file"}</span>
+                {upErr[i] && (
+                  <span role="alert" className="sr-only">
+                    {upErr[i]}
+                  </span>
+                )}
                 <input
                   type="file"
                   className="sr-only"
@@ -521,12 +595,15 @@ function SessionForm({ course, s, onSave, onCancel }: { course: Course; s: Dated
                     if (!f) return;
                     if (!live) return setReading(i, { file: f.name });
                     setReading(i, { file: "Uploading…" });
+                    setUpErr((x) => ({ ...x, [i]: "" }));
                     const r = await uploadCourseFile(course.id, f);
                     setReading(i, r.path ? { file: f.name, filePath: r.path } : { file: undefined, filePath: undefined });
-                    if (r.error) window.alert(r.error);
+                    // On failure the reading says so (instead of a browser pop-up).
+                    if (r.error) setUpErr((x) => ({ ...x, [i]: r.error! }));
                   }}
                 />
               </label>
+              {upErr[i] && <p className="text-sm font-semibold text-due-600 md:col-span-full">{upErr[i]}</p>}
             </li>
           ))}
         </ul>
@@ -689,7 +766,7 @@ function Assignments({ course, base, outline, onSaved }: { course: Course; base:
           return (
             <li key={a.id} className="rounded-xl bg-white ring-1 ring-heather-100">
               <div className="flex flex-wrap items-center gap-3 p-4">
-                <FileText className="h-5 w-5 shrink-0 text-heather-500" />
+                <FileText className="h-5 w-5 shrink-0 text-heather-600" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     {a.title}{" "}
@@ -748,6 +825,7 @@ function Assignments({ course, base, outline, onSaved }: { course: Course; base:
 
 function AssignmentForm({ a, onSave, onCancel }: { a: DatedAssignment; onSave: (d: AssignmentDraft) => void; onCancel: () => void }) {
   const [d, setD] = useState<AssignmentDraft>(() => aDraftOf(a));
+  useUnsaved(JSON.stringify(d) !== JSON.stringify(aDraftOf(a)));
   const set = <K extends keyof AssignmentDraft>(k: K, v: AssignmentDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   return (
     <form
@@ -819,6 +897,7 @@ function Announcements({ course, onSaved }: { course: Course; onSaved: (m?: stri
   const list = [...(edits?.announcements ?? [])].sort((a, b) => b.at.localeCompare(a.at));
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  useUnsaved(!!title.trim() || !!body.trim());
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
       <form
@@ -856,17 +935,18 @@ function Announcements({ course, onSaved }: { course: Course; onSaved: (m?: stri
                     <p className="font-semibold">{a.title}</p>
                     <p className="text-xs text-heather-600">{dayMonth(a.at)}</p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Delete this announcement"
-                    onClick={() => {
+                  <ConfirmButton
+                    iconOnly
+                    icon={<Trash2 className="h-4 w-4" />}
+                    question={<>Delete “{a.title}”? Students won&apos;t see it any more.</>}
+                    confirmLabel="Delete"
+                    onConfirm={() => {
                       saveEdits(course.id, (x) => ({ ...x, announcements: (x.announcements ?? []).filter((y) => y.id !== a.id) }));
-                      onSaved("Deleted");
+                      onSaved("Announcement deleted");
                     }}
-                    className="rounded-lg p-1.5 text-heather-500 hover:bg-due-50 hover:text-due-600"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                    Delete this announcement
+                  </ConfirmButton>
                 </div>
                 {a.body && <p className="mt-2 whitespace-pre-line text-sm text-aub-900">{a.body}</p>}
               </li>
@@ -891,6 +971,7 @@ function Messages({ course, batch, onSaved }: { course: Course; batch: string; o
   const sent = messages.filter((m) => m.courseId === course.id);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  useUnsaved(!!subject.trim() || !!body.trim());
   const [whole, setWhole] = useState(true);
   const [withAuditors, setWithAuditors] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
@@ -1024,6 +1105,7 @@ function WelcomeVideo({ course, onSaved }: { course: Course; onSaved: (m?: strin
   const edits = useRunEdits(course.id);
   const [link, setLink] = useState(edits?.video?.link ?? "");
   const [title, setTitle] = useState(edits?.video?.title ?? "");
+  useUnsaved(link !== (edits?.video?.link ?? "") || title !== (edits?.video?.title ?? ""));
   const [err, setErr] = useState<string | null>(null);
   const ok = !!videoEmbed(link);
   return (
@@ -1088,6 +1170,7 @@ function ZoomLink({ course, onSaved }: { course: Course; onSaved: (m?: string) =
   const edits = useRunEdits(course.id);
   const [link, setLink] = useState(edits?.zoom?.link ?? "");
   const [passcode, setPasscode] = useState(edits?.zoom?.passcode ?? "");
+  useUnsaved(link !== (edits?.zoom?.link ?? "") || passcode !== (edits?.zoom?.passcode ?? ""));
   const [err, setErr] = useState<string | null>(null);
   return (
     <section className="rounded-xl bg-white p-5 ring-1 ring-heather-100">
@@ -1166,94 +1249,215 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
   const live = session.live;
   const by = session.teaches[course.id] === "instructor" || (session.admin && !session.teaches[course.id]) ? "Instructor" : "Teaching Assistant (TA)";
   const list = assignmentsFor(course, outline);
-  const [pick, setPick] = useState(list[0]?.id);
+  const today = appToday();
+  // Open on the assignment most recently due (the one most likely waiting to be graded), else the first.
+  const [pick, setPick] = useState(() => [...list].filter((x) => Date.parse(x.due) <= Date.parse(today)).pop()?.id ?? list[0]?.id);
   const a = list.find((x) => x.id === pick) ?? list[0];
   const results = live ? {} : resultsFor(course);
   const fullRoster = useRoster(course, batch);
   const roster = { ...fullRoster, list: fullRoster.list.filter((r) => !r.auditing) };
   const auditors = fullRoster.list.filter((r) => r.auditing);
   const [openErr, setOpenErr] = useState<string | null>(null);
+  const [onlyToGrade, setOnlyToGrade] = useState(false);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [confirmRelease, setConfirmRelease] = useState(false);
   if (!a) return <p className="text-sm text-heather-600">No assignments yet.</p>;
-  const ai = list.indexOf(a);
-  const due = Date.parse(a.due) < Date.parse(appToday());
+
+  // What each student has for an assignment: handed in? graded?
+  const info = (x: (typeof list)[number], st: RosterEntry, si: number) => {
+    const xi = list.indexOf(x);
+    const isDue = Date.parse(x.due) < Date.parse(today);
+    const mine = live ? every[`${course.id}/${x.id}/${st.id}`] : st.sample ? hand[`${course.id}/${x.id}`] : undefined;
+    const earlier = st.sample ? results[x.id]?.file : undefined;
+    const file = mine ? { name: mine.name, at: mine.at } : earlier;
+    const placeholder = !live && !st.sample && x.handIn !== false && course.status !== "upcoming" && (isDue || course.status === "past") && placeholderHandedIn(si, xi);
+    const saved = edits?.grades?.[x.id]?.[st.id];
+    const prior = st.sample ? results[x.id] : undefined;
+    const graded = !!saved || prior?.score != null || !!prior?.complete;
+    // Nothing to upload (journal, participation): ready to grade once it's due (or the course has finished).
+    const handed = !!file || !!placeholder || (x.handIn === false && course.status !== "upcoming" && (isDue || course.status === "past"));
+    return { mine, file, placeholder, saved, prior, graded, handed, isDue };
+  };
+  const toGrade = (x: (typeof list)[number]) => roster.list.filter((st, si) => !st.waiting && info(x, st, si).handed && !info(x, st, si).graded).length;
+
   const percent = (a.graded ?? "percent") === "percent";
+  const rows = roster.list.map((st, si) => ({ st, si, ...info(a, st, si) }));
+  const gradedCount = rows.filter((r) => r.graded).length;
+  const waitingCount = rows.filter((r) => !r.st.waiting && r.handed && !r.graded).length;
+  const shown = onlyToGrade ? rows.filter((r) => !r.st.waiting && r.handed && !r.graded) : rows;
+  // Released: students see their grades. Sample grades already in the prototype's finished courses count as released.
+  const released = (edits?.released ?? []).includes(a.id) || (!live && (results[a.id]?.score != null || !!results[a.id]?.complete));
+  const nextAfter = (id: string) => {
+    const at = shown.findIndex((r) => r.st.id === id);
+    return shown.slice(at + 1).find((r) => !r.st.waiting && r.handed && !r.graded)?.st.id ?? null;
+  };
+
+  async function release() {
+    setConfirmRelease(false);
+    const err = await saveEdits(course.id, (e) => ({ ...e, released: [...new Set([...(e.released ?? []), a.id])] }));
+    if (!err) onSaved(`Grades released: students see their grade and feedback for ${a.title}`);
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Assignment to grade">
-        {list.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            aria-selected={x.id === a.id}
-            onClick={() => setPick(x.id)}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold ${x.id === a.id ? "bg-aub-950 text-white" : "bg-white text-aub-900 ring-1 ring-heather-200 hover:bg-heather-50"}`}
-          >
-            {x.title}
-          </button>
-        ))}
+        {list.map((x) => {
+          const n = toGrade(x);
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={x.id === a.id}
+              onClick={() => {
+                setPick(x.id);
+                setOpenRow(null);
+                setConfirmRelease(false);
+              }}
+              className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold ${x.id === a.id ? "bg-aub-950 text-white" : "bg-white text-aub-900 ring-1 ring-heather-200 hover:bg-heather-50"}`}
+            >
+              {x.title}
+              {n > 0 && <span className={`ml-2 rounded-full px-1.5 py-px text-xs ${x.id === a.id ? "bg-white/20" : "bg-rose-100 text-rose-700"}`}>{n} to grade</span>}
+            </button>
+          );
+        })}
       </div>
+
       <p className="text-sm text-heather-700">
         {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}, ${time(a.due)} (India time). Hand-in times are recorded by KBU Canvas.`}{" "}
         {course.status === "upcoming" && "The course hasn't opened, so nothing is handed in yet. "}
-        {live ? (
-          "Each student sees only their own grade and feedback, on their Grades page."
-        ) : (
+        {!live && (
           <>
-            Only <strong>Sample Student</strong> is a real prototype student: their grade and feedback show on their Grades page. The numbered students are placeholders.
+            Only <strong>Sample Student</strong> is a real prototype student. The numbered students are placeholders.
           </>
         )}
       </p>
+
+      {a.criteria?.length ? (
+        <details open className="rounded-xl bg-cream-50 p-4 text-sm ring-1 ring-cream-200">
+          <summary className="cursor-pointer font-semibold text-aub-950">What you look for{percent && !a.weightTbd ? ` · ${a.weight}% of the course grade` : ""}</summary>
+          <ul className="mt-2 space-y-1">
+            {a.criteria.map((c) => (
+              <li key={c} className="flex gap-2 text-aub-900">
+                <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-heather-600" /> {c}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {/* Release: grades stay hidden from students until the teaching team releases the assignment */}
+      {released ? (
+        <p className="flex items-center gap-2 rounded-xl bg-ok-50 px-4 py-3 text-sm text-ok-700 ring-1 ring-ok-600/20">
+          <Eye className="h-4 w-4 shrink-0" /> Released: each student sees their own grade and feedback. Grades you save now show straight away.
+        </p>
+      ) : (
+        <div className="rounded-xl bg-peach-100 px-4 py-3 text-sm text-aub-900 ring-1 ring-due-600/20">
+          <p className="flex items-center gap-2">
+            <EyeOff className="h-4 w-4 shrink-0 text-due-600" />
+            <span>
+              <strong>Hidden from students.</strong> Grade everyone first; students see their grades only when you release them.
+            </span>
+          </p>
+          {!confirmRelease ? (
+            <button
+              type="button"
+              disabled={gradedCount === 0}
+              onClick={() => setConfirmRelease(true)}
+              className="mt-3 min-h-11 rounded-lg bg-aub-950 px-4 py-2 font-semibold text-white hover:bg-aub-800 disabled:opacity-40"
+            >
+              Release grades to students
+            </button>
+          ) : (
+            <div role="alertdialog" aria-label="Release grades?" className="mt-3 rounded-lg bg-white p-3 ring-1 ring-heather-200">
+              <p>
+                Release {gradedCount} {gradedCount === 1 ? "grade" : "grades"} for <strong>{a.title}</strong>? Each student sees their own grade and feedback now.
+                {waitingCount > 0 && ` ${waitingCount} hand-in${waitingCount > 1 ? "s are" : " is"} not graded yet; those show once you grade them.`}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => void release()} className="min-h-11 rounded-lg bg-aub-950 px-4 py-2 font-semibold text-white hover:bg-aub-800">
+                  Release
+                </button>
+                <button type="button" onClick={() => setConfirmRelease(false)} className="min-h-11 rounded-lg px-4 py-2 font-semibold text-heather-700 hover:bg-heather-50">
+                  Not yet
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-aub-950">
+          {gradedCount} of {rows.filter((r) => !r.st.waiting).length} graded
+          {waitingCount > 0 && <span className="text-rose-700"> · {waitingCount} to grade</span>}
+        </p>
+        <div className="flex rounded-lg bg-heather-50 p-1 text-sm font-semibold" role="group" aria-label="Show">
+          {[
+            [false, "Everyone"],
+            [true, "To grade"],
+          ].map(([v, label]) => (
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={onlyToGrade === v}
+              onClick={() => setOnlyToGrade(v as boolean)}
+              className={`min-h-10 rounded-md px-3 ${onlyToGrade === v ? "bg-white text-aub-950 shadow-sm" : "text-heather-700"}`}
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {(roster.error || openErr) && (
         <p role="alert" className="rounded-lg bg-due-50 p-3 text-sm font-semibold text-due-600">
           {roster.error ?? openErr}
         </p>
       )}
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-heather-100">
-        {live && roster.list.length === 0 && !roster.error && <p className="p-4 text-sm text-heather-600">No students in {batch} yet. The Admin adds them under People.</p>}
+        {live && roster.list.length === 0 && !roster.error && <p className="p-4 text-sm text-heather-600">No students in {batch} yet. The programme office adds them under People.</p>}
+        {onlyToGrade && shown.length === 0 && <p className="p-4 text-sm text-ok-700">Nothing left to grade for this assignment.</p>}
         <ul className="divide-y divide-heather-100">
-          {roster.list.map((st, si) => {
-            const mine = live ? every[`${course.id}/${a.id}/${st.id}`] : st.sample ? hand[`${course.id}/${a.id}`] : undefined;
-            const earlier = st.sample ? results[a.id]?.file : undefined;
-            const file = mine ? { name: mine.name, at: mine.at } : earlier;
-            const placeholder = !live && !st.sample && a.handIn !== false && course.status !== "upcoming" && (due || course.status === "past") && placeholderHandedIn(si, ai);
-            const saved = edits?.grades?.[a.id]?.[st.id];
-            const prior = st.sample ? results[a.id] : undefined;
-            return (
-              <GradeRow
-                key={`${a.id}-${st.id}`}
-                label={st.label}
-                sample={st.sample}
-                waiting={!!st.waiting}
-                percent={percent}
-                status={
-                  st.waiting
-                    ? "Hasn't signed in yet"
-                    : a.handIn === false
-                      ? "Nothing to upload"
-                      : file
-                        ? `Handed in${lateBy(file.at, a.due) ? ` ${lateBy(file.at, a.due).toUpperCase()}` : ""}: ${file.name} · ${dateTime(file.at)}`
-                        : placeholder
-                          ? "Handed in (placeholder)"
-                          : course.status === "upcoming" || !due
-                            ? "Not handed in yet"
-                            : "Missing"
-                }
-                onOpen={mine?.path ? () => void openStored("handins", mine.path!).then(setOpenErr) : undefined}
-                handed={!!file || !!placeholder}
-                initial={{ score: saved?.score ?? prior?.score, complete: saved?.complete ?? prior?.complete, feedback: saved?.feedback ?? prior?.feedback ?? "" }}
-                graded={!!saved || prior?.score != null || !!prior?.complete}
-                onSave={async (g) => {
-                  const err = await saveEdits(course.id, (e) => ({
-                    ...e,
-                    grades: { ...e.grades, [a.id]: { ...(e.grades?.[a.id] ?? {}), [st.id]: { ...g, by, returned: nowIso() } } },
-                  }));
-                  if (!err) onSaved(live ? `Grade saved: ${st.label} can see it` : st.sample ? "Grade saved: Sample Student can see it" : "Grade saved");
-                }}
-              />
-            );
-          })}
+          {shown.map(({ st, mine, file, placeholder, saved, prior, graded, handed, isDue }) => (
+            <GradeRow
+              key={`${a.id}-${st.id}`}
+              label={st.label}
+              sample={st.sample}
+              waiting={!!st.waiting}
+              percent={percent}
+              open={openRow === st.id}
+              onToggle={() => setOpenRow((o) => (o === st.id ? null : st.id))}
+              hasNext={!!nextAfter(st.id)}
+              status={
+                st.waiting
+                  ? "Hasn't signed in yet"
+                  : a.handIn === false
+                    ? "Nothing to upload"
+                    : file
+                      ? `Handed in${lateBy(file.at, a.due) ? ` ${lateBy(file.at, a.due).toUpperCase()}` : ""}: ${file.name} · ${dateTime(file.at)}`
+                      : placeholder
+                        ? "Handed in (placeholder)"
+                        : course.status === "upcoming" || !isDue
+                          ? "Not handed in yet"
+                          : "Missing"
+              }
+              onOpen={mine?.path ? () => void openStored("handins", mine.path!).then(setOpenErr) : undefined}
+              handed={handed && a.handIn !== false}
+              initial={{ score: saved?.score ?? prior?.score, complete: saved?.complete ?? prior?.complete, feedback: saved?.feedback ?? prior?.feedback ?? "" }}
+              graded={graded}
+              onSave={async (g, next) => {
+                const err = await saveEdits(course.id, (e) => ({
+                  ...e,
+                  grades: { ...e.grades, [a.id]: { ...(e.grades?.[a.id] ?? {}), [st.id]: { ...g, by, returned: nowIso() } } },
+                }));
+                if (err) return err;
+                onSaved(released ? `Grade saved: ${st.label} can see it` : "Grade saved: hidden from students until you release grades");
+                setOpenRow(next ? nextAfter(st.id) : null);
+                return null;
+              }}
+            />
+          ))}
         </ul>
       </div>
       {auditors.length > 0 && (
@@ -1261,7 +1465,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
           <strong>Auditing (not graded):</strong> {auditors.map((r) => r.label + (r.waiting ? " (hasn't signed in yet)" : "")).join(", ")}
         </p>
       )}
-      {!live && <p className="text-xs text-heather-500">Real class lists come with logins (to confirm).</p>}
+      {!live && <p className="text-xs text-heather-600">Real class lists come with logins (to confirm).</p>}
     </div>
   );
 }
@@ -1276,6 +1480,9 @@ function GradeRow({
   handed,
   initial,
   graded,
+  open,
+  onToggle,
+  hasNext,
   onSave,
 }: {
   label: string;
@@ -1287,24 +1494,51 @@ function GradeRow({
   handed: boolean;
   initial: { score?: number; complete?: boolean; feedback: string };
   graded: boolean;
-  onSave: (g: { score?: number; complete?: boolean; feedback?: string }) => void;
+  open: boolean;
+  onToggle: () => void;
+  hasNext: boolean;
+  /** Saves; resolves to an error message (the form stays open with it) or null. `next`: open the next one to grade. */
+  onSave: (g: { score?: number; complete?: boolean; feedback?: string }, next: boolean) => Promise<string | null>;
 }) {
-  const [open, setOpen] = useState(false);
   const [score, setScore] = useState(initial.score != null ? String(initial.score) : "");
   const [complete, setComplete] = useState(!!initial.complete);
   const [feedback, setFeedback] = useState(initial.feedback);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const rowRef = useRef<HTMLLIElement>(null);
+  useUnsaved(open && (score !== (initial.score != null ? String(initial.score) : "") || complete !== !!initial.complete || feedback !== initial.feedback));
+  useEffect(() => {
+    if (!open) return;
+    rowRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    rowRef.current?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+  }, [open]);
+
+  async function submit(next: boolean) {
+    let g: { score?: number; complete?: boolean; feedback?: string };
+    if (percent) {
+      const n = Number(score);
+      if (score === "" || !Number.isFinite(n) || n < 0 || n > 100) return setErr("Enter a grade from 0 to 100.");
+      g = { score: Math.round(n), feedback: feedback.trim() || undefined };
+    } else g = { complete, feedback: feedback.trim() || undefined };
+    setErr(null);
+    setBusy(true);
+    const problem = await onSave(g, next);
+    setBusy(false);
+    // The form stays open (with what was typed) if the save didn't go through.
+    if (problem) setErr(`${problem} Your grade and feedback are still here: try again.`);
+  }
+
   return (
-    <li className={sample ? "bg-rose-50/40" : ""}>
+    <li ref={rowRef} className={`scroll-mt-20 ${sample ? "bg-rose-50/40" : ""}`}>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <p className="font-semibold">
             {label} {sample && <span className="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs text-rose-700">prototype student</span>}
           </p>
           <p className={`text-xs ${handed ? "text-ok-700" : status === "Missing" ? "text-due-600" : "text-heather-600"}`}>
             {status}
             {onOpen && (
-              <button type="button" onClick={onOpen} className="ml-2 font-semibold text-heather-700 underline">
+              <button type="button" onClick={onOpen} className="ml-2 py-1 font-semibold text-heather-700 underline">
                 Open file
               </button>
             )}
@@ -1312,49 +1546,48 @@ function GradeRow({
         </div>
         <span className="font-display text-lg font-semibold">{initial.score != null ? `${initial.score}%` : initial.complete ? "Complete" : graded ? "Graded" : "–"}</span>
         {!waiting && (
-          <Btn kind={open ? "plain" : graded ? "plain" : "primary"} onClick={() => setOpen((o) => !o)}>
+          <Btn kind={open || graded ? "plain" : "primary"} onClick={onToggle}>
             {open ? "Close" : graded ? "Change" : "Grade"}
           </Btn>
         )}
       </div>
       {open && (
         <form
-          className="grid gap-3 border-t border-heather-100 bg-cream-50 px-4 py-4 md:grid-cols-[10rem_1fr_auto] md:items-end"
+          noValidate
+          className="grid gap-3 border-t border-heather-100 bg-cream-50 px-4 py-4 md:grid-cols-[10rem_1fr] md:items-end"
           onSubmit={(e) => {
             e.preventDefault();
-            if (percent) {
-              const n = Number(score);
-              if (score === "" || !Number.isFinite(n) || n < 0 || n > 100) {
-                setErr("Enter a grade from 0 to 100.");
-                return;
-              }
-              setErr(null);
-              onSave({ score: Math.round(n), feedback: feedback.trim() || undefined });
-            } else onSave({ complete, feedback: feedback.trim() || undefined });
-            setOpen(false);
+            void submit(false);
           }}
         >
           {percent ? (
             <Field label="Grade %">
-              <input type="number" min={0} max={100} className={inputCls} value={score} onChange={(e) => setScore(e.target.value)} />
+              <input type="number" inputMode="numeric" min={0} max={100} className={inputCls} value={score} onChange={(e) => setScore(e.target.value)} />
             </Field>
           ) : (
-            <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
-              <input type="checkbox" checked={complete} onChange={(e) => setComplete(e.target.checked)} className="h-4 w-4 accent-aub-950" />
+            <label className="flex min-h-11 items-center gap-2 pb-2 text-sm font-semibold">
+              <input type="checkbox" checked={complete} onChange={(e) => setComplete(e.target.checked)} className="h-5 w-5 accent-aub-950" />
               Complete
             </label>
           )}
           <Field label="Feedback to the student">
-            <textarea className={inputCls} rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="What went well, and one thing to work on" />
+            <textarea className={inputCls} rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="What went well, and one thing to work on" />
           </Field>
-          <Btn type="submit" icon={<Save className="h-4 w-4" />}>
-            Save grade
-          </Btn>
           {err && (
-            <p role="alert" className="text-sm font-semibold text-due-600 md:col-span-3">
+            <p role="alert" className="text-sm font-semibold text-due-600 md:col-span-2">
               {err}
             </p>
           )}
+          <div className="flex flex-wrap gap-2 md:col-span-2">
+            <Btn type="submit" icon={<Save className="h-4 w-4" />} disabled={busy}>
+              {busy ? "Saving…" : "Save"}
+            </Btn>
+            {hasNext && (
+              <Btn kind="plain" disabled={busy} onClick={() => void submit(true)}>
+                Save and next
+              </Btn>
+            )}
+          </div>
         </form>
       )}
     </li>

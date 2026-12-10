@@ -445,3 +445,27 @@ owner chose all 11 main problems, a 6-digit sign-in code, and the office number 
   the code wording in Help only show with the Vercel variable `NEXT_PUBLIC_SIGNIN_CODE` = `on`
   (`SIGNIN_CODE` in `lib/contact.ts`). Until then the pages say "Email me a sign-in link" and explain the link. At the
   pilot: change the two Supabase email templates (above), then add the variable in Vercel and redeploy.
+
+## Step 33: Group 4 review: Teaching view and office pages (10 Dec 2026)
+Impeccable review of the staff side (Teaching home 27/40, a course in the Teaching view 22/40, office pages 20/40).
+The owner chose all 12 main problems, a **Release grades** step (database file 0016) and adding many students from a
+**CSV file**.
+- **Release grades** (`0016_grade_releases.sql`, table `grade_releases`): grades stay hidden from students until the
+  teaching team presses **Release grades to students** for that assignment (it asks first: "Release N grades…").
+  Students can only read a grade once it is released (database rule, tested). Grades given before 0016 count as
+  released. Until the owner runs setup.sql with 0016, the site behaves as before.
+- **Grading** (`TaCourse.tsx`): opens on the assignment due most recently; each assignment shows "N to grade";
+  "X of Y graded · N to grade"; Everyone / To grade; the assignment's "What you look for" shown above; **Save** and
+  **Save and next**; a wrong grade is explained at the field; if saving fails, the grade and feedback stay in the box.
+- **Changes not saved** (`lib/unsaved.ts`): every form in the Teaching view warns before leaving a part of the course,
+  tapping a link or closing the tab ("Stay and save / Leave without saving").
+- **No browser pop-ups**: removing things (announcements, materials, Undo all, course picture, offerings, people,
+  admins) asks on the page (`ConfirmButton` in `components/ta/bits.tsx`); a failed reading upload says so under it.
+- **Phones**: the course parts are a "Part of the course" menu; buttons are at least 44px; the saved message shows at
+  the top; Teaching home no longer squeezes text one word per line, and "Outline not added yet" folds away.
+- "Email students" is now **Message students** (it sends a message in KBU Canvas).
+- **Office: People** (`/admin/people`, `components/admin/PeopleManager.tsx`): the second menu follows "Add as"
+  (batch or course); **Add from a CSV file** (name and email per line, header row allowed, checks each line, shows
+  who is ready or already in the batch, up to 300 at a time, then a summary); search; removing a person or admin
+  explains what happens and asks first. Creating a new batch (Batch 3) is not built: its course plans live in code.
+- Feedback button on phones tucks away while scrolling down.

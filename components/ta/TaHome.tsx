@@ -69,7 +69,7 @@ export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[
                       <CourseImage course={course} kind="card" className="h-8 w-20 shrink-0 rounded-md" />
                       <div className="min-w-0">
                         <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
-                          {course.code} · {batch} · {course.termLabel}
+                          {[course.termLabel.includes(course.code) ? null : course.code, batch, course.termLabel].filter(Boolean).join(" · ")}
                         </p>
                         <h3 className="font-semibold leading-snug">{course.title}</h3>
                       </div>
@@ -105,12 +105,12 @@ export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[
                       </li>
                     </ul>
                     <div className="mt-auto flex flex-wrap gap-2 p-5 pt-4">
-                      <Link href={`/ta/courses/${course.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-aub-950 px-3 py-1.5 text-sm font-semibold text-white hover:bg-aub-800">
+                      <Link href={`/ta/courses/${course.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-aub-950 px-4 py-2 text-sm font-semibold text-white hover:bg-aub-800">
                         Open <ArrowRight className="h-4 w-4" />
                       </Link>
                       <Link
                         href={`/ta/courses/${course.id}#grading`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-heather-200 px-3 py-1.5 text-sm font-semibold text-aub-950 hover:bg-heather-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-heather-200 px-4 py-2 text-sm font-semibold text-aub-950 hover:bg-heather-50"
                       >
                         <ClipboardCheck className="h-4 w-4" /> Grade
                       </Link>
@@ -125,29 +125,38 @@ export default function TaHome({ runs, plain = [] }: { runs: Run[]; plain?: Run[
       })}
 
       {plain.length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold">Outline not added yet</h2>
-          <p className="mb-3 text-sm text-heather-700">Sessions and assignments come once the outline is added. You can already set the course pictures and the team&apos;s photos and bios.</p>
-          <ul className="divide-y divide-heather-100 rounded-xl bg-white ring-1 ring-heather-100">
+        // Folded away: these courses need nothing until their outline is added (and the list is long).
+        <details className="group rounded-xl bg-white ring-1 ring-heather-100">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block font-semibold">Outline not added yet · {plain.length}</span>
+              <span className="block text-sm text-heather-700">You can already set their pictures and the team&apos;s photos and bios.</span>
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-heather-700 group-open:hidden">Show</span>
+            <span className="hidden shrink-0 text-sm font-semibold text-heather-700 group-open:inline">Hide</span>
+          </summary>
+          <ul className="divide-y divide-heather-100 border-t border-heather-100">
             {plain.map(({ course, batch }) => (
-              <li key={course.id} className="flex flex-wrap items-center gap-3 p-4">
-                <CourseImage course={course} kind="card" className="h-8 w-20 shrink-0 rounded-md" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
-                    {course.code} · {batch} · {course.termLabel}
-                  </p>
-                  <p className="font-semibold leading-snug">{course.title}</p>
+              <li key={course.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <CourseImage course={course} kind="card" className="h-8 w-14 shrink-0 rounded-md sm:w-20" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold uppercase tracking-wider text-heather-600">
+                      {[course.termLabel.includes(course.code) ? null : course.code, batch, course.termLabel].filter(Boolean).join(" · ")}
+                    </p>
+                    <p className="font-semibold leading-snug">{course.title}</p>
+                  </div>
                 </div>
                 <Link
                   href={`/ta/courses/${course.id}#look`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-heather-200 px-3 py-1.5 text-sm font-semibold text-aub-950 hover:bg-heather-50"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-heather-200 px-3 py-2 text-sm font-semibold text-aub-950 hover:bg-heather-50"
                 >
                   <ImageIcon className="h-4 w-4" /> Pictures &amp; team
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </div>
   );
