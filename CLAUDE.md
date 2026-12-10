@@ -43,7 +43,7 @@ check after each commit that it has no changes. Never give the owner a bare file
   information split into pages, the same look everywhere.
 
 ## Where things stand (7 Dec 2026)
-All of this is live and the database is up to date (owner ran setup.sql up to 0015; 0016 (Release grades, Step 33) waits for the owner to run setup.sql):
+All of this is live and the database is up to date (owner ran setup.sql up to 0016, 10 Dec):
 - Canvas-like course pages, first-time **tour** (once per account, `components/Tour.tsx`), Help page.
 - Picture **cropping** for course pictures and photos (`components/ImageCropper.tsx`, shapes in `lib/pictureShapes.ts`).
 - **Hand-in time** stamped by the database; late shown; uploads close at the deadline.
@@ -82,6 +82,8 @@ pilot: read the backlog, ask which points to build, start with the "B. To build 
   appears once Vercel has `NEXT_PUBLIC_SIGNIN_CODE` = `on`; set it after changing the templates).
 - Resend (custom email sending, `docs/SETUP.md` Part 6): removes Supabase's few-emails-per-hour limit before a pilot
   room signs in together.
+
+- **Batch 3** (owner, 10 Dec): add later, when its course plan is ready (plans live in `lib/mock/`).
 
 ## Open questions for the owner
 1. Email reminders: who manages KBU's email domain (DNS records for Resend)? Is email **on by default** for the courses
