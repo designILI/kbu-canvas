@@ -8,8 +8,8 @@ Who: S = student, F = faculty/TA, O = office. Source: the session note in `sessi
 
 | # | Date | Who | Where in KBU Canvas | What they said / saw | Status | Notes |
 |---|------|-----|---------------------|----------------------|--------|-------|
-| 1 | 7 Dec 2026 | O | Dashboard (phone) | To Do and Coming Up are far down, below all courses | Decide | Proposed: To Do under the welcome card |
-| 2 | 7 Dec 2026 | O | Onboarding checklist | Real students see the prototype's sample ticks | To do | Save ticks per person before the pilot (PILOT-PLAN B1) |
+| 1 | 7 Dec 2026 | O | Dashboard (phone) | To Do and Coming Up are far down, below all courses | Done | Step 26: To Do under the welcome card |
+| 2 | 7 Dec 2026 | O | Onboarding checklist | Real students see the prototype's sample ticks | Done | Step 34. Needs setup.sql run with 0017 |
 | 3 | 7 Dec 2026 | O | Reminders | Email reminders need KBU's email sender | Decide | Who manages KBU's domain? On by default? |
 | 4 | 7 Dec 2026 | (build check) | Dashboard, To Do, course pages | "Today" is fixed at 7 Dec 2026 (the prototype's day) on the live site too, so "days until" and due labels will stop moving | Done | 7 Dec: `appToday()` everywhere; course status follows the term dates (Step 24) |
 

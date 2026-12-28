@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Building2, Check, CircleAlert, Clock3, ListChecks, ListOrdered, Table2, UserRound } from "lucide-react";
 import type { Task } from "@/lib/types";
-import { setTick, useTasks } from "@/lib/ticks";
+import { reloadTicks, setTick, useTasks, useTickState } from "@/lib/ticks";
+import { useSession } from "./Session";
 import { courseById } from "@/lib/mock/data";
 import { dayMonth, daysUntil, dueLabel, shortDate } from "@/lib/format";
 import { ToConfirmFlag } from "./ui";
@@ -48,9 +49,28 @@ export default function Checklist({ tasks, today }: { tasks: Task[]; today: stri
   }, [view, focus]);
 
   const done = rows.filter((r) => r.isDone).length;
+  const { status, saveFailed } = useTickState();
+  const preview = useSession().preview;
+
+  if (status === "loading") return <p className="rounded-xl bg-white p-5 text-sm text-heather-700 ring-1 ring-heather-100">Opening your checklist…</p>;
+  if (status === "failed")
+    return (
+      <div role="alert" className="rounded-xl bg-due-50 p-5 text-sm font-semibold text-due-600">
+        <p>Couldn&apos;t load your checklist. Check your connection.</p>
+        <button type="button" onClick={reloadTicks} className="mt-3 rounded-lg bg-aub-950 px-4 py-2.5 text-white hover:bg-aub-800">
+          Try again
+        </button>
+      </div>
+    );
 
   return (
     <div className="space-y-5">
+      {preview && <p className="rounded-xl bg-cream-100 p-4 text-sm text-aub-900">Preview: this is how a new student&apos;s checklist looks. Ticking is off here.</p>}
+      {saveFailed && (
+        <p role="alert" className="rounded-xl bg-due-50 p-4 text-sm font-semibold text-due-600">
+          That tick wasn&apos;t saved. Check your connection and tick it again.
+        </p>
+      )}
       <section className="rounded-2xl bg-white p-6 shadow-[0_1px_3px_rgba(30,14,42,0.06)] ring-1 ring-heather-100">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -104,6 +124,7 @@ export default function Checklist({ tasks, today }: { tasks: Task[]; today: stri
 /* ---------- shared bits ---------- */
 
 function TickBox({ row }: { row: Row }) {
+  const { preview } = useSession();
   if (row.by === "office") {
     return (
       <span
@@ -120,7 +141,7 @@ function TickBox({ row }: { row: Row }) {
       role="checkbox"
       aria-checked={row.isDone}
       aria-label={`${row.isDone ? "Mark as not done" : "Mark as done"}: ${row.title}`}
-      disabled={row.done}
+      disabled={row.done || preview}
       onClick={() => setTick(row.id, !row.isDone)}
       className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition ${
         row.isDone ? "border-ok-600 bg-ok-600 text-white" : "border-heather-400 bg-white text-transparent hover:border-rose-500 hover:text-rose-200"
@@ -286,6 +307,7 @@ function Deadlines({ rows, today }: { rows: Row[]; today: string }) {
 /* ---------- Task details ---------- */
 
 function Details({ rows, today, focus }: { rows: Row[]; today: string; focus?: string }) {
+  const { preview } = useSession();
   return (
     <div className="space-y-4">
       {rows.map((r) => {
@@ -322,8 +344,9 @@ function Details({ rows, today, focus }: { rows: Row[]; today: string; focus?: s
                 ) : (
                   <button
                     type="button"
+                    disabled={preview}
                     onClick={() => setTick(r.id, !r.isDone)}
-                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
+                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${
                       r.isDone ? "border border-heather-200 bg-white text-aub-950 hover:bg-heather-50" : "bg-aub-950 text-white hover:bg-aub-800"
                     }`}
                   >

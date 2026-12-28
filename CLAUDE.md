@@ -33,7 +33,7 @@ check after each commit that it has no changes. Never give the owner a bare file
 - Course outlines, sessions, assignments and dates are in code (`lib/mock/`); the teaching team's changes are in the
   `course_edits` table and applied with `applyEdits()`. Times are India time (`lib/format.ts`). "Today" is always `appToday()` (real date live, 7 Dec 2026 in the
   prototype), never `SAMPLE_TODAY` directly; course status follows the term dates (`statusOn()`).
-- Database: numbered files in `supabase/migrations/` (0001–0016 so far). After adding one: `node scripts/setup-sql.mjs`
+- Database: numbered files in `supabase/migrations/` (0001–0017 so far). After adding one: `node scripts/setup-sql.mjs`
   rebuilds `supabase/setup.sql`; add checks to `tests/tests.sql`; `PGHOST=/tmp PGUSER=postgres npm run test:db`
   (172 PASS now; needs a local Postgres, see README). New functions: revoke from public/anon, grant explicitly.
 - Before committing: `npx tsc --noEmit && npx eslint . && npm run build && npm run test:video && npm run test:dates`; trust the build's exit
@@ -83,6 +83,7 @@ pilot: read the backlog, ask which points to build, start with the "B. To build 
 - Resend (custom email sending, `docs/SETUP.md` Part 6): removes Supabase's few-emails-per-hour limit before a pilot
   room signs in together.
 
+- **0017 (each student's own checklist): run `supabase/setup.sql` once more.** Until then the checklist works as before.
 - **Batch 3** (owner, 10 Dec): add later, when its course plan is ready (plans live in `lib/mock/`).
 
 ## Open questions for the owner

@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, CircleAlert, ClipboardCheck, ClipboardList } from "lucide-react";
 import type { Task } from "@/lib/types";
-import { useTasks } from "@/lib/ticks";
+import { useTasks, useTickState } from "@/lib/ticks";
 import { dayMonth, daysUntil } from "@/lib/format";
 import ProgressRing from "./ProgressRing";
 
@@ -47,6 +47,8 @@ export function OnboardingProgress({ tasks, today, href, children }: { tasks: Ta
 /** Welcome card: one calm line when something is overdue or due within a week, linking to the most urgent task. */
 export function DueNotice({ tasks, today, checklistPath }: { tasks: Task[]; today: string; checklistPath: string }) {
   const { open, overdue } = useCounts(tasks, today);
+  const { status } = useTickState();
+  if (status === "loading" || status === "failed") return null;
   const soon = open.filter((t) => {
     const d = daysUntil(t.due, today);
     return d >= 0 && d <= 7;

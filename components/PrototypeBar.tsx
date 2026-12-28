@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FlaskConical, LogOut, MessageSquareText, Users } from "lucide-react";
+import { FlaskConical, ListChecks, LogOut, MessageSquareText, Users } from "lucide-react";
 import StudentSwitch from "./StudentSwitch";
 import { currentView, viewsFor } from "@/lib/currentStudent";
 import { getAccess } from "@/lib/access";
@@ -33,6 +33,11 @@ export default async function PrototypeBar() {
         {a.admin && (
           <Link href="/admin/people" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-peach-200">
             <Users className="h-3.5 w-3.5" /> People
+          </Link>
+        )}
+        {a.admin && (
+          <Link href="/admin/checklist" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-peach-200">
+            <ListChecks className="h-3.5 w-3.5" /> Onboarding
           </Link>
         )}
         {a.admin && (

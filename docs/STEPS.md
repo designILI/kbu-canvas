@@ -469,3 +469,13 @@ The owner chose all 12 main problems, a **Release grades** step (database file 0
   who is ready or already in the batch, up to 300 at a time, then a summary); search; removing a person or admin
   explains what happens and asks first. Creating a new batch (Batch 3) is not built: its course plans live in code.
 - Feedback button on phones tucks away while scrolling down.
+
+## Step 34: Each student's own onboarding checklist (28 Dec 2026)
+- **Before:** ticks stayed on the student's device, and everyone started from the sample ticks.
+- **Now** (`0017_task_ticks.sql`, table `task_ticks`): ticks are saved with the account, on every device. Students tick
+  their own tasks; an office task is done only from an office tick (database rule, tested). Dashboard, To Do and the
+  toolkit follow the same ticks. A tick that doesn't save is taken back and the page says so.
+- **Office: Onboarding** (`/admin/checklist`): every Batch 2 student who has signed in, the office's tasks to tick, and
+  how many of their own tasks they have done.
+- Batch 1's onboarding stays finished. "Submit your Year 1 portfolio" for Batch 1 still comes from the data.
+- **To switch on:** run `supabase/setup.sql` again. Until then the site behaves as before.

@@ -464,6 +464,39 @@ select tests.login('stranger'); set role authenticated;
 select tests.ok((select count(*) from public.feedback) = 1, 'a sender still sees only their own');
 reset role;
 
+-- ---------------- each student's own checklist (0017) ----------------
+select tests.login('student.b2'); set role authenticated;
+insert into public.task_ticks (student_id, task_id) values (auth.uid(), 't3');
+select tests.ok((select count(*) from public.task_ticks) = 1, 'a student ticks a task of their own');
+select tests.expect_error($$insert into public.task_ticks (student_id, task_id, office) values (auth.uid(), 't1', true)$$, 'row-level security', 'but cannot give an office tick');
+select tests.expect_error($$insert into public.task_ticks (student_id, task_id) values (tests.id('other.b2'), 't3')$$, 'row-level security', 'and cannot tick for someone else');
+select tests.expect_error($$select * from public.office_checklist('b2')$$, 'Only the Admin', 'and cannot see everyone''s checklist');
+reset role;
+select tests.login('other.b2'); set role authenticated;
+select tests.ok((select count(*) from public.task_ticks) = 0, 'another student sees none of it');
+delete from public.task_ticks;
+reset role;
+select tests.ok((select count(*) from public.task_ticks) = 1, 'and cannot remove it');
+select tests.login('stranger'); set role authenticated;
+select tests.expect_error($$insert into public.task_ticks (student_id, task_id) values (auth.uid(), 't3')$$, 'row-level security', 'someone in no batch has no checklist');
+reset role;
+select tests.login('office'); set role authenticated;
+insert into public.task_ticks (student_id, task_id, office) values (tests.id('student.b2'), 't1', true);
+select tests.ok((select mine = '{t3}' and office = '{t1}' from public.office_checklist('b2') where user_id = tests.id('student.b2')), 'the office ticks its task and sees both kinds of tick');
+select tests.expect_error($$insert into public.task_ticks (student_id, task_id) values (tests.id('student.b2'), 't6')$$, 'row-level security', 'the office cannot tick a student''s own task');
+reset role;
+select tests.login('student.b2'); set role authenticated;
+delete from public.task_ticks;
+select tests.ok((select array_agg(task_id) from public.task_ticks) = '{t1}', 'a student unticks their own task, never the office''s');
+reset role;
+select tests.login('office'); set role authenticated;
+delete from public.task_ticks where student_id = tests.id('student.b2') and task_id = 't1' and office;
+select tests.ok((select count(*) from public.task_ticks) = 0, 'the office can take its tick back');
+reset role;
+select tests.login(''); set role anon;
+select tests.expect_error($$select * from public.task_ticks$$, 'permission denied', 'visitors read nothing');
+reset role;
+
 -- ---------------- the office sees and removes ----------------
 select tests.login('office'); set role authenticated;
 select tests.ok((select count(*) from public.grades) = 1 and public.is_course_staff('b1-course-3'), 'an Admin sees every course');

@@ -6,7 +6,7 @@ import { ChevronDown, ChevronUp, CircleAlert, ClipboardCheck } from "lucide-reac
 import type { Task } from "@/lib/types";
 import { courseById } from "@/lib/mock/data";
 import { daysUntil, dueLabel } from "@/lib/format";
-import { useTasks } from "@/lib/ticks";
+import { useTasks, useTickState } from "@/lib/ticks";
 
 /** To Do list: tasks not yet done, overdue first, then by due date. The first few show; "Show all" opens the rest in place. */
 export default function TaskList({
@@ -26,6 +26,9 @@ export default function TaskList({
   const open = useTasks(tasks)
     .filter((t) => !t.isDone)
     .sort((a, b) => a.due.localeCompare(b.due));
+  const { status } = useTickState();
+  if (status === "loading") return <p className="text-sm text-heather-600">Opening…</p>;
+  if (status === "failed") return <p className="text-sm text-heather-700">Couldn&apos;t load your list. Reload the page.</p>;
   if (!open.length) return <p className="text-sm text-heather-600">Nothing to do right now.</p>;
   const shown = all ? open : open.slice(0, limit);
   return (
