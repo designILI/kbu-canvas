@@ -1,6 +1,6 @@
 "use server";
 // Sends a teaching team message: saved by the database (which checks who may send to whom), then emailed
-// when an email sender is set up in Vercel (RESEND_API_KEY + EMAIL_FROM, e.g. "KBU Canvas <canvas@mel.kbu.edu>").
+// when an email sender is set up in Vercel (RESEND_API_KEY + EMAIL_FROM, e.g. "KBU Learn <canvas@mel.kbu.edu>").
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { allCourses } from "@/lib/mock/data";
@@ -24,7 +24,7 @@ export async function sendCourseMessage(
   const course = allCourses().find((r) => r.course.id === courseId)?.course;
   const h = await headers();
   const site = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-  const text = `${body.trim()}\n\n—\n${course ? `${course.code} · ${course.title}\n` : ""}Read it in KBU Canvas: ${site}/inbox`;
+  const text = `${body.trim()}\n\n—\n${course ? `${course.code} · ${course.title}\n` : ""}Read it in KBU Learn: ${site}/inbox`;
   const emails = people.filter((p) => p.email).map((p) => ({ from, to: [p.email], subject: `${course ? `[${course.code}] ` : ""}${subject.trim()}`, text }));
   try {
     for (let i = 0; i < emails.length; i += 100) {

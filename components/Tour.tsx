@@ -176,8 +176,8 @@ function WelcomePicture() {
   return (
     <div className="relative h-52 overflow-hidden rounded-2xl bg-aub-950 sm:h-56">
       <MountainBand palette={0} sky="#1e0e2a" className="absolute inset-x-0 bottom-0 h-3/5 w-full opacity-90" />
-      <div className="absolute left-1/2 top-8 -translate-x-1/2 rounded-xl bg-cream-50 p-2.5 shadow">
-        <Image src="/brand/kbu-mark.png" alt="" width={160} height={74} className="h-10 w-auto" />
+      <div className="absolute left-1/2 top-8 -translate-x-1/2">
+        <Image src="/brand/learn-logo.png" alt="" width={192} height={192} className="h-20 w-auto" />
       </div>
     </div>
   );
@@ -235,7 +235,7 @@ function SameAsStudentsPicture() {
 
 const STUDENT: Step[] = [
   {
-    title: "Welcome to KBU Canvas",
+    title: "Welcome to KBU Learn",
     text: "Everything for your MEL courses is in one place: classes, readings, hand-ins and messages. This tour takes about a minute.",
     picture: <WelcomePicture />,
   },

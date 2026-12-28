@@ -1069,7 +1069,7 @@ function Messages({ course, batch, onSaved }: { course: Course; batch: string; o
           >
             <Send className="h-4 w-4" /> {busy ? "Sending…" : `Send to ${count} ${count === 1 ? "person" : "people"}`}
           </button>
-          <span className="text-xs text-heather-600">They read it in their Inbox in KBU Canvas{session.live ? ", and by email once email is set up" : ""}.</span>
+          <span className="text-xs text-heather-600">They read it in their Inbox in KBU Learn{session.live ? ", and by email once email is set up" : ""}.</span>
         </div>
       </section>
 
@@ -1324,7 +1324,7 @@ function Grading({ course, batch, outline, onSaved }: { course: Course; batch: s
       </div>
 
       <p className="text-sm text-heather-700">
-        {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}, ${time(a.due)} (India time). Hand-in times are recorded by KBU Canvas.`}{" "}
+        {a.handIn === false ? "Nothing to upload: grade from the sessions." : `Due ${weekdayDate(a.due)}, ${time(a.due)} (India time). Hand-in times are recorded by KBU Learn.`}{" "}
         {course.status === "upcoming" && "The course hasn't opened, so nothing is handed in yet. "}
         {!live && (
           <>

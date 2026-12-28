@@ -90,7 +90,7 @@ function emailFor(t: Target, it: DueItem, site: string) {
       `Hand it in: ${link}`,
       "",
       "—",
-      `You get this because you turned on deadline reminders for this course in KBU Canvas. To change it, open the course's Assignments page or the Calendar: ${site}/calendar`,
+      `You get this because you turned on deadline reminders for this course in KBU Learn. To change it, open the course's Assignments page or the Calendar: ${site}/calendar`,
     ].join("\n"),
   };
 }

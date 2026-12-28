@@ -102,7 +102,7 @@ export default function FeedbackInbox() {
                 </div>
                 <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-aub-900">{f.message}</p>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-heather-700">
-                  {/* Only pages inside KBU Canvas become links (the text is whatever the sender's browser sent). */}
+                  {/* Only pages inside KBU Learn become links (the text is whatever the sender's browser sent). */}
                   {f.page &&
                     (/^\/(?!\/)[\w\-./#?=&%]*$/.test(f.page) ? (
                       <a href={f.page} className="inline-flex items-center gap-1 underline">

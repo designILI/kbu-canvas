@@ -100,7 +100,7 @@ export const TO_CONFIRM: ToConfirmItem[] = [
     id: "year-plan-2027",
     topic: "2027 courses for both batches",
     placeholder: "From \"Batch 1 year 2 courses and Batch 2 year 1 courses 2027\": Batch 1: Harvard Leadership for Learning + Introduction to the Leadership Project (T1), School Leadership 1 (T2), School Leadership 2 (T3), Data Wise (T4), Mentoring (T5, 4 weeks) + Leadership in Higher Education (T5, 2 weeks), Leadership Project and Portfolio (T6, double credit). Batch 2: MEL 701 (T1), then the same T2–T5 courses; Term 6 shown as \"MEL 702 or MEL 703\".",
-    ask: "Batch 2's Term 5 second course (\"??\" in the plan) and Term 6 course (not decided yet, 7 Dec 2026); faculty marked with \"?\" in the plan (Mentoring); whether the two Harvard courses run inside KBU Canvas or on Harvard's platform; course codes for the new courses.",
+    ask: "Batch 2's Term 5 second course (\"??\" in the plan) and Term 6 course (not decided yet, 7 Dec 2026); faculty marked with \"?\" in the plan (Mentoring); whether the two Harvard courses run inside KBU Learn or on Harvard's platform; course codes for the new courses.",
     where: "lib/mock/data.ts (courses for both batches)",
   },
   {
@@ -184,7 +184,7 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   {
     id: "hand-in",
     topic: "Handing in work",
-    placeholder: "Students upload a file in Canvas: PDF, Word, PowerPoint or images, up to 20 MB, and can replace it until the due date (in the prototype only the file's name is kept, on the student's own device).",
+    placeholder: "Students upload a file in KBU Learn: PDF, Word, PowerPoint or images, up to 20 MB, and can replace it until the due date (in the prototype only the file's name is kept, on the student's own device).",
     ask: "Which file types and sizes to allow, whether late work can be uploaded, and whether TAs return marked-up files.",
     where: "components/HandIn.tsx",
   },
@@ -211,8 +211,8 @@ export const TO_CONFIRM: ToConfirmItem[] = [
   },
   {
     id: "email-sender",
-    topic: "Emails from KBU Canvas",
-    placeholder: "Messages to students reach their KBU Canvas Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.",
+    topic: "Emails from KBU Learn",
+    placeholder: "Messages to students reach their KBU Learn Inbox. Email copies are off until an email sender (Resend) is connected with a KBU address to send from.",
     ask: "The KBU address messages should come from (e.g. canvas@mel.kbu.edu), and who can add the email-sending records to KBU's domain.",
     where: "app/messageActions.ts, docs/SETUP.md Part 6",
   },

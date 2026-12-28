@@ -26,8 +26,8 @@ export default function GlobalRail() {
       aria-label="Main"
       className="flex items-center gap-0.5 bg-aub-950 px-1.5 py-1 md:sticky md:top-0 md:h-screen md:flex-col md:items-stretch md:overflow-visible md:px-0 md:py-3"
     >
-      <Link href="/dashboard" className="mr-0.5 flex shrink-0 items-center justify-center rounded-md bg-cream-50 p-1 md:mx-3 md:mb-4 md:mr-3 md:rounded-lg md:p-2" title="KBU Canvas">
-        <Image src="/brand/kbu-mark.png" alt="KBU" width={160} height={74} className="h-4 w-auto sm:h-5 md:h-auto md:w-full" priority />
+      <Link href="/dashboard" className="mr-0.5 flex shrink-0 items-center justify-center md:mx-2 md:mb-4 md:mr-2" title="KBU Learn">
+        <Image src="/brand/learn-logo.png" alt="KBU Learn" width={192} height={192} className="h-7 w-auto sm:h-8 md:h-auto md:w-full" priority />
       </Link>
       {ITEMS.map(({ href, label, icon: Icon, match }) => {
         const active = path === href || path.startsWith(href + "/") || (match && path.startsWith(match));

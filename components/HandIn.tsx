@@ -234,7 +234,7 @@ export default function HandIn({
         )
       )}
       <p className="text-xs text-heather-600">
-        {session.live ? "The time you hand in is recorded by KBU Canvas. Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
+        {session.live ? "The time you hand in is recorded by KBU Learn. Only you and this course's teaching team can open your file." : "Prototype: your file stays on your computer; only its name is kept on this device."}
       </p>
     </div>
   );

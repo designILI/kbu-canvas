@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Lets students add KBU Canvas to their phone's home screen (needed on iPhones for notifications).
+// Lets students add KBU Learn to their phone's home screen (needed on iPhones for notifications).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "KBU Canvas",
-    short_name: "KBU Canvas",
+    name: "KBU Learn",
+    short_name: "KBU Learn",
     description: "MEL at Khangchendzonga Buddhist University",
     start_url: "/dashboard",
     display: "standalone",

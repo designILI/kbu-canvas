@@ -78,7 +78,7 @@ function buildItems(courses: Course[], events: CalendarEvent[], edits: ReturnTyp
 const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
 function toIcs(items: Item[], remind: string[], handed: (it: Item) => boolean, origin: string): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KBU Canvas//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:KBU Canvas", "X-WR-TIMEZONE:Asia/Kolkata"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KBU Learn//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:KBU Learn", "X-WR-TIMEZONE:Asia/Kolkata"];
   const stamp = icsTime(new Date().toISOString());
   for (const it of items) {
     const end = it.end ?? new Date(Date.parse(it.start) + (it.kind === "due" ? 0 : 90 * 60000)).toISOString();
@@ -91,7 +91,7 @@ function toIcs(items: Item[], remind: string[], handed: (it: Item) => boolean, o
       `SUMMARY:${icsText((it.course ? `[${it.course.code}] ` : "") + it.title)}`,
       ...(it.where ? [`LOCATION:${icsText(it.where)}`] : []),
       ...(it.href || it.zoom
-        ? [`DESCRIPTION:${icsText([it.zoom ? `Join on Zoom: ${it.zoom}` : "", it.href ? `In KBU Canvas: ${origin}${it.href}` : ""].filter(Boolean).join("\n"))}`]
+        ? [`DESCRIPTION:${icsText([it.zoom ? `Join on Zoom: ${it.zoom}` : "", it.href ? `In KBU Learn: ${origin}${it.href}` : ""].filter(Boolean).join("\n"))}`]
         : []),
       ...(it.href ? [`URL:${origin}${it.href}`] : []),
       // A deadline's entry starts 30 minutes before it; for courses with reminders on, an alarm rings then (not once handed in).

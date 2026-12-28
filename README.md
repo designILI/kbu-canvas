@@ -1,4 +1,4 @@
-# KBU Canvas
+# KBU Learn
 
 An online learning platform for graduate students at KBU, in the spirit of the
 graduate coursework portals at Harvard, HBS and MIT.

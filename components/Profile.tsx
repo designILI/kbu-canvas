@@ -118,7 +118,7 @@ export function MyProfilePage() {
   }, [live, userId]);
 
   const dirty = !!p && !!saved && JSON.stringify(p) !== JSON.stringify(saved);
-  // Changes not saved: warn before closing the tab, and before following a link inside KBU Canvas.
+  // Changes not saved: warn before closing the tab, and before following a link inside KBU Learn.
   useEffect(() => {
     if (!dirty) return;
     const onUnload = (e: BeforeUnloadEvent) => {

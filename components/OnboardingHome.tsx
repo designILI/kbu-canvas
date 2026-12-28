@@ -137,7 +137,7 @@ export default function OnboardingHome({ course, data }: { course: Course; data:
             <h2 className="text-lg font-semibold">
               Welcome video <ToConfirmFlag id="welcome-video" />
             </h2>
-            <p className="mt-1 text-sm text-heather-700">A short tour of KBU Canvas and this onboarding course from the MEL team. The video and its transcript will be added here.</p>
+            <p className="mt-1 text-sm text-heather-700">A short tour of KBU Learn and this onboarding course from the MEL team. The video and its transcript will be added here.</p>
           </div>
         </Card>
 

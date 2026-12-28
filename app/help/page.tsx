@@ -57,13 +57,13 @@ const STUDENT: Group[] = [
     title: "Reminders and your phone",
     answers: [
       {
-        q: "Can KBU Canvas remind me about deadlines?",
+        q: "Can KBU Learn remind me about deadlines?",
         a: "Yes. Turn on reminders for a course (on its Home page, or in the Calendar under Deadline reminders) and you get a reminder 30 minutes before each deadline.",
         link: { href: "/calendar", label: "Open the Calendar" },
       },
       {
-        q: "Using KBU Canvas on a phone or with little data",
-        a: "Everything works on a phone. Pages are light; videos and big files only load when you open them. “Add to my calendar” in the Calendar puts sessions and deadlines in your phone's own calendar, so you see them without opening KBU Canvas.",
+        q: "Using KBU Learn on a phone or with little data",
+        a: "Everything works on a phone. Pages are light; videos and big files only load when you open them. “Add to my calendar” in the Calendar puts sessions and deadlines in your phone's own calendar, so you see them without opening KBU Learn.",
       },
       { q: "How do I tell you something isn't working?", a: "Press Feedback (the round button at the bottom right on a phone, or in the left-hand menu on a computer). Choose Problem, Idea or Question and write a few words." },
     ],
@@ -101,7 +101,7 @@ export default async function HelpPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold text-aub-950">Take the tour</h2>
         <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[15px] text-aub-900">A one-minute walk through KBU Canvas, with pictures.</p>
+          <p className="text-[15px] text-aub-900">A one-minute walk through KBU Learn, with pictures.</p>
           <div className="flex flex-wrap gap-2">
             {view !== "ta" && <Tour kind="student" button="Student tour" />}
             {teaches && <Tour kind="teaching" button="Teaching tour" />}

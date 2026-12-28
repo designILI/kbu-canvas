@@ -1,5 +1,5 @@
 // "Get to Know KBU" in the onboarding course: the university, its values, the MEL programme, the year,
-// who is who in KBU Canvas, KBU's leadership, how KBU is run, the campus and contacts. From kbu.edu.in
+// who is who in KBU Learn, KBU's leadership, how KBU is run, the campus and contacts. From kbu.edu.in
 // (About, Governance, Campus, Contact; read 7 Dec 2026) and KBU's 2027 plan; placeholders are flagged.
 import Link from "next/link";
 import { BookOpen, Building2, CalendarRange, Compass, GraduationCap, Landmark, Mail, MapPin, Mountain, Phone, Users } from "lucide-react";
@@ -20,7 +20,7 @@ const ROLES = [
   ["Audit student", "Follows one or more courses as an observer: reads and takes part, without hand-ins or grades."],
   ["Instructor", "Leads a course: designs the sessions, teaches, and grades with the TA."],
   ["Teaching Assistant (TA)", "Your first point of contact in a course: small groups, questions, deadlines, your journal. A TA may help on several courses."],
-  ["Admin", "Looks after KBU Canvas as a whole and adds everyone to their batch and courses."],
+  ["Admin", "Looks after KBU Learn as a whole and adds everyone to their batch and courses."],
 ];
 
 const BODIES = [
@@ -200,7 +200,7 @@ export default function GetToKnowKbu({ data }: { data: StudentData }) {
 
       <section className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
-          <SectionTitle icon={<Users className="h-4 w-4 text-rose-500" />}>Who is who in KBU Canvas</SectionTitle>
+          <SectionTitle icon={<Users className="h-4 w-4 text-rose-500" />}>Who is who in KBU Learn</SectionTitle>
           <dl className="divide-y divide-heather-100 text-sm">
             {ROLES.map(([r, t]) => (
               <div key={r} className="grid gap-1 py-2.5 sm:grid-cols-[11rem_1fr]">

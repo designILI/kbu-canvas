@@ -1,4 +1,4 @@
-// The shapes of KBU Canvas data. Everything a programme can differ in (its words,
+// The shapes of KBU Learn data. Everything a programme can differ in (its words,
 // its terms, its onboarding groups) lives in data, so a new KBU programme is added
 // as data, not as new screens.
 

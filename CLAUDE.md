@@ -1,9 +1,9 @@
-# CLAUDE.md — KBU Canvas
+# CLAUDE.md — KBU Learn
 
 Read this first, then `docs/STEPS.md` (every step so far) and `docs/DECISIONS.md` before changing anything.
 
 ## What this is
-**KBU Canvas**: the online learning platform for the MEL (Master of Arts in Educational Leadership) graduate students
+**KBU Learn** (called KBU Canvas until 28 Dec 2026; the repository, Supabase project and web address keep the name kbu-canvas): the online learning platform for the MEL (Master of Arts in Educational Leadership) graduate students
 at Khangchendzonga Buddhist University, Sikkim, in the spirit of Harvard's Canvas. Live at https://kbu-canvas.vercel.app
 (Vercel, deploys on every push to `main`). Database: its own Supabase project **kbu-canvas**
 (`xcpvyfpcnjrpfunnnmpa.supabase.co`, Mumbai).

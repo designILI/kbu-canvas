@@ -27,7 +27,7 @@ const MESSAGES: Record<string, string> = {
     ? "That sign-in link didn't work. It may have expired, or opened in a different browser. Ask for a new email and type the code from it instead."
     : "That sign-in link didn't work. It may have expired, or opened in a different browser. Ask for a new email and open its link in this browser.",
   "bad-code": "Please type the code from the email: only the numbers.",
-  "wrong-code": "That code didn't match. Check the newest email from KBU Canvas and try again.",
+  "wrong-code": "That code didn't match. Check the newest email from KBU Learn and try again.",
   "code-expired": "That code has expired. Ask for a new email below.",
   "google-off": "Google sign-in isn't switched on yet. Please use the email instead.",
   "wrong-password": "Wrong email or password.",
@@ -43,8 +43,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <section className="relative hidden overflow-hidden rounded-2xl bg-aub-950 text-white md:block">
         <MountainBand palette={1} className="h-40 w-full" />
         <div className="p-7">
-          <Image src="/brand/kbu-mark.png" alt="" width={160} height={74} className="h-10 w-auto rounded bg-cream-50 p-1" />
-          <h2 className="mt-4 text-2xl font-semibold">KBU Canvas</h2>
+          <Image src="/brand/learn-logo.png" alt="" width={192} height={192} className="h-12 w-12" />
+          <h2 className="mt-4 text-2xl font-semibold">KBU Learn</h2>
           <p className="mt-2 text-sm text-heather-200">Courses, readings, hand-ins and feedback for KBU&apos;s graduate programmes.</p>
         </div>
       </section>
@@ -52,9 +52,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <section>
         {/* Phone: the KBU mark and a welcome line (the picture panel is for wider screens) */}
         <div className="mb-6 flex items-center gap-3 md:hidden">
-          <Image src="/brand/kbu-mark.png" alt="" width={160} height={74} className="h-9 w-auto rounded bg-white p-1 ring-1 ring-heather-100" />
+          <Image src="/brand/learn-logo.png" alt="" width={192} height={192} className="h-10 w-10" />
           <div>
-            <p className="font-display text-lg font-semibold text-aub-950">KBU Canvas</p>
+            <p className="font-display text-lg font-semibold text-aub-950">KBU Learn</p>
             <p className="text-xs text-heather-700">Khangchendzonga Buddhist University · MEL</p>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                 </p>
               ) : (
                 <p className="mt-1 text-sm text-aub-900">
-                  We sent a sign-in link to <strong>{sent}</strong>. Open the email on this phone or computer and tap the link: it opens KBU Canvas. It works once and
+                  We sent a sign-in link to <strong>{sent}</strong>. Open the email on this phone or computer and tap the link: it opens KBU Learn. It works once and
                   expires in an hour. Not there after a minute? Look in Spam.
                 </p>
               )}

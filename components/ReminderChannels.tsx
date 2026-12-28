@@ -73,7 +73,7 @@ export default function ReminderChannels({ email: emailReady, phone: phoneReady 
     <div id="how-reminded" className="mt-4 border-t border-heather-100 pt-3">
       <h3 className="text-xs font-bold uppercase tracking-wider text-heather-600">How you&apos;re reminded</h3>
       <ul className="divide-y divide-heather-100">
-        <Row icon={<AlarmClock className="h-4 w-4" />} title="On KBU Canvas" sub="A red bar at the top while it's open" />
+        <Row icon={<AlarmClock className="h-4 w-4" />} title="On KBU Learn" sub="A red bar at the top while it's open" />
         {showEmail && (
           <Row icon={<Mail className="h-4 w-4" />} title="Email" sub={email ? "On: an email 30 minutes before" : "Off"}>
             <Switch on={email} label="Email reminders" onChange={(v) => void setReminderEmail(v).then(setMsg)} />
@@ -89,7 +89,7 @@ export default function ReminderChannels({ email: emailReady, phone: phoneReady 
                 : phone === "blocked"
                   ? "Blocked. Allow notifications for this site in your browser settings"
                   : phone === "install"
-                    ? <>On iPhone: tap <Share className="inline h-3 w-3" /> Share → Add to Home Screen, then open KBU Canvas from there</>
+                    ? <>On iPhone: tap <Share className="inline h-3 w-3" /> Share → Add to Home Screen, then open KBU Learn from there</>
                     : phone === "unsupported"
                       ? "This browser can't show notifications"
                       : "Off. Turn on for each phone you use"

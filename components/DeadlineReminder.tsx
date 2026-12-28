@@ -1,7 +1,7 @@
 "use client";
 // A reminder at the top of every page from 30 minutes before a deadline, for work the student hasn't handed in,
 // in the courses the student turned reminders on for (opt-in, components/ReminderToggle.tsx).
-// It uses the teaching team's latest dates and times, and the real clock. (Phone notifications when KBU Canvas
+// It uses the teaching team's latest dates and times, and the real clock. (Phone notifications when KBU Learn
 // isn't open, and calendar alarms, are separate: see the Calendar's download.)
 import Link from "next/link";
 import { useEffect, useState } from "react";

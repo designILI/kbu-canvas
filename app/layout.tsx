@@ -12,7 +12,7 @@ import { current } from "@/lib/currentStudent";
 import type { Course } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: { default: "KBU Canvas", template: "%s · KBU Canvas" },
+  title: { default: "KBU Learn", template: "%s · KBU Learn" },
   description: "Coursework for graduate students at Khangchendzonga Buddhist University.",
 };
 
@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </SessionProvider>
           </main>
           <footer className="border-t border-heather-100 px-6 pb-20 pt-5 text-xs text-heather-600 lg:px-8">
-            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Canvas{isLive ? "" : " prototype"}
+            © 2026 Khangchendzonga Buddhist University · Taktse Estate, Pangthang, East Sikkim · KBU Learn{isLive ? "" : " prototype"}
           </footer>
         </div>
       </body>

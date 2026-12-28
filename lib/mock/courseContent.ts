@@ -92,7 +92,7 @@ const TEAM: TeamMember[] = [
     initials: "TA",
     about: "Your first point of contact: runs small-group discussions, reads your journal and answers questions about the course.",
     officeHours: "Wednesdays, 7:00 – 8:00 pm, online (drop in)",
-    helpsWith: ["Questions about assignments and deadlines", "Your reflection journal", "Zoom, Google Drive and Canvas"],
+    helpsWith: ["Questions about assignments and deadlines", "Your reflection journal", "Zoom, Google Drive and KBU Learn"],
   },
   {
     role: "Visiting Resource Person",

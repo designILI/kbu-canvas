@@ -868,7 +868,7 @@ export function SyllabusView({ course }: { course: Course }) {
 const WHO_TO_ASK = [
   ["Ideas in the course, readings, your final paper", "Instructor"],
   ["Deadlines, assignments, your journal, more time", "Teaching Assistant (TA)"],
-  ["Zoom, Google Drive or Canvas problems", "Teaching Assistant (TA), then the programme office"],
+  ["Zoom, Google Drive or KBU Learn problems", "Teaching Assistant (TA), then the programme office"],
   ["Fees, documents, anything outside the course", "Programme office (Support & Contacts)"],
 ];
 
