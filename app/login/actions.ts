@@ -57,14 +57,14 @@ export async function verifyCode(form: FormData) {
   redirect(next);
 }
 
-// For testers: accounts made by the office in Supabase (Authentication → Users → Add user, "Auto Confirm User").
+// Email + password (pilot): accounts given a password by the office in Supabase (Authentication → Users → Add user, "Auto Confirm User").
 export async function signInWithPassword(form: FormData) {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   const next = safeNext(form.get("next"));
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/login?${q({ test: "1", error: error.message.toLowerCase().includes("invalid") ? "wrong-password" : "failed", email })}`);
+  if (error) redirect(`/login?${q({ error: error.message.toLowerCase().includes("invalid") ? "wrong-password" : "failed", email })}`);
   await supabase.rpc("claim_invites");
   redirect(next);
 }

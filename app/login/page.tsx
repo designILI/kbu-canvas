@@ -34,9 +34,9 @@ const MESSAGES: Record<string, string> = {
   failed: "Couldn't sign in. Please try again.",
 };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string; next?: string; email?: string; test?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string; next?: string; email?: string }> }) {
   if (!isLive) redirect("/dashboard");
-  const { error, sent, next = "/dashboard", email = "", test } = await searchParams;
+  const { error, sent, next = "/dashboard", email = "" } = await searchParams;
   const message = error ? (MESSAGES[error] ?? MESSAGES.failed) : null;
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-6 py-8 md:grid-cols-2 md:items-center md:py-10 lg:px-8">
@@ -122,7 +122,25 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </div>
         ) : (
           <div className="mt-6 space-y-6">
-            <form action={sendMagicLink} className="space-y-2">
+            {/* Pilot: sign in with email and password (accounts given a password by the office in Supabase) */}
+            <form action={signInWithPassword} className="space-y-2">
+              <input type="hidden" name="next" value={next} />
+              <label htmlFor="pw-email" className="flex items-center gap-1.5 text-sm font-semibold">
+                <Mail className="h-4 w-4 text-rose-500" /> Your email
+              </label>
+              <input id="pw-email" name="email" type="email" required autoComplete="username" defaultValue={email} placeholder="name@example.com" className={input} />
+              <label htmlFor="password" className="flex items-center gap-1.5 pt-1 text-sm font-semibold">
+                <KeyRound className="h-4 w-4 text-rose-500" /> Password
+              </label>
+              <input id="password" name="password" type="password" required autoComplete="current-password" className={input} />
+              <SubmitButton busy="Signing in…" className={primary}>
+                Sign in
+              </SubmitButton>
+            </form>
+
+            <details className="rounded-lg bg-cream-50 p-3 text-sm ring-1 ring-heather-100">
+              <summary className="cursor-pointer py-1 font-semibold text-heather-700">No password? Get a sign-in email instead</summary>
+            <form action={sendMagicLink} className="mt-3 space-y-2">
               <input type="hidden" name="next" value={next} />
               <label htmlFor="email" className="flex items-center gap-1.5 text-sm font-semibold">
                 <Mail className="h-4 w-4 text-rose-500" /> Your email
@@ -133,6 +151,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               </SubmitButton>
               <p className="text-xs text-heather-700">{SIGNIN_CODE ? "We email you a code and a link." : "We email you a link that signs you in."} No password needed.</p>
             </form>
+            </details>
 
             {GOOGLE_ON && (
               <form action={signInWithGoogle}>
@@ -149,22 +168,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               </form>
             )}
 
-            {/* Testers only: shown with ?test=1 (accounts made by the office with a password) */}
-            {test === "1" && (
-              <details open className="rounded-lg bg-cream-50 p-3 text-sm ring-1 ring-heather-100">
-                <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-heather-700">
-                  <KeyRound className="h-4 w-4" /> Testing with a password
-                </summary>
-                <form action={signInWithPassword} className="mt-3 space-y-2">
-                  <input type="hidden" name="next" value={next} />
-                  <input name="email" type="email" required autoComplete="username" defaultValue={email} placeholder="Email" aria-label="Email" className={input} />
-                  <input name="password" type="password" required autoComplete="current-password" placeholder="Password" aria-label="Password" className={input} />
-                  <SubmitButton busy="Signing in…" className="w-full rounded-lg bg-white py-2.5 font-semibold ring-1 ring-heather-200 hover:bg-heather-50">
-                    Sign in
-                  </SubmitButton>
-                </form>
-              </details>
-            )}
           </div>
         )}
 

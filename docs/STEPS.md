@@ -479,3 +479,10 @@ The owner chose all 12 main problems, a **Release grades** step (database file 0
   how many of their own tasks they have done.
 - Batch 1's onboarding stays finished. "Submit your Year 1 portfolio" for Batch 1 still comes from the data.
 - **To switch on:** run `supabase/setup.sql` again. Until then the site behaves as before.
+
+## Step 34: Easy sign-in with a password for the pilot (28 Dec 2026)
+Owner: "make the login easy" for the pilot. The sign-in page now shows **email + password** first, with "No password?
+Get a sign-in email instead" folded underneath (the old `?test=1` box is gone). Passwords are set by the office in
+Supabase (never in GitHub): SQL Editor, `update auth.users set encrypted_password = extensions.crypt('<password>',
+extensions.gen_salt('bf')) where email = '<email>';`, or Authentication → Users → Add user (Auto Confirm). After the
+pilot: change simple passwords, or go back to email-only sign-in.
